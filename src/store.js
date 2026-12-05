@@ -7,6 +7,15 @@ import { showToast } from "./utils/toast.js";
 const h = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const isLocalHost = () => ["localhost", "127.0.0.1"].includes(window.location.hostname);
 
+const SHOP_CATEGORIES = [
+  { id: "all",         label: "All Styles",     icon: "✨" },
+  { id: "topId",       label: "Shirts & Tops",  icon: "👕" },
+  { id: "bottomId",    label: "Pants & Skirts", icon: "👖" },
+  { id: "shoesId",     label: "Shoes",          icon: "👟" },
+  { id: "accessoryId", label: "Headwear",       icon: "🎩" },
+  { id: "backGearId",  label: "Back Gear",      icon: "🎒" },
+];
+
 export function mountClubStore(root) {
   if (!root || root.dataset.mounted) return;
   root.dataset.mounted = "true";
@@ -15,6 +24,8 @@ export function mountClubStore(root) {
   let cloudOwned = new Set();
   let status = "";
   let statusKind = "";
+  let activeCategory = window.__worldmatesShopCategory || "all";
+  let activePrice = "all"; // "all" | "coins" | "paid"
 
   const speak = text => { speakMandarin(text, 0.88); };
 
@@ -31,27 +42,60 @@ export function mountClubStore(root) {
     return localOwned.has(key);
   }
 
+  function isCurrentlyWearing(item) {
+    const app = getProfile().appearance || {};
+    return app[item.slot] === item.id;
+  }
+
   function render() {
     const profile = getProfile();
     const isMember = membership?.status === "active" || membership?.status === "trialing";
-    const shopItems = getAllWardrobeItems().filter(item => item.priceType !== "free");
+    const allShopItems = getAllWardrobeItems().filter(item => item.priceType !== "free");
 
-    const shopCards = shopItems.map(item => {
+    const filteredItems = allShopItems.filter(item => {
+      if (activeCategory !== "all" && item.slot !== activeCategory) return false;
+      if (activePrice === "coins" && item.priceType !== "coins") return false;
+      if (activePrice === "paid" && item.priceType !== "paid") return false;
+      return true;
+    });
+
+    const catTabsHtml = SHOP_CATEGORIES.map(cat => {
+      const count = cat.id === "all"
+        ? allShopItems.length
+        : allShopItems.filter(i => i.slot === cat.id).length;
+      const active = activeCategory === cat.id;
+      return `<button type="button" class="shop-cat-tab ${active ? "is-active" : ""}" data-shop-cat="${cat.id}"><span>${cat.icon}</span><b>${h(cat.label)}</b><small>${count}</small></button>`;
+    }).join("");
+
+    const priceTabsHtml = [
+      { id: "all",   label: "All Prices" },
+      { id: "coins", label: "◉ Study Coins" },
+      { id: "paid",  label: "💳 Premium" },
+    ].map(p => `<button type="button" class="shop-price-pill ${activePrice === p.id ? "is-active" : ""}" data-shop-price-filter="${p.id}">${h(p.label)}</button>`).join("");
+
+    const shopCards = filteredItems.map(item => {
       const owned = isOwned(item);
+      const wearing = owned && isCurrentlyWearing(item);
       const isCoins = item.priceType === "coins";
       return `
-        <article class="club-outfit-card ${owned ? "is-owned" : ""}">
+        <article class="club-outfit-card ${owned ? "is-owned" : ""} ${wearing ? "is-wearing" : ""}">
           <div class="club-outfit-art" style="background:linear-gradient(145deg,#f8fafc,#eef2ff)" aria-hidden="true">
             ${renderWardrobeThumbSvg(item.slot, item)}
           </div>
           <div class="club-outfit-copy">
+            <div class="shop-card-tags">
+              <span class="shop-cat-badge">${h(item.category)}</span>
+              <span class="shop-tier-badge ${owned ? "is-owned" : isCoins ? "is-coins" : "is-paid"}">${owned ? "OWNED ✓" : isCoins ? `◉ ${item.coins}` : h(item.usd)}</span>
+            </div>
             <h3>${h(item.name)}</h3>
-            <p>${h(item.category)} · ${isCoins ? "Unlock with Study Coins" : "Premium 3D Item"}</p>
-            <small>${owned ? "✓ Owned — Ready in Character Studio" : isCoins ? `Price: ◉ ${item.coins} Coins` : `Price: ${h(item.usd)} USD (One-time)`}</small>
+            <p>${isCoins ? "Unlock with Study Coins earned from Chinese quests & plaza stars." : "Premium designer 3D fashion · One-time permanent unlock."}</p>
             ${owned
-              ? `<button class="club-button club-button-soft" type="button" data-route="character">Wear in Studio →</button>`
+              ? `<div class="shop-owned-actions">
+                   <button class="club-button ${wearing ? "club-button-soft" : "club-button-primary"}" type="button" data-shop-wear-slot="${h(item.slot)}" data-shop-wear-id="${h(item.id)}" data-shop-name="${h(item.name)}">${wearing ? "✓ Wearing Now" : "✨ Wear Now"}</button>
+                   <button class="shop-wardrobe-mini" type="button" data-route="character" title="Open My Wardrobe">👕 Closet</button>
+                 </div>`
               : isCoins
-              ? `<button class="club-button club-button-primary" type="button" data-shop-coin-slot="${h(item.slot)}" data-shop-coin-id="${h(item.id)}" data-shop-coin-cost="${item.coins}" data-shop-name="${h(item.name)}">◉ Unlock · ${item.coins} Coins</button>`
+              ? `<button class="club-button club-button-primary" type="button" data-shop-coin-slot="${h(item.slot)}" data-shop-coin-id="${h(item.id)}" data-shop-coin-cost="${item.coins}" data-shop-name="${h(item.name)}">◉ Buy · ${item.coins} Coins</button>`
               : `<button class="club-button club-button-primary" type="button" data-shop-buy-key="${h(item.productKey)}" data-shop-name="${h(item.name)}" data-shop-price="${h(item.usd)}">💳 Buy · ${h(item.usd)}</button>
                  ${isLocalHost() ? `<button class="club-button club-button-soft" style="margin-top:5px" type="button" data-shop-test-key="${h(item.productKey)}" data-shop-name="${h(item.name)}">🧪 Localhost Test Unlock</button>` : ""}`
             }
@@ -62,23 +106,28 @@ export function mountClubStore(root) {
     root.innerHTML = `
       <header class="club-heading" style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
         <div>
-          <p class="eyebrow"><span class="eyebrow-dot"></span> WORLDMATES SHOP · YOUR COINS: ◉ ${profile.coins || 0}</p>
-          <h1 id="club-title">Club &amp; <em>Outfit Shop</em></h1>
-          <p>Core Chinese study (A1–B1), Social World, and starter fits stay free. Unlock extra 3D outfits &amp; wings with study Coins or real-money Stripe Checkout.</p>
+          <p class="eyebrow"><span class="eyebrow-dot"></span> WORLDMATES BOUTIQUE · YOUR COINS: ◉ ${profile.coins || 0}</p>
+          <h1 id="club-title">Fashion <em>Shop</em></h1>
+          <p>Shop Shirts &amp; Tops, Pants &amp; Skirts, Sneakers, and 3D Gear separately from your personal closet. Every item you buy unlocks straight into <b>My Wardrobe</b>!</p>
         </div>
-        <button type="button" class="studio-back-game-btn" data-route="world">← Back to Game</button>
+        <div class="shop-header-actions">
+          <button type="button" class="shop-wardrobe-btn" data-route="character">👕 Open My Wardrobe</button>
+          <button type="button" class="studio-back-game-btn" data-route="world">← Back to Game</button>
+        </div>
       </header>
       ${status ? `<p class="store-message ${statusKind === "error" ? "is-error" : ""}" role="status">${h(status)}</p>` : ""}
 
       <section class="club-wardrobe" aria-labelledby="club-wardrobe-title">
         <div class="club-section-heading">
           <div>
-            <p class="club-kicker">3D AVATAR SHOP · INSTANTLY WEARABLE</p>
-            <h2 id="club-wardrobe-title">Outfits, Sneakers &amp; 3D Gear</h2>
-            <p>Every item you unlock here immediately appears as <b>OWNED ✓</b> inside Character Studio so you can wear it in Social World.</p>
+            <p class="club-kicker">SHIRTS, PANTS, SHOES &amp; 3D GEAR · ${allShopItems.length} BOUTIQUE ITEMS</p>
+            <h2 id="club-wardrobe-title">Browse by Category</h2>
+            <p>Earn ◉ Coins free by studying Chinese or exploring Shanghai, or unlock designer pieces directly.</p>
           </div>
+          <div class="shop-price-filter" role="group" aria-label="Filter by price">${priceTabsHtml}</div>
         </div>
-        <div class="club-outfit-grid">${shopCards}</div>
+        <div class="shop-category-tabs" role="tablist" aria-label="Fashion categories">${catTabsHtml}</div>
+        <div class="club-outfit-grid">${shopCards || `<p class="shop-empty-note">No items match this filter.</p>`}</div>
       </section>
 
       <section class="club-plan-card" aria-labelledby="club-plan-title">
@@ -99,12 +148,12 @@ export function mountClubStore(root) {
       <section class="club-preview" aria-labelledby="club-preview-title">
         <div class="club-section-heading">
           <div>
-            <p class="club-kicker">FREE SAMPLE · ORDERING COFFEE</p>
-            <h2 id="club-preview-title">Try a Mandarin phrase</h2>
+            <p class="club-kicker">FREE SAMPLE · SHOPPING PHRASE</p>
+            <h2 id="club-preview-title">Try a Mandarin shopping phrase</h2>
           </div>
-          <button class="club-listen" type="button" data-speak="我想要一杯咖啡。" aria-label="Listen to the Chinese sentence">🔊 Listen</button>
+          <button class="club-listen" type="button" data-speak="这件衣服多少钱？" aria-label="Listen to the Chinese sentence">🔊 Listen</button>
         </div>
-        <div class="club-phrase"><b lang="zh">我想要一杯咖啡。</b><span>Wǒ xiǎng yào yì bēi kāfēi.</span><small>I’d like a cup of coffee.</small></div>
+        <div class="club-phrase"><b lang="zh">这件衣服多少钱？</b><span>Zhè jiàn yīfu duōshao qián?</span><small>How much is this piece of clothing?</small></div>
       </section>`;
   }
 
@@ -128,12 +177,44 @@ export function mountClubStore(root) {
     const listen = event.target.closest("[data-speak]");
     if (listen) { speak(listen.dataset.speak); return; }
 
+    const catBtn = event.target.closest("[data-shop-cat]");
+    if (catBtn) {
+      activeCategory = catBtn.dataset.shopCat;
+      window.__worldmatesShopCategory = activeCategory;
+      render();
+      return;
+    }
+
+    const priceBtn = event.target.closest("[data-shop-price-filter]");
+    if (priceBtn) {
+      activePrice = priceBtn.dataset.shopPriceFilter;
+      render();
+      return;
+    }
+
+    const wearBtn = event.target.closest("[data-shop-wear-id]");
+    if (wearBtn) {
+      const slot = wearBtn.dataset.shopWearSlot;
+      const id = wearBtn.dataset.shopWearId;
+      const name = wearBtn.dataset.shopName || "Item";
+      const p = getProfile();
+      const nextApp = { ...(p.appearance || {}), [slot]: id };
+      if (slot === "topId") nextApp.customTop = null;
+      updateProfile({ appearance: nextApp });
+      window.dispatchEvent(new CustomEvent("worldmates:wardrobe-updated"));
+      status = `✨ Now wearing ${name}! Open My Wardrobe to customize or jump straight into Social World.`;
+      statusKind = "";
+      showToast(`✨ Wearing ${name}!`, "success", 2400);
+      render();
+      return;
+    }
+
     const coinBtn = event.target.closest("[data-shop-coin-id]");
     if (coinBtn) {
       const cost = Number(coinBtn.dataset.shopCoinCost) || 0;
       const p = getProfile();
       if ((p.coins || 0) < cost) {
-        status = `Need ◉ ${cost} coins (you currently have ◉ ${p.coins || 0}). Study Chinese or collect stars in the plaza!`;
+        status = `Need ◉ ${cost} coins (you currently have ◉ ${p.coins || 0}). Study Chinese or collect stars in Shanghai!`;
         statusKind = "error";
         showToast(`🔒 ${status}`, "warning", 3200);
         render();
@@ -141,7 +222,8 @@ export function mountClubStore(root) {
       }
       const key = `${coinBtn.dataset.shopCoinSlot}:${coinBtn.dataset.shopCoinId}`;
       updateProfile({ coins: (p.coins || 0) - cost, ownedItems: [...new Set([...(p.ownedItems || []), key])] });
-      status = `✓ Unlocked ${coinBtn.dataset.shopName} with ◉ ${cost} Coins! Equip it now in Character Studio.`;
+      window.dispatchEvent(new CustomEvent("worldmates:wardrobe-updated"));
+      status = `✓ Bought ${coinBtn.dataset.shopName} for ◉ ${cost} Coins! Tap "✨ Wear Now" or open My Wardrobe.`;
       statusKind = "";
       showToast(status, "success", 3200);
       render();
@@ -152,7 +234,8 @@ export function mountClubStore(root) {
     if (testBtn && isLocalHost()) {
       const p = getProfile();
       updateProfile({ ownedItems: [...new Set([...(p.ownedItems || []), testBtn.dataset.shopTestKey])] });
-      status = `🧪 Localhost Preview Unlocked: ${testBtn.dataset.shopName}!`;
+      window.dispatchEvent(new CustomEvent("worldmates:wardrobe-updated"));
+      status = `🧪 Localhost Preview Unlocked: ${testBtn.dataset.shopName}! Tap "✨ Wear Now" or open My Wardrobe.`;
       statusKind = "";
       showToast(status, "success", 2800);
       render();
@@ -196,6 +279,12 @@ export function mountClubStore(root) {
 
   render();
   loadCloudState();
+  window.addEventListener("worldmates:shop-category", e => {
+    if (e.detail?.category) {
+      activeCategory = e.detail.category;
+      render();
+    }
+  });
   window.addEventListener("lantern:profile", () => render());
   window.addEventListener("worldmates:entitlements-refresh", () => loadCloudState());
   supabaseClient?.auth.onAuthStateChange((_event, nextSession) => {

@@ -18,6 +18,8 @@ import {
   getWardrobeShoes,
   renderWardrobeThumbSvg,
   getStyledTopTexture,
+  getStyledBottomTexture,
+  getStyledShoesTexture,
   buildModularHeadwear,
   buildModularBackGear,
   attachModularClothingMesh,
@@ -423,7 +425,7 @@ function applyAppearance(scene, appearance, renderStyle, textureSet, isCustomVrm
   const topId = appearance.topId ?? "none";
   const bottomId = appearance.bottomId ?? "none";
   const shoesId = appearance.shoesId ?? "none";
-  const topSlot = getWardrobeTop(topId);
+  const topSlot = getWardrobeTop(topId, appearance.customTop);
   const bottomSlot = getWardrobeBottom(bottomId);
   const shoesSlot = getWardrobeShoes(shoesId);
   const hasTop = topId !== "none";
@@ -456,19 +458,34 @@ function applyAppearance(scene, appearance, renderStyle, textureSet, isCustomVrm
               material.color.set("#ffffff");
               material.needsUpdate = true;
             } else {
+              if (material.userData.origTopMap !== undefined && material.map !== material.userData.origTopMap) {
+                material.map = material.userData.origTopMap;
+                if ("shadeMultiplyTexture" in material && material.shadeMultiplyTexture) {
+                  material.shadeMultiplyTexture = material.userData.origTopMap;
+                }
+                material.needsUpdate = true;
+              }
               material.color.set(topHex).lerp(white, 0.22);
             }
           }
         } else if (name.includes("bottoms")) {
           material.visible = hasBottom;
           if (hasBottom) {
-            if (bottomSlot?.color) {
-              if (material.userData.origMap === undefined) material.userData.origMap = material.map || null;
-              if (material.map) { material.map = null; material.needsUpdate = true; }
-              material.color.set(bottomHex);
+            if (material.userData.origBottomMap === undefined) material.userData.origBottomMap = material.map || null;
+            if (bottomSlot && bottomSlot.style && bottomSlot.style !== "base") {
+              const styledBottom = getStyledBottomTexture(bottomSlot, material.userData.origBottomMap);
+              material.map = styledBottom;
+              if ("shadeMultiplyTexture" in material && material.shadeMultiplyTexture) {
+                material.shadeMultiplyTexture = styledBottom;
+              }
+              material.color.set("#ffffff");
+              material.needsUpdate = true;
             } else {
-              if (material.userData.origMap !== undefined && material.map !== material.userData.origMap) {
-                material.map = material.userData.origMap;
+              if (material.userData.origBottomMap !== undefined && material.map !== material.userData.origBottomMap) {
+                material.map = material.userData.origBottomMap;
+                if ("shadeMultiplyTexture" in material && material.shadeMultiplyTexture) {
+                  material.shadeMultiplyTexture = material.userData.origBottomMap;
+                }
                 material.needsUpdate = true;
               }
               material.color.set(bottomHex).lerp(white, 0.25);
@@ -477,13 +494,21 @@ function applyAppearance(scene, appearance, renderStyle, textureSet, isCustomVrm
         } else if (name.includes("shoes")) {
           material.visible = hasShoes;
           if (hasShoes) {
-            if (shoesSlot?.color) {
-              if (material.userData.origMap === undefined) material.userData.origMap = material.map || null;
-              if (material.map) { material.map = null; material.needsUpdate = true; }
-              material.color.set(shoeHex);
+            if (material.userData.origShoesMap === undefined) material.userData.origShoesMap = material.map || null;
+            if (shoesSlot && shoesSlot.style && shoesSlot.style !== "base") {
+              const styledShoes = getStyledShoesTexture(shoesSlot, material.userData.origShoesMap);
+              material.map = styledShoes;
+              if ("shadeMultiplyTexture" in material && material.shadeMultiplyTexture) {
+                material.shadeMultiplyTexture = styledShoes;
+              }
+              material.color.set("#ffffff");
+              material.needsUpdate = true;
             } else {
-              if (material.userData.origMap !== undefined && material.map !== material.userData.origMap) {
-                material.map = material.userData.origMap;
+              if (material.userData.origShoesMap !== undefined && material.map !== material.userData.origShoesMap) {
+                material.map = material.userData.origShoesMap;
+                if ("shadeMultiplyTexture" in material && material.shadeMultiplyTexture) {
+                  material.shadeMultiplyTexture = material.userData.origShoesMap;
+                }
                 material.needsUpdate = true;
               }
               material.color.set(shoeHex).lerp(white, 0.30);

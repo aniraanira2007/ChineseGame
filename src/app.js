@@ -79,7 +79,8 @@ import "./hsk.css";
     });
     document.querySelectorAll(".nav-link[data-route]").forEach(link => link.classList.toggle("active", link.dataset.route === next));
     document.body.classList.toggle("mobile-world-mode", next === "world");
-    crumb.textContent = isVerifyRoute ? "VERIFY" : next.toUpperCase();
+    const crumbLabels = { home: "HOME", world: "SOCIAL WORLD", character: "MY WARDROBE", club: "FASHION SHOP", exam: "EXAM CENTER" };
+    crumb.textContent = isVerifyRoute ? "VERIFY" : (crumbLabels[next] || next.toUpperCase());
     if (next !== "world") {
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
       else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
@@ -248,6 +249,10 @@ import "./hsk.css";
     event.preventDefault();
     const route = link.dataset.route;
     if (!views[route] && route !== "study") return;
+    if (link.dataset.shopCategory) {
+      window.__worldmatesShopCategory = link.dataset.shopCategory;
+      window.dispatchEvent(new CustomEvent("worldmates:shop-category", { detail: { category: link.dataset.shopCategory } }));
+    }
     history.replaceState(null, "", `#${route}`);
     navigate(route);
   });
@@ -380,6 +385,7 @@ import "./hsk.css";
 
       function isItemOwned(slot, item) {
         if (!item || item.priceType === "free") return true;
+        if (slot === "topId" && String(item.id || "").startsWith("custom:")) return true;
         const key = itemKey(slot, item);
         if (cloudOwnedKeys.has(key)) return true;
         // Security: Paid USD items only trust verified Supabase store_entitlements on public domains;
@@ -394,7 +400,9 @@ import "./hsk.css";
         const slots = ["topId", "bottomId", "shoesId", "accessoryId", "backGearId"];
         const locked = [];
         for (const slot of slots) {
-          const item = getWardrobeItem(slot, draftAppearance[slot] || "none");
+          const id = draftAppearance[slot] || "none";
+          if (slot === "topId" && String(id).startsWith("custom:")) continue;
+          const item = getWardrobeItem(slot, id);
           if (item && !isItemOwned(slot, item)) locked.push({ slot, item });
         }
         return locked;
@@ -425,13 +433,70 @@ import "./hsk.css";
       const shoesGrid = document.querySelector("#fit-shoes-grid");
       const headwearGrid = document.querySelector("#fit-headwear-grid");
       const backGearGrid = document.querySelector("#fit-backgear-grid");
+      const savedFitsGrid = document.querySelector("#saved-fits-grid");
+      const savedFitNameInput = document.querySelector("#saved-fit-name");
+      const saveFitSlotBtn = document.querySelector("#save-fit-slot-btn");
       const studioTabs = document.querySelector("#studio-tabs");
       const studioPanes = document.querySelectorAll("[data-studio-pane]");
       const buyBar = document.querySelector("#studio-buy-bar");
       const saveStatusEl = document.querySelector("#studio-save-status");
       const nameMap = { rose: "Rose", midnight: "Midnight", violet: "Violet", espresso: "Espresso", silver: "Silver", mint: "Mint", warm: "Warm", peach: "Peach", bronze: "Bronze", deep: "Deep", porcelain: "Porcelain", ocean: "Ocean", amber: "Amber", green: "Green" };
+
+      // Custom Shirt Designer DOM & state
+      const designNameInput = document.querySelector("#design-shirt-name");
+      const designBaseSwatches = document.querySelector("#design-base-swatches");
+      const designAccentSwatches = document.querySelector("#design-accent-swatches");
+      const designBasePicker = document.querySelector("#design-base-picker");
+      const designAccentPicker = document.querySelector("#design-accent-picker");
+      const designPatternRow = document.querySelector("#design-pattern-row");
+      const designEmblemRow = document.querySelector("#design-emblem-row");
+      const designEmblemInput = document.querySelector("#design-emblem-input");
+      const designSaveBtn = document.querySelector("#design-save-shirt-btn");
+      const designResetBtn = document.querySelector("#design-reset-btn");
+      const designStatusMsg = document.querySelector("#design-status-msg");
+
+      const DESIGN_BASE_COLORS = ["#111827", "#f8fafc", "#2563eb", "#dc2626", "#059669", "#7c3aed", "#f472b6", "#ea580c", "#1e2a4a", "#fde68a"];
+      const DESIGN_ACCENT_COLORS = ["#ffffff", "#111827", "#fbbf24", "#00f0ff", "#f43f5e", "#a7f3d0", "#c4b5fd", "#fef3c7"];
+      const DESIGN_PATTERNS = [
+        { id: "hoodie",   label: "Hoodie" },
+        { id: "varsity",  label: "Varsity" },
+        { id: "jacket",   label: "Jacket" },
+        { id: "stripe",   label: "Street Tee" },
+        { id: "cardigan", label: "Cardigan" },
+        { id: "hanfu",    label: "Hanfu" },
+        { id: "suit",     label: "CEO Suit" },
+        { id: "panda",    label: "Panda" },
+        { id: "boba",     label: "Boba" },
+      ];
+      const DESIGN_EMBLEMS = [
+        { val: "",     label: "None" },
+        { val: "你好", label: "你好" },
+        { val: "上海", label: "上海" },
+        { val: "友",   label: "友" },
+        { val: "🐼",   label: "🐼" },
+        { val: "🐉",   label: "🐉" },
+        { val: "🧋",   label: "🧋" },
+        { val: "⭐",   label: "⭐" },
+        { val: "❤️",   label: "❤️" },
+      ];
+      let shirtDraft = {
+        name: "My Custom Tee",
+        color: "#2563eb",
+        accent: "#ffffff",
+        pattern: "hoodie",
+        emblem: "你好",
+      };
+
+      const FREE_STARTER_PRESETS = [
+        { id: "clean-base",     label: "Clean Base",     fit: { topId: "none",         bottomId: "none",           shoesId: "none",           accessoryId: "none",       backGearId: "none" } },
+        { id: "bund-street",    label: "Bund Street",    fit: { topId: "sky-varsity",  bottomId: "dark-denim",     shoesId: "white-kicks",    accessoryId: "cap",        backGearId: "backpack" } },
+        { id: "chengdu-panda",  label: "Chengdu Panda",  fit: { topId: "panda-hoodie", bottomId: "charcoal-cargo", shoesId: "obsidian-kicks", accessoryId: "panda-ears", backGearId: "panda-pack" } },
+        { id: "boba-casual",    label: "Boba Casual",    fit: { topId: "boba-tee",     bottomId: "sky-denim",      shoesId: "retro-skate",    accessoryId: "glasses",    backGearId: "none" } },
+        { id: "matcha-study",   label: "Matcha Study",   fit: { topId: "matcha-lofi",  bottomId: "dark-denim",     shoesId: "white-kicks",    accessoryId: "none",       backGearId: "backpack" } },
+      ];
+
       const profile = window.LANTERN_PROFILE || null;
-      draftAppearance = { characterId: "boy-base", outfitId: "cloud-campus", topId: "none", bottomId: "none", shoesId: "none", hairColor: "midnight", skinTone: "warm", eyeColor: "ocean", accessoryId: "none", backGearId: "none", ...(profile?.appearance || {}) };
+      draftAppearance = { characterId: "boy-base", outfitId: "cloud-campus", topId: "none", bottomId: "none", shoesId: "none", hairColor: "midnight", skinTone: "warm", eyeColor: "ocean", accessoryId: "none", backGearId: "none", customTop: null, ...(profile?.appearance || {}) };
       const playerProfile = () => {
         try { return JSON.parse(localStorage.getItem("little-lantern-player-v1") || "{}"); } catch { return {}; }
       };
@@ -444,22 +509,37 @@ import "./hsk.css";
       if (draftAppearance.shoesId === "default") draftAppearance.shoesId = "none";
       if (draftAppearance.accessoryId === "signature") draftAppearance.accessoryId = "none";
 
-      function currentCharacter() { const list = allCharacters(); return list.find(item => item.id === draftAppearance.characterId) || list[0]; }
-      function stripEmoji(label) { return String(label || "").replace(/^[\p{Emoji}\uFE0F\u200D]+\s*/u, "").trim(); }
-      function splitIconLabel(label, fallbackIcon = "✦") {
-        const m = String(label || "").match(/^([\p{Emoji}\uFE0F\u200D]+)\s*(.*)$/u);
-        return m ? { icon: m[1], text: m[2] } : { icon: fallbackIcon, text: String(label || "") };
+      function switchStudioTab(nextTab) {
+        studioTabs?.querySelectorAll("[data-studio-tab]").forEach(btn => {
+          const active = btn.dataset.studioTab === nextTab;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+        studioPanes.forEach(pane => {
+          const active = pane.dataset.studioPane === nextTab;
+          pane.hidden = !active;
+          pane.classList.toggle("is-active", active);
+        });
       }
+
+      function currentCharacter() { const list = allCharacters(); return list.find(item => item.id === draftAppearance.characterId) || list[0]; }
       function renderCards() {
         cards.innerHTML = allCharacters().map(character => `<button class="character-card ${character.id === draftAppearance.characterId ? "selected" : ""} ${character.isCustomVrm ? "is-custom-vrm" : ""}" type="button" data-character-id="${escapeHtml(character.id)}">${character.isCustomVrm ? `<span class="vrm-delete-chip" data-delete-vrm="${escapeHtml(character.id)}" title="Remove custom VRM">×</span>` : ""}<span class="character-card-swatch" style="--card-hair:${character.palette.hair};--card-cloth:${character.palette.top}"><i></i></span><span class="character-card-name">${escapeHtml(character.name)}</span><span class="character-card-meta">${escapeHtml(character.presentation)}${character.isCustomVrm ? "" : " · FREE"}</span></button>`).join("");
       }
       function renderItemCard(slot, item, selectedId) {
-        const owned = isItemOwned(slot, item);
+        const isCustom = slot === "topId" && String(item.id || "").startsWith("custom:");
+        const owned = isCustom || isItemOwned(slot, item);
         const isSelected = item.id === selectedId;
-        const pillClass = item.priceType === "free" ? "is-free" : owned ? "is-owned" : item.priceType === "coins" ? "is-coins" : "is-paid";
-        const pillText = item.priceType === "free" ? "FREE" : owned ? "OWNED ✓" : item.priceType === "coins" ? item.priceLabel : `🔒 ${item.priceLabel}`;
-        const removeTag = isSelected && item.id !== "none" ? `<span class="fit-remove-x" title="Tap again to take off">×</span>` : "";
-        return `<button type="button" class="fit-tile is-roblox-card ${isSelected ? "is-selected" : ""} ${owned ? "" : "is-locked"}" data-fit-slot="${slot}" data-fit-value="${escapeHtml(item.id)}" title="${isSelected && item.id !== "none" ? "Tap again to take off" : escapeHtml(item.name)}">${removeTag}<span class="fit-card-art">${renderWardrobeThumbSvg(slot, item)}</span><span class="fit-tile-name">${escapeHtml(item.name)}</span><span class="fit-price-pill ${pillClass}">${escapeHtml(pillText)}</span></button>`;
+        const pillClass = isCustom ? "is-custom" : item.priceType === "free" ? "is-free" : owned ? "is-owned" : item.priceType === "coins" ? "is-coins" : "is-paid";
+        const pillText = isCustom ? "CUSTOM" : item.priceType === "free" ? "FREE" : owned ? "OWNED ✓" : item.priceType === "coins" ? item.priceLabel : `🔒 ${item.priceLabel}`;
+        const removeTag = isCustom
+          ? `<span class="fit-delete-custom" data-delete-custom-shirt="${escapeHtml(item.id)}" title="Delete custom shirt">×</span>`
+          : (isSelected && item.id !== "none" ? `<span class="fit-remove-x" title="Tap again to take off">×</span>` : "");
+        return `<button type="button" class="fit-tile is-roblox-card ${isSelected ? "is-selected" : ""} ${isCustom ? "is-custom-card" : ""}" data-fit-slot="${slot}" data-fit-value="${escapeHtml(item.id)}" title="${isSelected && item.id !== "none" ? "Tap again to take off" : escapeHtml(item.name)}">${removeTag}<span class="fit-card-art">${renderWardrobeThumbSvg(slot, item)}</span><span class="fit-tile-name">${escapeHtml(item.name)}</span><span class="fit-price-pill ${pillClass}">${escapeHtml(pillText)}</span></button>`;
+      }
+      function renderShopMoreCard(slot, label, lockedCount) {
+        if (lockedCount <= 0) return "";
+        return `<button type="button" class="fit-tile is-roblox-card is-shop-cta" data-route="club" data-shop-category="${slot}" title="Browse more styles in Fashion Shop"><span class="fit-card-art is-shop-art">🛍️</span><span class="fit-tile-name">${escapeHtml(label)}</span><span class="fit-price-pill is-shop-more">${lockedCount} more →</span></button>`;
       }
       function renderBuyBar() {
         if (!buyBar) return;
@@ -494,18 +574,121 @@ import "./hsk.css";
             </div>`;
         }
       }
+      function renderSavedFits() {
+        if (!savedFitsGrid) return;
+        const fits = getProfile().savedFits || [];
+        if (!fits.length) {
+          savedFitsGrid.innerHTML = `<div class="saved-fits-empty"><span>✨</span><div><b>No saved fits yet</b><small>Put together an outfit you love, type a name above, and click <b>+ Save Current Fit</b> to store up to 12 one-tap looks!</small></div></div>`;
+          return;
+        }
+        savedFitsGrid.innerHTML = fits.map(fit => {
+          const app = fit.appearance || {};
+          const topItem = app.topId?.startsWith("custom:") && app.customTop
+            ? { ...app.customTop, style: "custom" }
+            : getWardrobeItem("topId", app.topId || "none");
+          const headItem = getWardrobeItem("accessoryId", app.accessoryId || "none");
+          const summaryParts = [
+            app.characterId === "girl-base" ? "Girl" : "Boy",
+            topItem?.id !== "none" ? topItem.name : "Base Tee",
+            headItem?.id !== "none" ? headItem.name : null,
+          ].filter(Boolean);
+          return `
+            <article class="saved-fit-card">
+              <div class="saved-fit-art">${renderWardrobeThumbSvg("topId", topItem)}</div>
+              <div class="saved-fit-copy">
+                <b>${escapeHtml(fit.name || "Saved Fit")}</b>
+                <small>${escapeHtml(summaryParts.join(" · "))}</small>
+              </div>
+              <div class="saved-fit-actions">
+                <button type="button" class="saved-fit-wear-btn" data-wear-saved-fit="${escapeHtml(fit.id)}">Wear</button>
+                <button type="button" class="saved-fit-del-btn" data-delete-saved-fit="${escapeHtml(fit.id)}" title="Delete saved fit">×</button>
+              </div>
+            </article>`;
+        }).join("");
+      }
+      function renderShirtDesigner() {
+        if (!designBaseSwatches) return;
+        designBaseSwatches.innerHTML = DESIGN_BASE_COLORS.map(c =>
+          `<button type="button" class="designer-swatch ${shirtDraft.color.toLowerCase() === c.toLowerCase() ? "is-selected" : ""}" style="--dswatch:${c}" data-design-base="${c}" title="${c}"></button>`
+        ).join("");
+        designAccentSwatches.innerHTML = DESIGN_ACCENT_COLORS.map(c =>
+          `<button type="button" class="designer-swatch ${shirtDraft.accent.toLowerCase() === c.toLowerCase() ? "is-selected" : ""}" style="--dswatch:${c}" data-design-accent="${c}" title="${c}"></button>`
+        ).join("");
+        if (designBasePicker && designBasePicker.value.toLowerCase() !== shirtDraft.color.toLowerCase()) designBasePicker.value = shirtDraft.color;
+        if (designAccentPicker && designAccentPicker.value.toLowerCase() !== shirtDraft.accent.toLowerCase()) designAccentPicker.value = shirtDraft.accent;
+        if (designPatternRow) {
+          designPatternRow.innerHTML = DESIGN_PATTERNS.map(p =>
+            `<button type="button" class="fit-chip ${shirtDraft.pattern === p.id ? "is-selected" : ""}" data-design-pattern="${p.id}">${escapeHtml(p.label)}</button>`
+          ).join("");
+        }
+        if (designEmblemRow) {
+          designEmblemRow.innerHTML = DESIGN_EMBLEMS.map(e =>
+            `<button type="button" class="fit-chip ${shirtDraft.emblem === e.val ? "is-selected" : ""}" data-design-emblem="${escapeHtml(e.val)}">${escapeHtml(e.label)}</button>`
+          ).join("");
+        }
+      }
+      function applyShirtDesignLive() {
+        draftAppearance.topId = "custom:draft";
+        draftAppearance.customTop = {
+          id: "custom:draft",
+          name: (shirtDraft.name || "My Custom Tee").trim(),
+          style: "custom",
+          pattern: shirtDraft.pattern,
+          color: shirtDraft.color,
+          accent: shirtDraft.accent,
+          emblem: shirtDraft.emblem,
+        };
+        studioPreview?.setAppearance(draftAppearance);
+        if (designStatusMsg) designStatusMsg.textContent = `Live preview on avatar: "${draftAppearance.customTop.name}" (${shirtDraft.pattern}). Tap ✨ Save Shirt to keep!`;
+      }
       function renderOutfits() {
         const character = currentCharacter();
-        if (topGrid) topGrid.innerHTML = wardrobeTops.map(item => renderItemCard("topId", item, draftAppearance.topId || "none")).join("");
-        if (presetRow) {
-          presetRow.innerHTML = character.outfitOptions.map(outfit => `<button type="button" class="fit-chip ${outfit.id === draftAppearance.outfitId && (draftAppearance.topId || "none") === "none" ? "is-selected" : ""}" data-fit-preset="${escapeHtml(outfit.id)}">${escapeHtml(outfit.name)}</button>`).join("");
+        const customShirts = getProfile().customShirts || [];
+
+        const ownedTops = wardrobeTops.filter(item => isItemOwned("topId", item));
+        const lockedTops = wardrobeTops.length - ownedTops.length;
+        if (topGrid) {
+          const customCards = customShirts.map(cs => renderItemCard("topId", { ...cs, style: "custom" }, draftAppearance.topId || "none")).join("");
+          topGrid.innerHTML = ownedTops.map(item => renderItemCard("topId", item, draftAppearance.topId || "none")).join("")
+            + customCards
+            + renderShopMoreCard("topId", "Shop Shirts", lockedTops);
         }
-        if (bottomGrid) bottomGrid.innerHTML = wardrobeBottoms.map(item => renderItemCard("bottomId", item, draftAppearance.bottomId || "none")).join("");
-        if (shoesGrid) shoesGrid.innerHTML = wardrobeShoes.map(item => renderItemCard("shoesId", item, draftAppearance.shoesId || "none")).join("");
-        if (headwearGrid) headwearGrid.innerHTML = wardrobeHeadwear.map(item => renderItemCard("accessoryId", item, draftAppearance.accessoryId || "none")).join("");
-        if (backGearGrid) backGearGrid.innerHTML = wardrobeBackGear.map(item => renderItemCard("backGearId", item, draftAppearance.backGearId || "none")).join("");
+        if (presetRow) {
+          presetRow.innerHTML = FREE_STARTER_PRESETS.map(p => `<button type="button" class="fit-chip" data-fit-preset="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`).join("");
+        }
+
+        const ownedBottoms = wardrobeBottoms.filter(item => isItemOwned("bottomId", item));
+        const lockedBottoms = wardrobeBottoms.length - ownedBottoms.length;
+        if (bottomGrid) {
+          bottomGrid.innerHTML = ownedBottoms.map(item => renderItemCard("bottomId", item, draftAppearance.bottomId || "none")).join("")
+            + renderShopMoreCard("bottomId", "Shop Pants", lockedBottoms);
+        }
+
+        const ownedShoes = wardrobeShoes.filter(item => isItemOwned("shoesId", item));
+        const lockedShoes = wardrobeShoes.length - ownedShoes.length;
+        if (shoesGrid) {
+          shoesGrid.innerHTML = ownedShoes.map(item => renderItemCard("shoesId", item, draftAppearance.shoesId || "none")).join("")
+            + renderShopMoreCard("shoesId", "Shop Shoes", lockedShoes);
+        }
+
+        const ownedHead = wardrobeHeadwear.filter(item => isItemOwned("accessoryId", item));
+        const lockedHead = wardrobeHeadwear.length - ownedHead.length;
+        if (headwearGrid) {
+          headwearGrid.innerHTML = ownedHead.map(item => renderItemCard("accessoryId", item, draftAppearance.accessoryId || "none")).join("")
+            + renderShopMoreCard("accessoryId", "Shop Headwear", lockedHead);
+        }
+
+        const ownedBack = wardrobeBackGear.filter(item => isItemOwned("backGearId", item));
+        const lockedBack = wardrobeBackGear.length - ownedBack.length;
+        if (backGearGrid) {
+          backGearGrid.innerHTML = ownedBack.map(item => renderItemCard("backGearId", item, draftAppearance.backGearId || "none")).join("")
+            + renderShopMoreCard("backGearId", "Shop Back Gear", lockedBack);
+        }
+
         const caption = document.querySelector("#hair-style-caption");
         if (caption) caption.textContent = character.hairStyle;
+        renderSavedFits();
+        renderShirtDesigner();
         renderBuyBar();
       }
       function renderSwatches(container, kind, values, selected) {
@@ -521,16 +704,11 @@ import "./hsk.css";
         const tabBtn = event.target.closest("[data-studio-tab]");
         if (!tabBtn) return;
         const nextTab = tabBtn.dataset.studioTab;
-        studioTabs.querySelectorAll("[data-studio-tab]").forEach(btn => {
-          const active = btn === tabBtn;
-          btn.classList.toggle("is-active", active);
-          btn.setAttribute("aria-selected", String(active));
-        });
-        studioPanes.forEach(pane => {
-          const active = pane.dataset.studioPane === nextTab;
-          pane.hidden = !active;
-          pane.classList.toggle("is-active", active);
-        });
+        switchStudioTab(nextTab);
+        if (nextTab === "design") {
+          renderShirtDesigner();
+          applyShirtDesignLive();
+        }
       });
       function showStatus(message, error = false) { status.hidden = false; status.innerHTML = error ? `<span>⚠ ${escapeHtml(message)}</span><button type="button" id="retry-character-load">Retry</button>` : `<span class="loader"></span><span>${escapeHtml(message)}</span>`; }
       studioPreview = createCharacterPreview(document.querySelector("#character-preview-canvas"), {
@@ -562,7 +740,7 @@ import "./hsk.css";
         }
         const button = event.target.closest("[data-character-id]"); if (!button) return;
         const character = allCharacters().find(item => item.id === button.dataset.characterId); if (!character) return;
-        draftAppearance = { ...draftAppearance, characterId: character.id, outfitId: character.outfitId, topId: "none", bottomId: "none", shoesId: "none", hairColor: character.defaultHair || "midnight", eyeColor: character.defaultEye || "ocean", accessoryId: "none", backGearId: "none", customVrmName: character.isCustomVrm ? character.name : undefined };
+        draftAppearance = { ...draftAppearance, characterId: character.id, outfitId: character.outfitId, hairColor: character.defaultHair || "midnight", eyeColor: character.defaultEye || "ocean", customVrmName: character.isCustomVrm ? character.name : undefined };
         renderOptions(); studioPreview.setCharacter(character.id, draftAppearance);
         showToast(`Switched base avatar to ${character.name}. Tap Save Fit to keep!`, "info", 2000);
       });
@@ -584,17 +762,160 @@ import "./hsk.css";
           showToast(`⚠ ${err.message || "Could not import .VRM file."}`, "error");
         }
       });
+
+      // Custom Shirt Designer live inputs
+      designNameInput?.addEventListener("input", () => {
+        shirtDraft.name = designNameInput.value.slice(0, 22);
+        applyShirtDesignLive();
+      });
+      designBasePicker?.addEventListener("input", () => {
+        shirtDraft.color = designBasePicker.value;
+        renderShirtDesigner();
+        applyShirtDesignLive();
+      });
+      designAccentPicker?.addEventListener("input", () => {
+        shirtDraft.accent = designAccentPicker.value;
+        renderShirtDesigner();
+        applyShirtDesignLive();
+      });
+      designEmblemInput?.addEventListener("input", () => {
+        shirtDraft.emblem = designEmblemInput.value.slice(0, 4);
+        renderShirtDesigner();
+        applyShirtDesignLive();
+      });
+      designSaveBtn?.addEventListener("click", () => {
+        const name = (designNameInput?.value || shirtDraft.name || "").trim().slice(0, 22) || "My Custom Tee";
+        const newShirt = {
+          id: `custom:${Date.now()}`,
+          name,
+          style: "custom",
+          pattern: shirtDraft.pattern,
+          color: shirtDraft.color,
+          accent: shirtDraft.accent,
+          emblem: shirtDraft.emblem,
+          priceType: "free",
+          priceLabel: "CUSTOM",
+        };
+        const p = getProfile();
+        const nextCustomShirts = [newShirt, ...(p.customShirts || [])].slice(0, 16);
+        draftAppearance.topId = newShirt.id;
+        draftAppearance.customTop = newShirt;
+        updateProfile({ customShirts: nextCustomShirts, appearance: { ...draftAppearance } });
+        renderOutfits();
+        studioPreview?.setAppearance(draftAppearance);
+        switchStudioTab("top");
+        if (saveStatusEl) saveStatusEl.textContent = `✨ Created "${name}" and added to My Wardrobe!`;
+        showToast(`✨ Saved "${name}" to your Shirts closet!`, "success", 2800);
+      });
+      designResetBtn?.addEventListener("click", () => {
+        shirtDraft = { name: "My Custom Tee", color: "#2563eb", accent: "#ffffff", pattern: "hoodie", emblem: "你好" };
+        if (designNameInput) designNameInput.value = shirtDraft.name;
+        if (designEmblemInput) designEmblemInput.value = shirtDraft.emblem;
+        renderShirtDesigner();
+        applyShirtDesignLive();
+      });
+
+      // Save Current Fit slot
+      saveFitSlotBtn?.addEventListener("click", () => {
+        const p = getProfile();
+        const existing = p.savedFits || [];
+        const rawName = (savedFitNameInput?.value || "").trim().slice(0, 24);
+        const name = rawName || `My Fit #${existing.length + 1}`;
+        const snapshot = { ...draftAppearance };
+        const newFit = { id: `fit_${Date.now()}`, name, appearance: snapshot };
+        const nextFits = [newFit, ...existing].slice(0, 12);
+        updateProfile({ savedFits: nextFits });
+        if (savedFitNameInput) savedFitNameInput.value = "";
+        renderSavedFits();
+        if (saveStatusEl) saveStatusEl.textContent = `✨ Saved "${name}" to My Fits!`;
+        showToast(`✨ Saved "${name}" to My Fits!`, "success", 2400);
+      });
+
       document.querySelector("#character-view").addEventListener("click", event => {
+        // Jump between studio tabs (e.g. "🎨 Design Shirt" button inside Shirts tab)
+        const jumpTab = event.target.closest("[data-jump-studio-tab]");
+        if (jumpTab) {
+          const target = jumpTab.dataset.jumpStudioTab;
+          switchStudioTab(target);
+          if (target === "design") { renderShirtDesigner(); applyShirtDesignLive(); }
+          return;
+        }
+        // Delete custom designed shirt
+        const delCustomBtn = event.target.closest("[data-delete-custom-shirt]");
+        if (delCustomBtn) {
+          event.stopPropagation();
+          const delId = delCustomBtn.dataset.deleteCustomShirt;
+          const p = getProfile();
+          const nextCustom = (p.customShirts || []).filter(s => s.id !== delId);
+          if (draftAppearance.topId === delId) {
+            draftAppearance.topId = "none";
+            draftAppearance.customTop = null;
+            studioPreview?.setAppearance(draftAppearance);
+          }
+          updateProfile({ customShirts: nextCustom });
+          renderOutfits();
+          showToast("Deleted custom shirt from your wardrobe.", "info", 2000);
+          return;
+        }
+        // Wear or delete Saved Fit
+        const wearFitBtn = event.target.closest("[data-wear-saved-fit]");
+        if (wearFitBtn) {
+          const fit = (getProfile().savedFits || []).find(f => f.id === wearFitBtn.dataset.wearSavedFit);
+          if (fit?.appearance) {
+            const prevChar = draftAppearance.characterId;
+            draftAppearance = { ...draftAppearance, ...fit.appearance };
+            renderOptions();
+            if (prevChar !== draftAppearance.characterId) studioPreview?.setCharacter(draftAppearance.characterId, draftAppearance);
+            else studioPreview?.setAppearance(draftAppearance);
+            if (saveStatusEl) saveStatusEl.textContent = `✨ Wearing "${fit.name}"! Tap Save Fit or Play →`;
+            showToast(`✨ Wearing "${fit.name}"!`, "success", 2200);
+          }
+          return;
+        }
+        const delFitBtn = event.target.closest("[data-delete-saved-fit]");
+        if (delFitBtn) {
+          const delId = delFitBtn.dataset.deleteSavedFit;
+          const p = getProfile();
+          updateProfile({ savedFits: (p.savedFits || []).filter(f => f.id !== delId) });
+          renderSavedFits();
+          showToast("Removed saved fit.", "info", 1800);
+          return;
+        }
+        // Custom Shirt Designer swatches & chips
+        const dBase = event.target.closest("[data-design-base]");
+        if (dBase) { shirtDraft.color = dBase.dataset.designBase; renderShirtDesigner(); applyShirtDesignLive(); return; }
+        const dAccent = event.target.closest("[data-design-accent]");
+        if (dAccent) { shirtDraft.accent = dAccent.dataset.designAccent; renderShirtDesigner(); applyShirtDesignLive(); return; }
+        const dPat = event.target.closest("[data-design-pattern]");
+        if (dPat) { shirtDraft.pattern = dPat.dataset.designPattern; renderShirtDesigner(); applyShirtDesignLive(); return; }
+        const dEmb = event.target.closest("[data-design-emblem]");
+        if (dEmb) {
+          shirtDraft.emblem = dEmb.dataset.designEmblem;
+          if (designEmblemInput) designEmblemInput.value = shirtDraft.emblem;
+          renderShirtDesigner();
+          applyShirtDesignLive();
+          return;
+        }
+
         const fitTile = event.target.closest("[data-fit-slot]");
         if (fitTile) {
           const slot = fitTile.dataset.fitSlot;
           const val = fitTile.dataset.fitValue;
-          // Roblox-style toggle: tapping an already-equipped item removes it ("none")
+          // Toggle: tapping an already-equipped item removes it ("none")
           if ((draftAppearance[slot] || "none") === val && val !== "none") {
             draftAppearance[slot] = "none";
+            if (slot === "topId") draftAppearance.customTop = null;
             if (saveStatusEl) saveStatusEl.textContent = "Removed item. Tap Save Fit or Play → when ready.";
           } else {
             draftAppearance[slot] = val;
+            if (slot === "topId") {
+              if (val.startsWith("custom:")) {
+                const found = (getProfile().customShirts || []).find(s => s.id === val);
+                draftAppearance.customTop = found || null;
+              } else {
+                draftAppearance.customTop = null;
+              }
+            }
           }
           renderOutfits();
           studioPreview.setAppearance(draftAppearance);
@@ -602,25 +923,13 @@ import "./hsk.css";
         }
         const presetChip = event.target.closest("[data-fit-preset]");
         if (presetChip) {
-          const pid = presetChip.dataset.fitPreset;
-          draftAppearance.outfitId = pid;
-          if (pid === "cloud-campus" || pid === "maid-pink") {
-            draftAppearance.topId = "none";
-            draftAppearance.bottomId = "none";
-            draftAppearance.shoesId = "none";
-          } else {
-            const presetMap = {
-              "skyline-bomber": { topId: "sky-varsity", bottomId: "dark-denim", shoesId: "white-kicks" },
-              "neon-dj":        { topId: "shanghai-cyber", bottomId: "charcoal-cargo", shoesId: "cyber-cyan" },
-              "wukang-trench":  { topId: "sunset-coral", bottomId: "cream-chino", shoesId: "tan-loafers" },
-              "petal-pop":      { topId: "sakura-street", bottomId: "cream-chino", shoesId: "sakura-kicks" },
-              "shanghai-qipao": { topId: "crimson-guochao", bottomId: "charcoal-cargo", shoesId: "crimson-high" },
-              "jade-scholar":   { topId: "matcha-lofi", bottomId: "cream-chino", shoesId: "white-kicks" },
-            };
-            Object.assign(draftAppearance, presetMap[pid] || { topId: "cream-minimal", bottomId: "dark-denim", shoesId: "white-kicks" });
+          const preset = FREE_STARTER_PRESETS.find(p => p.id === presetChip.dataset.fitPreset);
+          if (preset) {
+            Object.assign(draftAppearance, preset.fit, { customTop: null });
+            renderOutfits();
+            studioPreview.setAppearance(draftAppearance);
+            if (saveStatusEl) saveStatusEl.textContent = `Applied "${preset.label}" starter look! Tap Save Fit to keep.`;
           }
-          renderOutfits();
-          studioPreview.setAppearance(draftAppearance);
           return;
         }
         const swatch = event.target.closest("[data-appearance-kind]");
@@ -723,9 +1032,12 @@ import "./hsk.css";
           const avail = list.filter(i => isItemOwned(slot, i));
           return avail.length ? avail : list.slice(0, 1);
         };
+        const ownedTopList = [...ownedOrFree("topId", wardrobeTops), ...(getProfile().customShirts || [])];
+        const chosenTop = pick(ownedTopList);
         draftAppearance = {
           ...draftAppearance,
-          topId: pick(ownedOrFree("topId", wardrobeTops)).id,
+          topId: chosenTop.id,
+          customTop: String(chosenTop.id).startsWith("custom:") ? chosenTop : null,
           bottomId: pick(ownedOrFree("bottomId", wardrobeBottoms)).id,
           shoesId: pick(ownedOrFree("shoesId", wardrobeShoes)).id,
           hairColor: pick(Object.keys(hairColors)),
@@ -742,7 +1054,9 @@ import "./hsk.css";
         const savedApp = getProfile().appearance || {};
         const clean = { ...appearance };
         for (const slot of ["topId", "bottomId", "shoesId", "accessoryId", "backGearId"]) {
-          const curItem = getWardrobeItem(slot, clean[slot] || "none");
+          const curId = clean[slot] || "none";
+          if (slot === "topId" && String(curId).startsWith("custom:")) continue;
+          const curItem = getWardrobeItem(slot, curId);
           if (curItem && !isItemOwned(slot, curItem)) {
             const prevId = savedApp[slot] || "none";
             const prevItem = getWardrobeItem(slot, prevId);
@@ -753,6 +1067,14 @@ import "./hsk.css";
       }
       const saveBtnEl = document.querySelector("#save-appearance");
       function commitSaveFit(goWorld = false) {
+        // Auto-persist an unsaved custom shirt draft when saving fit
+        if (draftAppearance.topId === "custom:draft" && draftAppearance.customTop) {
+          const p = getProfile();
+          const persisted = { ...draftAppearance.customTop, id: `custom:${Date.now()}`, priceType: "free", priceLabel: "CUSTOM" };
+          updateProfile({ customShirts: [persisted, ...(p.customShirts || [])].slice(0, 16) });
+          draftAppearance.topId = persisted.id;
+          draftAppearance.customTop = persisted;
+        }
         const locked = getLockedEquippedItems();
         if (locked.length) {
           if (goWorld) {
@@ -776,7 +1098,7 @@ import "./hsk.css";
           return false;
         }
         updateProfile({ appearance: { ...draftAppearance }, color: currentCharacter().palette.top });
-        if (saveStatusEl) saveStatusEl.textContent = "✓ Saved successfully! Your custom fit is ready in Social World.";
+        if (saveStatusEl) saveStatusEl.textContent = "✓ Saved successfully! Your fit is live in Social World.";
         flashButton(saveBtnEl, "✓ Saved!");
         if (goWorld) {
           showToast("✓ Fit saved! Entering Social World…", "success", 2200);
@@ -791,6 +1113,12 @@ import "./hsk.css";
       document.querySelector("#save-and-play")?.addEventListener("click", () => commitSaveFit(true));
       document.querySelector("#studio-back-to-game")?.addEventListener("click", () => commitSaveFit(true));
       studioRefresh = () => { renderOutfits(); syncCloudOwned(); };
+      window.addEventListener("worldmates:wardrobe-updated", () => {
+        const saved = getProfile().appearance || {};
+        draftAppearance = { ...draftAppearance, ...saved };
+        renderOptions();
+        studioPreview?.setAppearance(draftAppearance);
+      });
       window.addEventListener("lantern:profile", () => renderOutfits());
       window.addEventListener("worldmates:entitlements-refresh", () => syncCloudOwned());
       supabaseClient?.auth.onAuthStateChange(() => { cloudOwnedKeys = new Set(); syncCloudOwned(); });
@@ -799,7 +1127,7 @@ import "./hsk.css";
         const saved = getProfile().appearance || {};
         draftAppearance = sanitizeAppearanceForPlay({
           characterId: "boy-base", outfitId: "cloud-campus", topId: "none", bottomId: "none", shoesId: "none",
-          hairColor: "midnight", skinTone: "warm", eyeColor: "ocean", accessoryId: "none", backGearId: "none",
+          hairColor: "midnight", skinTone: "warm", eyeColor: "ocean", accessoryId: "none", backGearId: "none", customTop: null,
           ...saved
         });
         renderOptions();
@@ -809,12 +1137,12 @@ import "./hsk.css";
       });
       document.querySelector("#reset-appearance").addEventListener("click", () => {
         const character = currentCharacter();
-        draftAppearance = { characterId: character.id, outfitId: character.outfitId, topId: "none", bottomId: "none", shoesId: "none", hairColor: character.defaultHair || "midnight", skinTone: "warm", eyeColor: character.defaultEye || "ocean", accessoryId: "none", backGearId: "none" };
+        draftAppearance = { characterId: character.id, outfitId: character.outfitId, topId: "none", bottomId: "none", shoesId: "none", hairColor: character.defaultHair || "midnight", skinTone: "warm", eyeColor: character.defaultEye || "ocean", accessoryId: "none", backGearId: "none", customTop: null };
         renderOptions(); studioPreview.setCharacter(character.id, draftAppearance);
         document.querySelector("#studio-save-status").textContent = "All clothes taken off — back to clean base avatar.";
         showToast("↺ Took off all clothes — tap Save Fit to keep.", "info", 2400);
       });
-      document.querySelector("#studio-save-status").textContent = "Your appearance is saved on this device.";
+      document.querySelector("#studio-save-status").textContent = "Your personal closet shows only items you own. Visit Fashion Shop to buy new clothes!";
     }).catch(error => {
       const status = document.querySelector("#character-preview-loading");
       status.hidden = false; status.textContent = `Character studio could not start: ${error.message}`;

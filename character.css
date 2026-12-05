@@ -351,3 +351,274 @@
 @media (max-width: 600px) {
   .fit-tile-grid, .fit-tile-grid.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+
+/* ==========================================================================
+   MY WARDROBE: PERSONAL CLOSET, SAVED FITS & CUSTOM SHIRT DESIGNER (v15)
+   ========================================================================== */
+.studio-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+.studio-tab { padding: 6px 4px !important; }
+.studio-tab span { font-size: 14px !important; }
+.studio-tab b { font-size: 9.5px !important; }
+
+.studio-shop-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 15px;
+  border: 1.5px solid #c7d2fe;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #eef2ff, #fdf4ff);
+  color: #4338ca;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.studio-shop-link-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.22); }
+
+.studio-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+.studio-pane-head .studio-pane-label { margin: 0 !important; }
+.studio-pane-head-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.studio-mini-shop-btn, .studio-mini-design-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.studio-mini-shop-btn {
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #4338ca;
+}
+.studio-mini-shop-btn:hover { background: #e0e7ff; }
+.studio-mini-design-btn {
+  border: 1px solid #f5d0fe;
+  background: #fdf4ff;
+  color: #9333ea;
+}
+.studio-mini-design-btn:hover { background: #fae8ff; }
+
+.fit-tile.is-shop-cta {
+  border: 1.5px dashed #a5b4fc !important;
+  background: linear-gradient(145deg, #f5f3ff, #eef2ff) !important;
+}
+.fit-tile.is-shop-cta:hover {
+  border-color: #6366f1 !important;
+  background: #e0e7ff !important;
+}
+.fit-card-art.is-shop-art {
+  font-size: 26px;
+  background: #ffffff;
+  border-color: #c7d2fe;
+}
+.fit-price-pill.is-shop-more { background: #e0e7ff; color: #3730a3; }
+.fit-price-pill.is-custom { background: #f3e8ff; color: #7e22ce; }
+.fit-tile.is-custom-card { border-color: #d8b4fe; }
+.fit-delete-custom {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 17px;
+  text-align: center;
+}
+.fit-delete-custom:hover { background: #ef4444; color: #ffffff; }
+
+/* Saved Fits Closet */
+.save-fit-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.save-fit-bar input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 12px;
+}
+.save-fit-bar input:focus { outline: none; border-color: #6366f1; }
+.saved-fits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.saved-fits-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1.5px dashed #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+}
+.saved-fits-empty span { font-size: 24px; }
+.saved-fits-empty b { display: block; font-size: 12px; color: #1e293b; margin-bottom: 2px; }
+.saved-fits-empty small { font-size: 10.5px; line-height: 1.45; }
+.saved-fit-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+}
+.saved-fit-art {
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.saved-fit-art .fit-card-svg { width: 42px; height: 42px; }
+.saved-fit-copy { flex: 1; min-width: 0; }
+.saved-fit-copy b {
+  display: block;
+  font-size: 11.5px;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.saved-fit-copy small {
+  display: block;
+  font-size: 9.5px;
+  color: #64748b;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.saved-fit-actions { display: flex; gap: 5px; flex-shrink: 0; }
+.saved-fit-wear-btn {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #2f7d57;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.saved-fit-wear-btn:hover { background: #236344; }
+.saved-fit-del-btn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+.saved-fit-del-btn:hover { background: #ef4444; color: #ffffff; }
+
+/* Custom Shirt Designer */
+.shirt-designer-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #faf9f6;
+  border: 1px solid #e7e5dd;
+}
+.designer-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.designer-field { display: flex; flex-direction: column; gap: 5px; }
+.designer-field > span { font-size: 10.5px; font-weight: 800; color: #475569; }
+.designer-field input[type="text"] {
+  padding: 8px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 12px;
+}
+.designer-field input[type="text"]:focus { outline: none; border-color: #6366f1; }
+.designer-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.designer-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: var(--dswatch, #2563eb);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+}
+.designer-swatch.is-selected { box-shadow: 0 0 0 2.5px #4f46e5; transform: scale(1.08); }
+.designer-color-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748b;
+  margin-top: 2px;
+}
+.designer-color-custom input[type="color"] {
+  width: 28px;
+  height: 22px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 0;
+  cursor: pointer;
+}
+.designer-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.designer-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.designer-save-btn {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #6366f1, #9333ea);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(99, 102, 241, 0.28);
+}
+.designer-save-btn:hover { filter: brightness(1.08); }
+.designer-hint { margin: 0; font-size: 10.5px; font-weight: 700; color: #4f46e5; }
+
+@media (max-width: 720px) {
+  .saved-fits-grid { grid-template-columns: 1fr; }
+  .designer-row { grid-template-columns: 1fr; }
+  .save-fit-bar { flex-direction: column; }
+}
