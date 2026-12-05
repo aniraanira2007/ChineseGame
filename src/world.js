@@ -12,6 +12,11 @@ import { createPortraitNameplate } from "./utils/portraitNameplate.js";
 import { mountStudyLoftHud } from "./studyLoftHud.js";
 import { buildStudyLoftInterior, buildFutureHubPlaza, buildShibuyaNeonCrossing } from "./scenes/socialScenes.js";
 import { showToast } from "./utils/toast.js";
+import { createBobaRushMiniGame } from "./world/miniGames.js";
+import { createVoiceSpeakingStudio } from "./world/voiceSpeaking.js";
+import { createDailyAndFriendsHub, createBundFireworks, isDailyChestReady, addNpcFriendship, getNpcLevelInfo } from "./world/dailyAndEvents.js";
+import { createApartmentDecorController } from "./world/apartmentDecor.js";
+import { createScooterController, createPetCompanion } from "./world/petAndScooter.js";
 
 export function createWorld(canvas) {
   const scene = new THREE.Scene();
@@ -3726,7 +3731,13 @@ export function createWorld(canvas) {
     renderer.shadowMap.autoUpdate = false;
     onSkybridgeLevel = false;
     insideRoom = room;
-    if (id === "apartment") checkTriggerShanghaiQuest("apartment");
+    if (id === "apartment") {
+      checkTriggerShanghaiQuest("apartment");
+      apartmentDecor?.sync3D();
+    }
+    const decorToggleBtn = document.querySelector("#world-decor-toggle");
+    if (decorToggleBtn) decorToggleBtn.hidden = id !== "apartment";
+    scooter?.setRiding(false, true);
     if (id === "nightclub") {
       const track = audio.playClubTrack();
       showQuestToast(`🪩 Welcome to Shanghai Neon Club! Now playing: ${track?.emoji || "🎧"} ${track?.title || "Midnight House"} (${track?.bpm || 124} BPM)`);
@@ -3823,6 +3834,8 @@ export function createWorld(canvas) {
     if (plazaStarHUD) plazaStarHUD.hidden = false;
     if (studyPortal) { studyPortal.hidden = false; studyPortal.style.removeProperty("display"); }
     if (worldExit) worldExit.style.removeProperty("display");
+    const decorToggleBtn = document.querySelector("#world-decor-toggle");
+    if (decorToggleBtn) decorToggleBtn.hidden = true;
     if (roomExit) { roomExit.hidden = true; roomExit.style.removeProperty("display"); roomExit.style.removeProperty("position"); roomExit.style.removeProperty("top"); roomExit.style.removeProperty("left"); roomExit.style.removeProperty("transform"); roomExit.style.removeProperty("z-index"); }
     const activeEmoteBar = canvas.parentElement.querySelector(".world-emotes");
     if (activeEmoteBar) { activeEmoteBar.style.removeProperty("top"); activeEmoteBar.style.removeProperty("bottom"); }
@@ -4343,6 +4356,8 @@ export function createWorld(canvas) {
     if (!nearbyNpc) return;
     ambientNpcSystem.speakNpc(nearbyNpc);
     checkTriggerShanghaiQuest("npc");
+    addNpcFriendship(nearbyNpc.data.id, 10, nearbyNpc.data.name);
+    voiceStudio?.open({ npc: nearbyNpc.data });
   }
 
   npcPromptBtn.addEventListener("click", speakWithNearbyNpc);
@@ -4781,8 +4796,13 @@ export function createWorld(canvas) {
       skyToggleBtn.textContent = `Sky: ${SKY_LABELS[next]}`;
       skyToggleBtn.title = `Sky: ${SKY_LABELS[next]} (Key T)`;
     }
+    if (bundFireworks) {
+      const autoFw = next === "night";
+      bundFireworks.setActive(autoFw);
+      document.querySelector("#world-fireworks-toggle")?.classList.toggle("is-active", autoFw);
+    }
     audio.playClick();
-    showQuestToast(`Sky: ${SKY_LABELS[next]}`);
+    showQuestToast(next === "night" ? `Sky: ${SKY_LABELS[next]} · 🎆 Bund Fireworks ON!` : `Sky: ${SKY_LABELS[next]}`);
   }
   skyToggleBtn?.addEventListener("click", cycleSkyMode);
 
@@ -4794,6 +4814,81 @@ export function createWorld(canvas) {
   const cleanHudRestoreBtn = document.querySelector("#world-clean-hud-restore");
   const privateChat = mountPrivateChat(worldFrame);
   const wordStudy = mountWordStudy(worldFrame);
+
+  // Worldmates v16 Life & Play Systems: Mini-Game, Voice Speaking, Daily Chest & Fireworks, Unit 808 Decor, 3D Pet & E-Scooter
+  const bobaRush = createBobaRushMiniGame(worldFrame);
+  const bundFireworks = createBundFireworks(scene);
+  const apartmentDecor = createApartmentDecorController(rooms.get("apartment"), worldFrame);
+  const scooter = createScooterController(player);
+  const petCompanion = createPetCompanion(scene, worldFrame);
+  petCompanion.teleportNear(player.position);
+
+  const voiceStudio = createVoiceSpeakingStudio(worldFrame, {
+    onNpcSuccess: npc => {
+      const lvInfo = addNpcFriendship(npc.id, 25, npc.name);
+      showToast(`🎤 Spoken to ${npc.name}! +◉ 8 Coins · +15 XP · ❤️ +25 Friendship (Lv.${lvInfo.lv})`, "success", 3200);
+    },
+  });
+  const dailyHub = createDailyAndFriendsHub(worldFrame, {
+    onSpeakWithNpc: npc => voiceStudio.open({ npc }),
+    onLaunchFireworks: () => {
+      if (insideRoom) leaveRoom();
+      if (currentSkyMode === "day") paintShanghaiSky("night");
+      bundFireworks.triggerShow(5);
+      document.querySelector("#world-fireworks-toggle")?.classList.add("is-active");
+      showToast("🎆 Bund Night Fireworks launched over the Huangpu River!", "success", 2800);
+    },
+  });
+
+  const dailyBadgeEl = document.querySelector("#world-daily-badge");
+  function syncDailyBadge() {
+    if (dailyBadgeEl) dailyBadgeEl.hidden = !isDailyChestReady();
+  }
+  syncDailyBadge();
+  window.addEventListener("worldmates:daily-claimed", syncDailyBadge);
+  window.addEventListener("lantern:profile", syncDailyBadge);
+
+  document.querySelector("#world-minigame-toggle")?.addEventListener("click", () => {
+    audio.playClick();
+    bobaRush.open();
+  });
+  document.querySelector("#world-daily-toggle")?.addEventListener("click", () => {
+    audio.playClick();
+    dailyHub.open("daily");
+  });
+  const scooterToggleBtn = document.querySelector("#world-scooter-toggle");
+  function toggleScooterRide() {
+    audio.playClick();
+    const nowRiding = scooter.toggle(Boolean(insideRoom));
+    scooterToggleBtn?.classList.toggle("is-active", nowRiding);
+  }
+  scooterToggleBtn?.addEventListener("click", toggleScooterRide);
+  document.querySelector("#world-voice-toggle")?.addEventListener("click", () => {
+    audio.playClick();
+    voiceStudio.open();
+  });
+  document.querySelector("#world-pet-toggle")?.addEventListener("click", () => {
+    audio.playClick();
+    petCompanion.open();
+  });
+  const fireworksToggleBtn = document.querySelector("#world-fireworks-toggle");
+  function toggleBundFireworks() {
+    audio.playClick();
+    if (bundFireworks.active) {
+      bundFireworks.setActive(false);
+      fireworksToggleBtn?.classList.remove("is-active");
+      showToast("🎆 Bund Fireworks paused.", "info", 1800);
+    } else {
+      bundFireworks.triggerShow(4);
+      fireworksToggleBtn?.classList.add("is-active");
+      showToast("🎆 Bund Fireworks Show ON! Look toward the Oriental Pearl skyline!", "success", 2800);
+    }
+  }
+  fireworksToggleBtn?.addEventListener("click", toggleBundFireworks);
+  document.querySelector("#world-decor-toggle")?.addEventListener("click", () => {
+    audio.playClick();
+    apartmentDecor.open();
+  });
   let cleanHudMode = false;
 
   function setQuestsOpen(open) {
@@ -5026,6 +5121,8 @@ export function createWorld(canvas) {
     if (event.code === "KeyV" && !event.repeat) { cycleCameraMode(); return; }
     if (event.code === "KeyT" && !event.repeat) { cycleSkyMode(); return; }
     if (event.code === "KeyH" && !event.repeat) { setCleanHud(!cleanHudMode); return; }
+    if (event.code === "KeyR" && !event.repeat) { toggleScooterRide(); return; }
+    if (event.code === "KeyK" && !event.repeat) { toggleBundFireworks(); return; }
     const emotes = { Digit1: "Wave", Digit2: "Sit", Digit3: "Dance", Digit4: "Celebrate" };
     if (emotes[event.code] && !event.repeat) { playEmote(emotes[event.code]); return; }
     if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) { if (scenicMode) exitScenicMode(); autoWalkTarget = null; autoWalkWaypoints = []; if (mapRouteActive) worldMapStatus.textContent = "Walking stopped. Choose another destination or use the controls."; mapRouteActive = false; if (findSchool) findSchool.innerHTML = "🏫 Walk to the School Gate <span>along the road →</span>"; if (findCulture) findCulture.innerHTML = "🌏 Explore Culture Street <span>three stalls · three stories</span>"; }
@@ -5507,7 +5604,9 @@ export function createWorld(canvas) {
     }
     const runningFast = keys.has("ShiftLeft") || keys.has("ShiftRight") || heldTouch.has("ShiftLeft");
     if (keys.has("Space") && grounded) { velocityY = 8.4; grounded = false; }
-    const speed = runningFast ? 10.5 : 6.2;
+    const speed = (scooter.isRiding && !insideRoom)
+      ? (runningFast ? 15.8 : 11.2)
+      : (runningFast ? 10.5 : 6.2);
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const right = new THREE.Vector3(direction.z, 0, -direction.x);
     // Camera is positioned at (target + roomCameraSide * direction * dist).
@@ -5672,12 +5771,14 @@ export function createWorld(canvas) {
         skybridgeLiftBtn.hidden = true;
       }
 
-      // 4. Proximity prompt for Living City Ambient Walking NPCs
+      // 4. Proximity prompt for Living City Ambient Walking NPCs (Voice Speaking + Friendship Hearts!)
       ambientNpcSystem.update(dt, time, player.position);
       nearbyNpc = ambientNpcSystem.getNearestNpc(player.position, 3.8);
       if (nearbyNpc) {
+        const fPts = getProfile().npcFriends?.[nearbyNpc.data.id]?.points || 0;
+        const fLv = getNpcLevelInfo(fPts).lv;
         npcPromptBtn.hidden = false;
-        npcPromptBtn.innerHTML = `<span>💬</span> 听 ${nearbyNpc.data.name} 说话 · Listen (+5 XP) <small style="opacity:0.75;font-size:11px;margin-left:4px;">[E / Click]</small>`;
+        npcPromptBtn.innerHTML = `<span>🎤</span> Speak with ${nearbyNpc.data.name} · ❤️ Lv.${fLv} <small style="opacity:0.75;font-size:11px;margin-left:4px;">[E / Click]</small>`;
       } else {
         npcPromptBtn.hidden = true;
       }
@@ -5697,6 +5798,11 @@ export function createWorld(canvas) {
       npcPromptBtn.hidden = true;
       if (!isRidingTram) tramHudBtn.hidden = true;
     }
+
+    // Worldmates v16 live 3D systems: E-Scooter wheels & lean, 3D Pet Companion follow, Bund Fireworks bursts
+    scooter.update(dt, horizontalVelocity.length(), side, Boolean(insideRoom));
+    petCompanion.update(dt, time, player.position, player.position.y, insideRoom);
+    bundFireworks.update(dt, Boolean(insideRoom));
 
     // 6. Contextual Action & Sit HUD Dock (Indoors in EVERY house + Outdoors near chairs/stalls)
     const sitEmoteBtn = emoteBar.querySelector('[data-world-emote="Sit"]');

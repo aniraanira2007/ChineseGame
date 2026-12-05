@@ -3173,3 +3173,498 @@ body.game-fullscreen .world-view {
     max-height: calc(100dvh - 54px) !important;
   }
 }
+
+
+/* ==========================================================================
+   WORLDMATES v16: BOBA RUSH, VOICE STUDIO, DAILY CHEST, APARTMENT DECOR & PET
+   ========================================================================== */
+.world-daily-btn { position: relative; }
+.daily-btn-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px #fff;
+}
+.daily-btn-dot[hidden] { display: none !important; }
+
+.world-decor-btn {
+  position: absolute;
+  top: calc(max(10px, env(safe-area-inset-top)) + 44px);
+  left: calc(max(12px, env(safe-area-inset-left)) + 112px);
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1.5px solid #c7d2fe;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.35);
+}
+.world-decor-btn[hidden] { display: none !important; }
+.world-decor-btn:hover { filter: brightness(1.08); }
+
+.wm-arcade-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(6px);
+}
+.wm-arcade-backdrop[hidden] { display: none !important; }
+.wm-arcade-card {
+  width: min(560px, 96vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: #fffefa;
+  border: 1.5px solid #e7e5dc;
+  box-shadow: 0 22px 60px rgba(15, 23, 42, 0.35);
+  padding: 18px;
+  color: #1e293b;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.wm-arcade-card.is-flash-good { border-color: #22c55e; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.35), 0 22px 60px rgba(15, 23, 42, 0.35); }
+.wm-arcade-card.is-flash-bad  { border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35), 0 22px 60px rgba(15, 23, 42, 0.35); }
+.wm-arcade-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.wm-arcade-kicker {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #6366f1;
+}
+.wm-arcade-head h2 {
+  margin: 2px 0 0;
+  font: 800 20px/1.2 'Nunito', sans-serif;
+  color: #0f172a;
+}
+.wm-arcade-close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.wm-arcade-close:hover { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+
+.wm-arcade-primary {
+  width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+}
+.wm-arcade-primary:hover { filter: brightness(1.08); }
+.wm-arcade-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.wm-arcade-secondary {
+  padding: 11px 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wm-arcade-secondary:hover { background: #f1f5f9; }
+.wm-arcade-footer-btns { display: flex; gap: 8px; margin-top: 12px; }
+.wm-arcade-footer-btns .wm-arcade-primary { flex: 1; }
+.wm-chip-btn {
+  padding: 6px 11px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wm-chip-btn.is-on { border-color: #6366f1; background: #eef2ff; color: #3730a3; }
+
+/* Boba & Dumpling Rush */
+.wm-boba-intro, .wm-boba-results { text-align: center; }
+.wm-boba-hero-icons { font-size: 38px; letter-spacing: 8px; margin: 4px 0 8px; }
+.wm-boba-intro p { margin: 0 0 12px; font-size: 12.5px; color: #475569; line-height: 1.55; }
+.wm-boba-stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wm-boba-stats-row > div {
+  padding: 9px 6px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.wm-boba-stats-row b { display: block; font-size: 15px; color: #0f172a; }
+.wm-boba-stats-row span { font-size: 10px; color: #64748b; }
+.wm-boba-toggles { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+.wm-boba-final-score { font: 900 42px/1 'Nunito', sans-serif; color: #4f46e5; margin: 6px 0 12px; }
+.wm-boba-final-score span { font-size: 14px; color: #64748b; }
+.wm-boba-hud-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.wm-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.wm-pill.is-score { background: #fef3c7; color: #92400e; }
+.wm-pill.is-combo { background: #fee2e2; color: #b91c1c; }
+.wm-pill.is-timer { background: #dbeafe; color: #1d4ed8; }
+.wm-timer-track { height: 7px; border-radius: 99px; background: #e2e8f0; overflow: hidden; margin-bottom: 11px; }
+.wm-timer-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #f59e0b); transition: width 0.5s linear; }
+.wm-order-ticket {
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #fffbeb, #fff1f2);
+  border: 1.5px solid #fde68a;
+  margin-bottom: 10px;
+}
+.wm-customer-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #92400e; margin-bottom: 5px; }
+.wm-order-main { display: flex; align-items: center; gap: 11px; }
+.wm-order-emoji { font-size: 36px; line-height: 1; }
+.wm-order-main strong { display: block; font-size: 20px; color: #0f172a; }
+.wm-order-py { display: block; font-size: 11.5px; color: #475569; font-weight: 700; }
+.wm-order-hint { display: block; margin-top: 3px; font-size: 11px; font-weight: 800; color: #b45309; }
+.wm-speak-btn {
+  margin-left: auto;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid #fcd34d;
+  border-radius: 50%;
+  background: #ffffff;
+  font-size: 17px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.wm-tray-row { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.wm-tray-slot {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1.5px dashed #cbd5e1;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #94a3b8;
+}
+.wm-tray-slot.is-filled { border-style: solid; border-color: #4f46e5; background: #eef2ff; color: #1e1b4b; font-weight: 800; }
+.wm-tray-slot span { font-size: 18px; line-height: 1; }
+.wm-tray-clear {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wm-ing-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.wm-ing-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 4px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 11px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+.wm-ing-btn:hover:not(:disabled) { border-color: #6366f1; background: #f5f3ff; transform: translateY(-1px); }
+.wm-ing-btn.is-picked { opacity: 0.45; border-color: #94a3b8; }
+.wm-ing-icon { font-size: 21px; line-height: 1.1; }
+.wm-ing-btn b { font-size: 12px; color: #0f172a; }
+.wm-ing-btn small { font-size: 9.5px; color: #64748b; }
+
+/* Voice Speaking Studio */
+.wm-voice-prompt {
+  text-align: center;
+  padding: 14px 12px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #eef2ff, #f0fdf4);
+  border: 1px solid #dbeafe;
+  margin-bottom: 12px;
+}
+.wm-voice-pack-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #4338ca;
+  font-size: 10px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+.wm-voice-prompt strong { display: block; font-size: 26px; color: #0f172a; margin-bottom: 3px; }
+.wm-voice-py { display: block; font-size: 13px; font-weight: 700; color: #4338ca; }
+.wm-voice-prompt small { display: block; font-size: 11.5px; color: #475569; margin: 3px 0 9px; }
+.wm-voice-mic-area { text-align: center; margin-bottom: 10px; }
+.wm-mic-big-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e11d48, #f97316);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(225, 29, 72, 0.35);
+}
+.wm-mic-big-btn.is-listening {
+  background: linear-gradient(135deg, #16a34a, #059669);
+  animation: wmMicPulse 1.1s infinite;
+}
+@keyframes wmMicPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+  50% { box-shadow: 0 0 0 14px rgba(22, 163, 74, 0); }
+}
+.wm-voice-live { margin: 7px 0 0; font-size: 11px; color: #475569; font-weight: 700; }
+.wm-voice-result {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+}
+.wm-voice-result.is-great { border-color: #22c55e; background: #f0fdf4; }
+.wm-voice-result.is-pass  { border-color: #3b82f6; background: #eff6ff; }
+.wm-voice-result.is-retry { border-color: #f59e0b; background: #fffbeb; }
+.wm-voice-score-ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid currentColor;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 13px;
+  color: #16a34a;
+  flex-shrink: 0;
+}
+.wm-voice-result.is-retry .wm-voice-score-ring { color: #d97706; }
+.wm-voice-result b { display: block; font-size: 12.5px; color: #0f172a; }
+.wm-voice-result small { font-size: 11px; color: #64748b; }
+.wm-voice-fallback { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.wm-voice-fallback input {
+  flex: 1;
+  min-width: 150px;
+  padding: 7px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+}
+.wm-voice-fallback button[type="submit"] {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #1e293b;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wm-voice-phrase-strip { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* Daily Chest & Friends */
+.wm-subtabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 11px;
+  background: #f1f5f9;
+  margin-bottom: 12px;
+}
+.wm-subtabs button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wm-subtabs button.is-active { background: #ffffff; color: #0f172a; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+.wm-daily-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.wm-daily-slot {
+  padding: 9px 6px;
+  border-radius: 11px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  text-align: center;
+}
+.wm-daily-slot.is-today { border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25); }
+.wm-daily-slot.is-claimed { opacity: 0.65; background: #f0fdf4; border-color: #bbf7d0; }
+.wm-daily-slot small { display: block; font-size: 9.5px; font-weight: 800; color: #64748b; }
+.wm-daily-icon { display: block; font-size: 24px; margin: 3px 0; }
+.wm-daily-slot b { display: block; font-size: 10.5px; color: #0f172a; }
+.wm-daily-slot em { display: block; font-style: normal; font-size: 9px; font-weight: 800; color: #d97706; margin-top: 2px; }
+.wm-daily-slot.is-claimed em { color: #16a34a; }
+.wm-friends-intro { margin: 0 0 10px; font-size: 11.5px; color: #475569; }
+.wm-friends-list { display: flex; flex-direction: column; gap: 7px; }
+.wm-friend-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+.wm-friend-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.wm-friend-info { flex: 1; min-width: 0; }
+.wm-friend-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wm-friend-top b { font-size: 12.5px; color: #0f172a; }
+.wm-heart-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ffe4e6;
+  color: #be123c;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.wm-friend-info small { display: block; font-size: 10.5px; color: #64748b; margin-top: 1px; }
+.wm-friend-bar { height: 5px; border-radius: 99px; background: #f1f5f9; margin-top: 5px; overflow: hidden; }
+.wm-friend-bar > div { height: 100%; background: linear-gradient(90deg, #fb7185, #e11d48); }
+
+/* Unit 808 Apartment Decor & Pet Companion */
+.wm-decor-label { margin: 8px 0 7px; font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; }
+.wm-theme-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+.wm-theme-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+}
+.wm-theme-chip.is-active { border-color: #4f46e5; background: #eef2ff; }
+.wm-theme-dot { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #cbd5e1; flex-shrink: 0; }
+.wm-theme-chip b { font-size: 11.5px; color: #0f172a; flex: 1; }
+.wm-theme-chip small { font-size: 10px; font-weight: 800; color: #6366f1; }
+.wm-decor-grid { display: flex; flex-direction: column; gap: 7px; }
+.wm-decor-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+.wm-decor-tile.is-placed { border-color: #86efac; background: #f0fdf4; }
+.wm-decor-icon { font-size: 22px; width: 36px; text-align: center; flex-shrink: 0; }
+.wm-decor-copy { flex: 1; min-width: 0; }
+.wm-decor-copy b { display: block; font-size: 12px; color: #0f172a; }
+.wm-decor-copy small { display: block; font-size: 10.5px; color: #64748b; }
+.wm-decor-btn {
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wm-decor-btn.is-placed { background: #16a34a; color: #ffffff; }
+.wm-decor-btn.is-owned  { background: #e0e7ff; color: #3730a3; }
+.wm-decor-btn.is-buy    { background: #fef3c7; color: #92400e; }
+
+.wm-pet-active-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #fff7ed, #fdf2f8);
+  border: 1.5px solid #fed7aa;
+  margin-bottom: 10px;
+}
+.wm-pet-big-icon { font-size: 42px; line-height: 1; }
+.wm-pet-active-copy { flex: 1; min-width: 170px; }
+.wm-pet-active-copy b { font-size: 14px; color: #0f172a; }
+.wm-pet-active-copy small { display: block; font-size: 10.5px; color: #64748b; margin-top: 2px; }
+.wm-pet-phrase { margin-top: 5px; font-size: 11.5px; color: #9a3412; }
+.wm-pet-care-btns { display: flex; gap: 7px; width: 100%; }
+.wm-pet-care-btns .wm-arcade-primary { flex: 1; }
+.wm-pet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wm-pet-tile {
+  padding: 10px 8px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  text-align: center;
+  cursor: pointer;
+}
+.wm-pet-tile.is-active { border-color: #2563eb; background: #eff6ff; }
+.wm-pet-tile span { display: block; font-size: 28px; }
+.wm-pet-tile b { display: block; font-size: 12px; color: #0f172a; margin-top: 2px; }
+.wm-pet-tile small { display: block; font-size: 10px; color: #64748b; }
+.wm-pet-tile em { display: block; font-style: normal; font-size: 10px; font-weight: 800; color: #2563eb; margin-top: 4px; }
+
+@media (max-width: 600px) {
+  .wm-ing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wm-daily-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wm-theme-row { grid-template-columns: 1fr; }
+}
