@@ -3761,13 +3761,11 @@ export function createWorld(canvas) {
       roomExit.hidden = false;
       roomExit.style.setProperty("display", "inline-flex", "important");
       roomExit.style.setProperty("position", "absolute", "important");
-      roomExit.style.setProperty("top", "54px", "important");
-      roomExit.style.setProperty("left", "14px", "important");
+      roomExit.style.setProperty("top", "calc(max(10px, env(safe-area-inset-top)) + 44px)", "important");
+      roomExit.style.setProperty("left", "max(12px, env(safe-area-inset-left))", "important");
       roomExit.style.setProperty("transform", "none", "important");
-      roomExit.style.setProperty("z-index", "20", "important");
+      roomExit.style.setProperty("z-index", "85", "important");
     }
-    const activeEmoteBar = canvas.parentElement.querySelector(".world-emotes");
-    if (activeEmoteBar && window.matchMedia("(max-width: 760px)").matches) { activeEmoteBar.style.top = "52px"; activeEmoteBar.style.bottom = "auto"; }
     // Spawn in the teaching aisle so the nearest desk never hides the avatar
     // in the third-person classroom camera.
     player.position.set(room.x, 0, room.z - (id === "future-hub" ? 6.2 : id === "study-loft" ? 2.6 : Math.min(5.5, room.depth / 2 - 1.7)));
@@ -3782,6 +3780,19 @@ export function createWorld(canvas) {
     if (sitButton) { sitButton.textContent = "🪑"; sitButton.disabled = room.sitSpots.length === 0; sitButton.title = room.sitSpots.length ? "Sit / Stand (F)" : "No seat in this room"; }
     hidePlace();
   }
+  function findSafeOutdoorPos(x, z) {
+    if (!isBlockedOutdoor(x, z)) return { x, z };
+    for (const r of [0.6, 1.2, 1.8, 2.5, 3.3, 4.2, 5.2]) {
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const tx = THREE.MathUtils.clamp(x + Math.cos(a) * r, -54, 54);
+        const tz = THREE.MathUtils.clamp(z + Math.sin(a) * r, -54, 54);
+        if (!isBlockedOutdoor(tx, tz)) return { x: tx, z: tz };
+      }
+    }
+    return { x: 0, z: 5.6 };
+  }
+
   function leaveRoom() {
     if (!insideRoom) return;
     const room = insideRoom;
@@ -3799,8 +3810,13 @@ export function createWorld(canvas) {
     }
     wideRoomCamera = false;
     hubViewBtn.hidden = true;
-    player.position.copy(room.returnPosition);
+    const safeOut = findSafeOutdoorPos(room.returnPosition.x, room.returnPosition.z);
+    player.position.set(safeOut.x, 0, safeOut.z);
     player.userData.horizontalVelocity?.set(0, 0, 0);
+    dismissedDoorRoomId = room.id;
+    releaseJoystick();
+    cameraTouchId = null;
+    dragging = false;
     onSkybridgeLevel = false;
     insideRoom = null; camera.layers.set(0); camera.far = 280; camera.updateProjectionMatrix();
     canvas.parentElement.classList.remove("in-room");
@@ -3810,7 +3826,10 @@ export function createWorld(canvas) {
     if (roomExit) { roomExit.hidden = true; roomExit.style.removeProperty("display"); roomExit.style.removeProperty("position"); roomExit.style.removeProperty("top"); roomExit.style.removeProperty("left"); roomExit.style.removeProperty("transform"); roomExit.style.removeProperty("z-index"); }
     const activeEmoteBar = canvas.parentElement.querySelector(".world-emotes");
     if (activeEmoteBar) { activeEmoteBar.style.removeProperty("top"); activeEmoteBar.style.removeProperty("bottom"); }
-    yaw = 0; pitch = 0.05; velocityY = 0; grounded = true; activeEmote = null; avatar.setAnimation("Idle");
+    const exitDoor = exteriorEntrances.find(e => e.roomId === room.id);
+    yaw = exitDoor?.frontSign > 0 ? Math.PI : 0;
+    player.rotation.y = exitDoor?.frontSign > 0 ? 0 : Math.PI;
+    pitch = 0.05; velocityY = 0; grounded = true; activeEmote = null; avatar.setAnimation("Idle");
     roomStatus.innerHTML = "<i></i> PRIVATE SOLO ROOM";
     if (findSchool) findSchool.hidden = false;
     const sitButton = emoteBar.querySelector('[data-world-emote="Sit"]');
@@ -4590,9 +4609,15 @@ export function createWorld(canvas) {
   let nearbyStation = null;
   let nearbyOutdoorPlace = null;
   let nearbySeatLabel = null;
+  let nearIndoorExit = false;
   let activeSeatY = 0;
 
   function triggerNearbyInteraction() {
+    if (insideRoom && nearIndoorExit) {
+      audio.playClick();
+      leaveRoom();
+      return true;
+    }
     const target = insideRoom ? nearbyStation : nearbyOutdoorPlace;
     if (!target) return false;
     audio.playClick();
@@ -5422,7 +5447,7 @@ export function createWorld(canvas) {
   let previousTime = 0, frame = 0;
   function animate(time) {
     if (!running || !visible) return;
-    const dt = Math.min((time - previousTime) / 1000 || 0, 0.04); previousTime = time;
+    const dt = Math.min((time - previousTime) / 1000 || 0, 0.08); previousTime = time;
     // Door prompts belong to their doorway. Walking away dismisses the prompt,
     // cancels a not-yet-finished entry, and lets the door animate shut.
     if (!insideRoom && activePlace?.route === "room") {
@@ -5546,9 +5571,10 @@ export function createWorld(canvas) {
         const currentLocal = { x: player.position.x - room.x, z: player.position.z - room.z };
         const wasInsideFurniture = room.group.userData.walkBlockers.some(c => Math.abs(currentLocal.x - c.x) < c.halfX && Math.abs(currentLocal.z - c.z) < c.halfZ);
         let roomX = THREE.MathUtils.clamp(nextX, room.x - room.width / 2 + 0.55, room.x + room.width / 2 - 0.55);
-        const nearDoor = Math.abs(roomX - room.x) < (room.doorWidth || 3.2) / 2 - 0.25;
+        const nearDoor = Math.abs(roomX - room.x) < (room.doorWidth || 3.4) / 2 + 0.35;
         // Strictly block all 4 walls so the player NEVER steps outside the house into the void!
-        const hitExitDoor = nearDoor && nextZ <= frontWallZ + 0.44 && horizontalVelocity.z < -0.25;
+        // Generous Exit Door mat zone (+1.35m) so walking up to the Exit Door exits smoothly at any speed.
+        const hitExitDoor = nearDoor && nextZ <= frontWallZ + 1.35 && horizontalVelocity.z < -0.02;
         let roomZ = THREE.MathUtils.clamp(nextZ, frontWallZ + 0.48, backWallZ - 0.55);
         const toLocal = (x, z) => ({ x: x - room.x, z: z - room.z });
         const xCandidate = toLocal(roomX, player.position.z);
@@ -5565,10 +5591,11 @@ export function createWorld(canvas) {
     } else {
       const candX = nextX;
       const candZ = nextZ;
+      const wasBlocked = isBlockedOutdoor(player.position.x, player.position.z);
 
-      if (!isBlockedOutdoor(candX, player.position.z)) player.position.x = candX;
+      if (wasBlocked || !isBlockedOutdoor(candX, player.position.z)) player.position.x = candX;
       else horizontalVelocity.x = 0;
-      if (!isBlockedOutdoor(player.position.x, candZ)) player.position.z = candZ;
+      if (wasBlocked || !isBlockedOutdoor(player.position.x, candZ)) player.position.z = candZ;
       else horizontalVelocity.z = 0;
 
       // Radial safety constraint for elevated Skybridge circular deck:
@@ -5680,13 +5707,21 @@ export function createWorld(canvas) {
       nearbyOutdoorPlace = null;
     } else if (insideRoom) {
       nearbyOutdoorPlace = null;
+      const exitFrontZ = insideRoom.z - (insideRoom.depth || 14) / 2;
+      nearIndoorExit = !insideRoom.openAir
+        && Math.abs(player.position.x - insideRoom.x) < (insideRoom.doorWidth || 3.4) / 2 + 0.65
+        && (player.position.z - exitFrontZ) < 3.4;
       let bestStation = null, bestStationDist = Infinity;
       for (const { place } of insideRoom.markers) {
         const d = Math.hypot(player.position.x - place.x, player.position.z - place.z);
         if (d < bestStationDist) { bestStation = place; bestStationDist = d; }
       }
-      // Always surface the closest interactive station inside a room so players immediately know what to do!
-      if (bestStation && bestStationDist < 14) {
+      // Prioritize Exit Outside prompt when near the Exit Door, otherwise show closest indoor station!
+      if (nearIndoorExit) {
+        nearbyStation = null;
+        interactPromptBtn.hidden = false;
+        interactPromptBtn.innerHTML = `<span>🚪</span> Exit Outside · 出去 <small>E / Click</small>`;
+      } else if (bestStation && bestStationDist < 14) {
         nearbyStation = bestStation;
         interactPromptBtn.hidden = false;
         interactPromptBtn.innerHTML = `<span>${escapeHtml(bestStation.icon)}</span> ${escapeHtml(bestStation.name)} <small>E / Click</small>`;
@@ -5715,6 +5750,7 @@ export function createWorld(canvas) {
         sitPromptBtn.hidden = true;
       }
     } else {
+      nearIndoorExit = false;
       nearbyStation = null;
       // Outdoor non-door landmarks (Wukang Bakery, Bund Café, Food Stalls, Fortune Shrine, Yu Garden, Metro, Word Hunt)
       let bestOut = null, bestOutDist = Infinity;
