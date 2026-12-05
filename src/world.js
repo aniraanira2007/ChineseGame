@@ -2736,9 +2736,22 @@ export function createWorld(canvas) {
     const roomWidth = config.width || 12, roomDepth = config.depth || 14, roomHeight = config.height || 4.5;
     if (!config.customShell && !config.openAir) {
       roomBox(group, 0, -0.12, 0, roomWidth, 0.24, roomDepth, floor);
-      // The front wall has a real open doorway that the player can walk through to leave.
+      // Solid interior exit door sealing the doorway so players never see empty galaxy void outside
       const doorWidth = 3.4, frontWallSpan = roomWidth / 2 - doorWidth / 2, frontWallX = doorWidth / 2 + frontWallSpan / 2;
-      roomBox(group, -frontWallX, roomHeight / 2, -roomDepth / 2, frontWallSpan, roomHeight, 0.25, wall); roomBox(group, frontWallX, roomHeight / 2, -roomDepth / 2, frontWallSpan, roomHeight, 0.25, wall); roomBox(group, 0, roomHeight - 0.75, -roomDepth / 2, doorWidth, 1.5, 0.25, wall);
+      const doorH = Math.max(2.6, roomHeight - 1.5);
+      roomBox(group, -frontWallX, roomHeight / 2, -roomDepth / 2, frontWallSpan, roomHeight, 0.25, wall);
+      roomBox(group, frontWallX, roomHeight / 2, -roomDepth / 2, frontWallSpan, roomHeight, 0.25, wall);
+      roomBox(group, 0, roomHeight - (roomHeight - doorH) / 2, -roomDepth / 2, doorWidth, roomHeight - doorH, 0.25, wall);
+      // Closed double-leaf interior door panel + frame + handles (walk up to exit cleanly!)
+      roomBox(group, -doorWidth * 0.25, doorH / 2, -roomDepth / 2 - 0.04, doorWidth * 0.49, doorH, 0.14, wood);
+      roomBox(group, doorWidth * 0.25, doorH / 2, -roomDepth / 2 - 0.04, doorWidth * 0.49, doorH, 0.14, wood);
+      roomBox(group, 0, doorH / 2, -roomDepth / 2 + 0.05, 0.08, doorH, 0.08, trim);
+      roomBox(group, -0.22, 1.15, -roomDepth / 2 + 0.07, 0.08, 0.28, 0.08, gold);
+      roomBox(group, 0.22, 1.15, -roomDepth / 2 + 0.07, 0.08, 0.28, 0.08, gold);
+      roomBox(group, -doorWidth / 2, doorH / 2, -roomDepth / 2 + 0.06, 0.16, doorH + 0.12, 0.18, trim);
+      roomBox(group, doorWidth / 2, doorH / 2, -roomDepth / 2 + 0.06, 0.16, doorH + 0.12, 0.18, trim);
+      roomBox(group, 0, doorH + 0.06, -roomDepth / 2 + 0.06, doorWidth + 0.32, 0.16, 0.18, trim);
+      addRoomLabel(group, "出口 · EXIT", 0, doorH + 0.48, -roomDepth / 2 + 0.18, "#166534", 2.2, 0.42);
       roomBox(group, 0, roomHeight / 2, roomDepth / 2, roomWidth, roomHeight, 0.25, wall); roomBox(group, -roomWidth / 2, roomHeight / 2, 0, 0.25, roomHeight, roomDepth, wall); roomBox(group, roomWidth / 2, roomHeight / 2, 0, 0.25, roomHeight, roomDepth, wall);
       roomBox(group, 0, roomHeight + 0.05, 0, roomWidth, 0.2, roomDepth, ceiling);
       roomBox(group, 0, 0.08, -roomDepth / 2 + 0.2, 3.8, 0.12, 0.7, trim);
@@ -5529,13 +5542,14 @@ export function createWorld(canvas) {
         player.position.set(room.x + dx, player.position.y, room.z + dz);
       } else {
         const frontWallZ = room.z - room.depth / 2;
+        const backWallZ = room.z + room.depth / 2;
         const currentLocal = { x: player.position.x - room.x, z: player.position.z - room.z };
         const wasInsideFurniture = room.group.userData.walkBlockers.some(c => Math.abs(currentLocal.x - c.x) < c.halfX && Math.abs(currentLocal.z - c.z) < c.halfZ);
         let roomX = THREE.MathUtils.clamp(nextX, room.x - room.width / 2 + 0.55, room.x + room.width / 2 - 0.55);
-        let roomZ = nextZ;
-        const nearDoor = Math.abs(roomX - room.x) < room.doorWidth / 2 - 0.25;
-        if (roomZ > room.z + room.depth / 2 - 0.55) roomZ = room.z + room.depth / 2 - 0.55;
-        if (roomZ < frontWallZ + 0.35 && !nearDoor) roomZ = frontWallZ + 0.35;
+        const nearDoor = Math.abs(roomX - room.x) < (room.doorWidth || 3.2) / 2 - 0.25;
+        // Strictly block all 4 walls so the player NEVER steps outside the house into the void!
+        const hitExitDoor = nearDoor && nextZ <= frontWallZ + 0.44 && horizontalVelocity.z < -0.25;
+        let roomZ = THREE.MathUtils.clamp(nextZ, frontWallZ + 0.48, backWallZ - 0.55);
         const toLocal = (x, z) => ({ x: x - room.x, z: z - room.z });
         const xCandidate = toLocal(roomX, player.position.z);
         if (!wasInsideFurniture && room.group.userData.walkBlockers.some(c => Math.abs(xCandidate.x - c.x) < c.halfX && Math.abs(xCandidate.z - c.z) < c.halfZ)) {
@@ -5546,10 +5560,7 @@ export function createWorld(canvas) {
           roomZ = player.position.z; horizontalVelocity.z = 0;
         }
         player.position.set(roomX, player.position.y, roomZ);
-        // Check the player's resulting position, not only a single-frame plane
-        // crossing. A long key press can cross several steps in one input window.
-        const doorExit = player.position.z < frontWallZ - 0.20 && Math.abs(player.position.x - room.x) < room.doorWidth / 2 - 0.25;
-        if (doorExit) leaveRoom();
+        if (hitExitDoor) leaveRoom();
       }
     } else {
       const candX = nextX;
@@ -5861,6 +5872,16 @@ export function createWorld(canvas) {
         player.position.z
       );
 
+      const clampPosInsideRoom = (vec, room) => {
+        if (!room || room.openAir) return vec;
+        const pad = 0.44;
+        const maxY = Math.max(1.4, (room.height || 4.5) - 0.38);
+        vec.x = THREE.MathUtils.clamp(vec.x, room.x - room.width / 2 + pad, room.x + room.width / 2 - pad);
+        vec.z = THREE.MathUtils.clamp(vec.z, room.z - room.depth / 2 + pad, room.z + room.depth / 2 - pad);
+        vec.y = THREE.MathUtils.clamp(vec.y, 0.72, maxY);
+        return vec;
+      };
+
       if (wideRoomCamera && insideRoom?.id === "study-loft") {
         // Iconic gogh high-corner wide-angle room view framing vinyl turntable, neon sign, PC desks, friends & sunlit windows!
         const camGoal = new THREE.Vector3(insideRoom.x - 7.3, 4.15, insideRoom.z - 6.5);
@@ -5878,7 +5899,7 @@ export function createWorld(canvas) {
         const lookX = player.position.x + lookDirSign * Math.sin(yaw) * Math.cos(pitch) * 10;
         const lookY = eyeY - Math.sin(pitch) * 8.5;
         const lookZ = player.position.z + lookDirSign * Math.cos(yaw) * Math.cos(pitch) * 10;
-        camera.position.lerp(new THREE.Vector3(player.position.x, eyeY, player.position.z), 1 - Math.exp(-18 * dt));
+        camera.position.lerp(clampPosInsideRoom(new THREE.Vector3(player.position.x, eyeY, player.position.z), insideRoom), 1 - Math.exp(-18 * dt));
         camera.lookAt(lookX, lookY, lookZ);
       } else if (cameraMode === "selfie") {
         // Selfie Cam: frames front of character, outfit, emotes & live 3D Face Cam bubble!
@@ -5887,19 +5908,23 @@ export function createWorld(canvas) {
         const sx = player.position.x + Math.sin(faceYaw) * selfieDist;
         const sz = player.position.z + Math.cos(faceYaw) * selfieDist;
         const sy = player.position.y + (activeEmote === "Sit" ? 1.38 : 1.72) + Math.sin(pitch) * 0.6;
-        camera.position.lerp(new THREE.Vector3(sx, sy, sz), 1 - Math.exp(-10 * dt));
+        const desiredSelfie = clampPosInsideRoom(new THREE.Vector3(sx, sy, sz), insideRoom);
+        camera.position.lerp(desiredSelfie, 1 - Math.exp(-10 * dt));
+        clampPosInsideRoom(camera.position, insideRoom);
         camera.lookAt(player.position.x, player.position.y + (activeEmote === "Sit" ? 1.15 : 1.55), player.position.z);
       } else if (cameraMode === "drone") {
         // Drone / Bird's-Eye View: elevated city overview (auto-lowers below ceiling indoors)
-        const droneDist = insideRoom ? 6.2 : 16.5;
-        const droneHeight = insideRoom ? 3.9 : 16.0;
+        const droneDist = insideRoom ? 5.4 : 16.5;
+        const droneHeight = insideRoom ? Math.min(3.6, (insideRoom.height || 4.5) - 1.0) : 16.0;
         const dx = target.x + roomCameraSide * Math.sin(yaw) * droneDist;
         const dz = target.z + roomCameraSide * Math.cos(yaw) * droneDist;
-        camera.position.lerp(new THREE.Vector3(dx, target.y + droneHeight, dz), 1 - Math.exp(-8 * dt));
+        const desiredDrone = clampPosInsideRoom(new THREE.Vector3(dx, target.y + droneHeight, dz), insideRoom);
+        camera.position.lerp(desiredDrone, 1 - Math.exp(-8 * dt));
+        clampPosInsideRoom(camera.position, insideRoom);
         camera.lookAt(target.x, target.y, target.z);
       } else {
         // 3rd-Person Default Follow Camera
-        let cameraDistance = activeEmote === "Sit" ? 3.8 : insideRoom?.id === "future-hub" ? 8.6 : insideRoom ? 5.3 : userZoom;
+        let cameraDistance = activeEmote === "Sit" ? 3.8 : insideRoom?.id === "future-hub" ? 8.6 : insideRoom ? 5.0 : userZoom;
 
         // Smart camera obstacle avoidance: clamp distance so camera never penetrates building walls
         if (!insideRoom) {
@@ -5909,9 +5934,28 @@ export function createWorld(canvas) {
           if (obstacleDist < cameraDistance) {
             cameraDistance = Math.max(1.35, obstacleDist - 0.22);
           }
+        } else if (!insideRoom.openAir) {
+          // Ray-box collision against all 4 indoor room walls so camera pulls smoothly forward instead of clipping outside into the starry sky!
+          const rayX = roomCameraSide * Math.sin(yaw) * Math.cos(pitch);
+          const rayZ = roomCameraSide * Math.cos(yaw) * Math.cos(pitch);
+          const pad = 0.46;
+          const minX = insideRoom.x - insideRoom.width / 2 + pad;
+          const maxX = insideRoom.x + insideRoom.width / 2 - pad;
+          const minZ = insideRoom.z - insideRoom.depth / 2 + pad;
+          const maxZ = insideRoom.z + insideRoom.depth / 2 - pad;
+          let maxDist = cameraDistance;
+          if (Math.abs(rayX) > 1e-4) {
+            const tx = ((rayX > 0 ? maxX : minX) - target.x) / rayX;
+            if (tx > 0 && tx < maxDist) maxDist = tx;
+          }
+          if (Math.abs(rayZ) > 1e-4) {
+            const tz = ((rayZ > 0 ? maxZ : minZ) - target.z) / rayZ;
+            if (tz > 0 && tz < maxDist) maxDist = tz;
+          }
+          cameraDistance = Math.max(1.05, maxDist);
         }
 
-        let camY = Math.max(0.65, target.y + (insideRoom ? 1.8 : 1.25) + Math.sin(pitch) * cameraDistance * 0.65);
+        let camY = Math.max(0.65, target.y + (insideRoom ? 1.65 : 1.25) + Math.sin(pitch) * cameraDistance * 0.65);
 
         // Prevent camera clipping into underside of circular skybridge when walking on ground
         if (!insideRoom && player.position.y < 1.8) {
@@ -5924,18 +5968,13 @@ export function createWorld(canvas) {
           }
         }
 
-        const desiredCamera = new THREE.Vector3(
+        const desiredCamera = clampPosInsideRoom(new THREE.Vector3(
           target.x + roomCameraSide * Math.sin(yaw) * Math.cos(pitch) * cameraDistance,
           camY,
           target.z + roomCameraSide * Math.cos(yaw) * Math.cos(pitch) * cameraDistance
-        );
-        // Keep Study Loft camera cleanly inside the warm sunlit walls so it never backs outside the doorway
-        if (insideRoom?.id === "study-loft") {
-          desiredCamera.x = THREE.MathUtils.clamp(desiredCamera.x, insideRoom.x - insideRoom.width / 2 + 0.65, insideRoom.x + insideRoom.width / 2 - 0.65);
-          desiredCamera.z = THREE.MathUtils.clamp(desiredCamera.z, insideRoom.z - insideRoom.depth / 2 + 0.65, insideRoom.z + insideRoom.depth / 2 - 0.65);
-          desiredCamera.y = THREE.MathUtils.clamp(desiredCamera.y, 1.0, insideRoom.height - 0.65);
-        }
+        ), insideRoom);
         camera.position.lerp(desiredCamera, 1 - Math.exp(-12 * dt));
+        clampPosInsideRoom(camera.position, insideRoom);
 
         // Dynamic look target: eye-level view showing the skyline and city horizons
         const lookPitchOffset = -Math.sin(pitch) * (cameraDistance * 0.85);
