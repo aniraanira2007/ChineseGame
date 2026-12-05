@@ -5251,11 +5251,27 @@ export function createWorld(canvas) {
     if (!rect.width || !rect.height) return;
     renderer.setSize(rect.width, rect.height, false);
     camera.aspect = rect.width / rect.height;
-    camera.fov = rect.width < 600 ? 67 : 58;
+    // Use balanced FOV for both narrow portrait phones and wide landscape phones
+    camera.fov = rect.width < 520 ? 66 : rect.height < 480 ? 54 : 58;
     camera.updateProjectionMatrix();
   }
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas.parentElement);
+  let rotateTimers = [];
+  function onViewportRotateOrResize() {
+    releaseJoystick();
+    cameraTouchId = null;
+    dragging = false;
+    resize();
+    rotateTimers.forEach(clearTimeout);
+    rotateTimers = [
+      setTimeout(resize, 120),
+      setTimeout(resize, 340),
+    ];
+  }
+  window.addEventListener("resize", onViewportRotateOrResize);
+  window.addEventListener("orientationchange", onViewportRotateOrResize);
+  window.visualViewport?.addEventListener("resize", onViewportRotateOrResize);
   resize();
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
@@ -6071,7 +6087,15 @@ export function createWorld(canvas) {
     window.removeEventListener("pointermove", onJoystickWindowPointerMove);
     window.removeEventListener("pointerup", onJoystickWindowPointerUp);
     window.removeEventListener("pointercancel", onJoystickWindowPointerUp);
+    window.removeEventListener("resize", onViewportRotateOrResize);
+    window.removeEventListener("orientationchange", onViewportRotateOrResize);
+    window.visualViewport?.removeEventListener("resize", onViewportRotateOrResize);
+    rotateTimers.forEach(clearTimeout);
     joystick?.removeEventListener("touchstart", onJoystickTouchStart);
+    canvas.removeEventListener("touchstart", onCanvasTouchStart);
+    canvas.removeEventListener("touchmove", onCanvasTouchMove);
+    canvas.removeEventListener("touchend", onCanvasTouchEnd);
+    canvas.removeEventListener("touchcancel", onCanvasTouchEnd);
     socialRoom.dispose();
     privateChat.dispose();
     wordStudy.dispose();
