@@ -1,11 +1,18 @@
 {
-  "appId": "com.aniraanira2007.littlelantern",
+  "appId": "app.worldmates.chinese",
   "appName": "Worldmates",
   "webDir": "dist",
-  "ios": {
-    "contentInset": "automatic"
-  },
   "server": {
+    "androidScheme": "https",
     "iosScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#162238"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#162238",
+    "preferredContentMode": "mobile"
   }
 }

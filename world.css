@@ -2855,6 +2855,58 @@ body.game-fullscreen .world-view {
 }
 
 @media (max-width: 960px), (pointer: coarse), (hover: none) {
+  /* True Roblox-style Full-Screen Mobile Game Mode when inside Social World */
+  body.mobile-world-mode {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    height: 100dvh !important;
+  }
+  body.mobile-world-mode .topbar,
+  body.mobile-world-mode .world-heading,
+  body.mobile-world-mode .world-bottom,
+  body.mobile-world-mode .communication-panel,
+  body.mobile-world-mode .mobile-world-tip,
+  body.mobile-world-mode .page-footer {
+    display: none !important;
+  }
+  body.mobile-world-mode .app-shell,
+  body.mobile-world-mode .main-content,
+  body.mobile-world-mode .world-view {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  body.mobile-world-mode .world-frame {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    z-index: 50 !important;
+  }
+  body.mobile-world-mode .world-hud {
+    top: max(10px, env(safe-area-inset-top)) !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+  }
+  body.mobile-world-mode .world-exit {
+    top: calc(max(10px, env(safe-area-inset-top)) + 44px) !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+  }
+  body.mobile-world-mode .world-map-toggle {
+    top: calc(max(10px, env(safe-area-inset-top)) + 44px) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+  }
+
   .world-touch-controls {
     display: flex !important;
     position: absolute !important;
@@ -2873,9 +2925,9 @@ body.game-fullscreen .world-view {
     flex: 0 0 132px !important;
     width: 132px !important;
     height: 132px !important;
-    border: 2px solid rgba(255, 255, 255, 0.85) !important;
+    border: 2px solid rgba(255, 255, 255, 0.88) !important;
     border-radius: 50% !important;
-    background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.86), rgba(237, 242, 232, 0.86) 67%, rgba(223, 232, 216, 0.9)) !important;
+    background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.82), rgba(237, 242, 232, 0.80) 67%, rgba(223, 232, 216, 0.86)) !important;
     box-shadow: 0 6px 20px rgba(32, 52, 42, 0.28) !important;
     pointer-events: auto !important;
     touch-action: none !important;
@@ -2883,6 +2935,13 @@ body.game-fullscreen .world-view {
     -webkit-user-select: none !important;
     -webkit-touch-callout: none !important;
     z-index: 41 !important;
+    opacity: 0.78;
+    transform: translate(var(--joy-offset-x, 0px), var(--joy-offset-y, 0px));
+    transition: opacity 0.14s ease;
+  }
+  .touch-joystick.is-active {
+    opacity: 1 !important;
+    box-shadow: 0 8px 26px rgba(32, 52, 42, 0.36), 0 0 0 3px rgba(255, 255, 255, 0.4) !important;
   }
   .joystick-ring {
     position: absolute !important;

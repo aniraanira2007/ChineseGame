@@ -5099,12 +5099,38 @@ export function createWorld(canvas) {
   window.addEventListener("world:avatar-emote", onAvatarEmote);
   window.addEventListener("world:serve-order", onServeOrder);
   let joystickTouchId = null;
+  let joystickRestCenter = null;
+  let joystickOrigin = null;
+  function isMobileTouchLayout() {
+    return window.matchMedia("(max-width: 960px), (pointer: coarse), (hover: none)").matches;
+  }
+  function beginFloatingJoystick(clientX, clientY, snapToTouch) {
+    if (!joystick) return;
+    joystick.classList.add("is-active");
+    if (snapToTouch) {
+      // Measure resting center (with zero offset) so we can float the joystick cleanly under the thumb
+      joystick.style.setProperty("--joy-offset-x", "0px");
+      joystick.style.setProperty("--joy-offset-y", "0px");
+      const rest = joystick.getBoundingClientRect();
+      joystickRestCenter = { x: rest.left + rest.width / 2, y: rest.top + rest.height / 2 };
+      const ox = clientX - joystickRestCenter.x;
+      const oy = clientY - joystickRestCenter.y;
+      joystick.style.setProperty("--joy-offset-x", `${ox}px`);
+      joystick.style.setProperty("--joy-offset-y", `${oy}px`);
+      joystickOrigin = { x: clientX, y: clientY };
+    } else {
+      const rect = joystick.getBoundingClientRect();
+      joystickOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+  }
   function moveJoystickAt(clientX, clientY) {
     if (!joystick) return;
     const rect = joystick.getBoundingClientRect();
-    const radius = Math.max(1, Math.min(rect.width, rect.height) * 0.34);
-    const dx = (clientX - (rect.left + rect.width / 2)) / radius;
-    const dy = (clientY - (rect.top + rect.height / 2)) / radius;
+    const radius = Math.max(24, Math.min(rect.width, rect.height) * 0.36);
+    const cx = joystickOrigin ? joystickOrigin.x : rect.left + rect.width / 2;
+    const cy = joystickOrigin ? joystickOrigin.y : rect.top + rect.height / 2;
+    const dx = (clientX - cx) / radius;
+    const dy = (clientY - cy) / radius;
     const length = Math.hypot(dx, dy);
     const scale = length > 1 ? 1 / length : 1;
     const x = dx * scale, y = dy * scale;
@@ -5123,7 +5149,12 @@ export function createWorld(canvas) {
   function releaseJoystick() {
     joystickPointerId = null;
     joystickTouchId = null;
+    joystickOrigin = null;
+    joystickRestCenter = null;
     joystickVector.set(0, 0);
+    joystick?.classList.remove("is-active");
+    joystick?.style.setProperty("--joy-offset-x", "0px");
+    joystick?.style.setProperty("--joy-offset-y", "0px");
     joystickKnob?.style.setProperty("--joystick-x", "0px");
     joystickKnob?.style.setProperty("--joystick-y", "0px");
   }
@@ -5137,9 +5168,12 @@ export function createWorld(canvas) {
   canvas.addEventListener("contextmenu", event => event.preventDefault());
 
   let cameraPointerId = null;
+  let cameraTouchId = null;
+  let cameraTouchX = 0;
+  let cameraTouchY = 0;
   function pointerDown(event) {
-    // Only auto-enter fullscreen on desktop mouse click; on phones, Safari/Chrome viewport changes can clip touch controls
-    if (event.pointerType === "mouse" && !isFullscreenActive() && !userManuallyExitedFs) {
+    if (event.pointerType === "touch") return; // Handled by native two-thumb touch engine below!
+    if (event.pointerType === "mouse" && !isFullscreenActive() && !userManuallyExitedFs && !isMobileTouchLayout()) {
       enterFullscreen();
     }
     if (cameraPointerId !== null) return;
@@ -5150,20 +5184,67 @@ export function createWorld(canvas) {
     try { canvas.setPointerCapture(event.pointerId); } catch {}
   }
   function pointerMove(event) {
+    if (event.pointerType === "touch") return;
     if (!dragging || event.pointerId !== cameraPointerId) return;
     const dx = event.clientX - previousX;
     const dy = event.clientY - previousY;
     yaw -= dx * 0.0065;
-    // Expanded pitch range: -0.85 allows tilting up to look high into the sky, clouds, and skyscraper spires!
     pitch = THREE.MathUtils.clamp(pitch + dy * 0.0045, insideRoom ? -0.55 : -0.85, insideRoom ? 0.65 : 0.85);
     previousX = event.clientX;
     previousY = event.clientY;
   }
   function pointerUp(event) {
+    if (event?.pointerType === "touch") return;
     if (event && cameraPointerId !== null && event.pointerId !== cameraPointerId) return;
     dragging = false;
     cameraPointerId = null;
     try { if (event?.pointerId) canvas.releasePointerCapture(event.pointerId); } catch {}
+  }
+
+  // True Roblox-style Two-Thumb Mobile Touch Engine:
+  // • Touch ANYWHERE on lower-left half -> dynamic floating joystick snaps under thumb!
+  // • Touch ANYWHERE on right half (or upper screen) -> smooth independent camera look!
+  function onCanvasTouchStart(event) {
+    if (event.cancelable) event.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    for (let i = 0; i < event.changedTouches.length; i++) {
+      const t = event.changedTouches[i];
+      const inLeftMoveZone = isMobileTouchLayout()
+        && joystickTouchId === null
+        && t.clientX < rect.left + rect.width * 0.46
+        && t.clientY > rect.top + rect.height * 0.28;
+      if (inLeftMoveZone) {
+        joystickTouchId = t.identifier;
+        cancelAutoWalkOnManualMove();
+        beginFloatingJoystick(t.clientX, t.clientY, true);
+        moveJoystickAt(t.clientX, t.clientY);
+      } else if (cameraTouchId === null) {
+        cameraTouchId = t.identifier;
+        cameraTouchX = t.clientX;
+        cameraTouchY = t.clientY;
+      }
+    }
+  }
+  function onCanvasTouchMove(event) {
+    if (event.cancelable) event.preventDefault();
+    for (let i = 0; i < event.touches.length; i++) {
+      const t = event.touches[i];
+      if (t.identifier === cameraTouchId) {
+        const dx = t.clientX - cameraTouchX;
+        const dy = t.clientY - cameraTouchY;
+        yaw -= dx * 0.0072;
+        pitch = THREE.MathUtils.clamp(pitch + dy * 0.005, insideRoom ? -0.55 : -0.85, insideRoom ? 0.65 : 0.85);
+        cameraTouchX = t.clientX;
+        cameraTouchY = t.clientY;
+      }
+    }
+  }
+  function onCanvasTouchEnd(event) {
+    for (let i = 0; i < event.changedTouches.length; i++) {
+      if (event.changedTouches[i].identifier === cameraTouchId) {
+        cameraTouchId = null;
+      }
+    }
   }
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -5182,10 +5263,10 @@ export function createWorld(canvas) {
   canvas.addEventListener("pointermove", pointerMove);
   canvas.addEventListener("pointerup", pointerUp);
   canvas.addEventListener("pointercancel", pointerUp);
-  // Prevent outer mobile page scrolling when dragging vertically on the 3D canvas to look up/down
-  const preventCanvasTouchScroll = event => { if (event.cancelable) event.preventDefault(); };
-  canvas.addEventListener("touchstart", preventCanvasTouchScroll, { passive: false });
-  canvas.addEventListener("touchmove", preventCanvasTouchScroll, { passive: false });
+  canvas.addEventListener("touchstart", onCanvasTouchStart, { passive: false });
+  canvas.addEventListener("touchmove", onCanvasTouchMove, { passive: false });
+  canvas.addEventListener("touchend", onCanvasTouchEnd);
+  canvas.addEventListener("touchcancel", onCanvasTouchEnd);
   function onBlur() { keys.clear(); heldTouch.clear(); releaseJoystick(); }
   window.addEventListener("blur", onBlur);
   let localFaceCamActive = false;
@@ -5238,6 +5319,7 @@ export function createWorld(canvas) {
     const t = event.changedTouches[0];
     joystickTouchId = t.identifier;
     cancelAutoWalkOnManualMove();
+    beginFloatingJoystick(t.clientX, t.clientY, false);
     moveJoystickAt(t.clientX, t.clientY);
   }
   function onJoystickTouchMove(event) {
@@ -5282,6 +5364,7 @@ export function createWorld(canvas) {
     event.stopPropagation();
     joystickPointerId = event.pointerId;
     cancelAutoWalkOnManualMove();
+    beginFloatingJoystick(event.clientX, event.clientY, false);
     try { joystick.setPointerCapture(event.pointerId); } catch {}
     moveJoystickAt(event.clientX, event.clientY);
   });

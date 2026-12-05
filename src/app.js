@@ -78,6 +78,7 @@ import "./hsk.css";
       element.setAttribute("aria-hidden", name !== next ? "true" : "false");
     });
     document.querySelectorAll(".nav-link[data-route]").forEach(link => link.classList.toggle("active", link.dataset.route === next));
+    document.body.classList.toggle("mobile-world-mode", next === "world");
     crumb.textContent = isVerifyRoute ? "VERIFY" : next.toUpperCase();
     if (next !== "world") {
       if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -925,6 +926,85 @@ import "./hsk.css";
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
       .catch(error => console.warn("Little Lantern offline support could not start.", error));
   }
+
+  // 1-Tap PWA Install App button + iOS/Android visual guide modal
+  let deferredInstallPrompt = null;
+  const installBtn = document.querySelector("#install-worldmates-btn");
+  const isStandaloneApp = () =>
+    window.matchMedia("(display-mode: standalone)").matches
+    || window.navigator.standalone === true
+    || Boolean(window.Capacitor?.isNativePlatform?.());
+
+  if (installBtn && isStandaloneApp()) installBtn.hidden = true;
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (installBtn && !isStandaloneApp()) {
+      installBtn.hidden = false;
+      installBtn.textContent = "📲 Install App (1-Tap)";
+    }
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (installBtn) installBtn.hidden = true;
+    showToast("🎉 Worldmates installed on your Home Screen!", "success", 3400);
+  });
+
+  function openInstallGuideModal() {
+    document.querySelector(".install-guide-backdrop")?.remove();
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const wrap = document.createElement("div");
+    wrap.className = "install-guide-backdrop";
+    wrap.innerHTML = `
+      <section class="install-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="install-guide-title">
+        <button type="button" class="install-guide-close" aria-label="Close">×</button>
+        <div class="install-guide-head">
+          <span class="brand-mark">友</span>
+          <div>
+            <p class="eyebrow">PLAY FULL-SCREEN LIKE A NATIVE APP</p>
+            <h2 id="install-guide-title">Install Worldmates on Your Phone</h2>
+          </div>
+        </div>
+        <p class="install-guide-intro">Installing adds the <b>Worldmates</b> icon to your Home Screen and removes browser bars so the 3D world and floating joystick feel like a real app!</p>
+        <div class="install-guide-steps">
+          <div class="install-step-card ${isIOS ? "is-highlighted" : ""}">
+            <b>🍎 On iPhone / iPad (Safari)</b>
+            <ol>
+              <li>Tap the <b>Share</b> icon (<code>↑</code>) at the bottom of Safari.</li>
+              <li>Scroll down and tap <b>“Add to Home Screen”</b>.</li>
+              <li>Tap <b>Add</b>, then open <b>Worldmates</b> from your Home Screen!</li>
+            </ol>
+          </div>
+          <div class="install-step-card ${!isIOS ? "is-highlighted" : ""}">
+            <b>🤖 On Android (Chrome)</b>
+            <ol>
+              <li>Tap the <b><code>⋮</code></b> menu button in the top-right corner of Chrome.</li>
+              <li>Tap <b>“Install app”</b> (or <b>“Add to Home screen”</b>).</li>
+              <li>Tap <b>Install</b> to launch full-screen anytime!</li>
+            </ol>
+          </div>
+        </div>
+        <button type="button" class="primary-btn install-guide-done">Got it!</button>
+      </section>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", e => {
+      if (e.target === wrap || e.target.closest(".install-guide-close,.install-guide-done")) wrap.remove();
+    });
+  }
+
+  installBtn?.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+      deferredInstallPrompt = null;
+      if (choice?.outcome === "accepted") {
+        showToast("📲 Installing Worldmates to your Home Screen…", "success", 3200);
+        return;
+      }
+    }
+    openInstallGuideModal();
+  });
 
   // Handle Stripe Checkout return query params (?checkout=success or ?checkout=cancelled)
   const searchParams = new URLSearchParams(window.location.search);
