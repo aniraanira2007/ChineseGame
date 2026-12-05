@@ -5097,20 +5097,31 @@ export function createWorld(canvas) {
   window.addEventListener("world:sit-seat", onRoomSeatRequest);
   window.addEventListener("world:avatar-emote", onAvatarEmote);
   window.addEventListener("world:serve-order", onServeOrder);
-  function moveJoystick(event) {
+  let joystickTouchId = null;
+  function moveJoystickAt(clientX, clientY) {
+    if (!joystick) return;
     const rect = joystick.getBoundingClientRect();
     const radius = Math.max(1, Math.min(rect.width, rect.height) * 0.34);
-    const dx = (event.clientX - (rect.left + rect.width / 2)) / radius;
-    const dy = (event.clientY - (rect.top + rect.height / 2)) / radius;
+    const dx = (clientX - (rect.left + rect.width / 2)) / radius;
+    const dy = (clientY - (rect.top + rect.height / 2)) / radius;
     const length = Math.hypot(dx, dy);
     const scale = length > 1 ? 1 / length : 1;
     const x = dx * scale, y = dy * scale;
     joystickVector.set(x, -y);
-    joystickKnob.style.setProperty("--joystick-x", `${x * radius}px`);
-    joystickKnob.style.setProperty("--joystick-y", `${y * radius}px`);
+    joystickKnob?.style.setProperty("--joystick-x", `${x * radius}px`);
+    joystickKnob?.style.setProperty("--joystick-y", `${y * radius}px`);
+  }
+  function cancelAutoWalkOnManualMove() {
+    autoWalkTarget = null;
+    autoWalkWaypoints = [];
+    if (mapRouteActive) worldMapStatus.textContent = "Walking stopped. Choose another destination or use the controls.";
+    mapRouteActive = false;
+    if (findSchool) findSchool.innerHTML = "🏫 Walk to the School Gate <span>along the road →</span>";
+    if (findCulture) findCulture.innerHTML = "🌏 Explore Culture Street <span>three stalls · three stories</span>";
   }
   function releaseJoystick() {
     joystickPointerId = null;
+    joystickTouchId = null;
     joystickVector.set(0, 0);
     joystickKnob?.style.setProperty("--joystick-x", "0px");
     joystickKnob?.style.setProperty("--joystick-y", "0px");
@@ -5124,17 +5135,21 @@ export function createWorld(canvas) {
   canvas.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("contextmenu", event => event.preventDefault());
 
+  let cameraPointerId = null;
   function pointerDown(event) {
-    if (!isFullscreenActive() && !userManuallyExitedFs) {
+    // Only auto-enter fullscreen on desktop mouse click; on phones, Safari/Chrome viewport changes can clip touch controls
+    if (event.pointerType === "mouse" && !isFullscreenActive() && !userManuallyExitedFs) {
       enterFullscreen();
     }
+    if (cameraPointerId !== null) return;
+    cameraPointerId = event.pointerId;
     dragging = true;
     previousX = event.clientX;
     previousY = event.clientY;
     try { canvas.setPointerCapture(event.pointerId); } catch {}
   }
   function pointerMove(event) {
-    if (!dragging) return;
+    if (!dragging || event.pointerId !== cameraPointerId) return;
     const dx = event.clientX - previousX;
     const dy = event.clientY - previousY;
     yaw -= dx * 0.0065;
@@ -5144,7 +5159,9 @@ export function createWorld(canvas) {
     previousY = event.clientY;
   }
   function pointerUp(event) {
+    if (event && cameraPointerId !== null && event.pointerId !== cameraPointerId) return;
     dragging = false;
+    cameraPointerId = null;
     try { if (event?.pointerId) canvas.releasePointerCapture(event.pointerId); } catch {}
   }
   function resize() {
@@ -5208,24 +5225,78 @@ export function createWorld(canvas) {
   canvas.parentElement.appendChild(emoteBar);
   emoteBar.addEventListener("click", event => { const button = event.target.closest("[data-world-emote]"); if (button) playEmote(button.dataset.worldEmote); });
 
-  joystick.addEventListener("pointerdown", event => {
+  // Native Touch Events for phones (100% reliable on iOS Safari, Chrome Android & in-app WebViews)
+  function onJoystickTouchStart(event) {
+    if (!joystick || !event.changedTouches?.length) return;
     event.preventDefault();
+    event.stopPropagation();
+    const t = event.changedTouches[0];
+    joystickTouchId = t.identifier;
+    cancelAutoWalkOnManualMove();
+    moveJoystickAt(t.clientX, t.clientY);
+  }
+  function onJoystickTouchMove(event) {
+    if (joystickTouchId === null) return;
+    for (let i = 0; i < event.touches.length; i++) {
+      const t = event.touches[i];
+      if (t.identifier === joystickTouchId) {
+        event.preventDefault();
+        moveJoystickAt(t.clientX, t.clientY);
+        return;
+      }
+    }
+  }
+  function onJoystickTouchEnd(event) {
+    if (joystickTouchId === null) return;
+    for (let i = 0; i < event.changedTouches.length; i++) {
+      if (event.changedTouches[i].identifier === joystickTouchId) {
+        releaseJoystick();
+        return;
+      }
+    }
+  }
+  function onJoystickWindowPointerMove(event) {
+    if (joystickPointerId !== null && event.pointerId === joystickPointerId) {
+      moveJoystickAt(event.clientX, event.clientY);
+    }
+  }
+  function onJoystickWindowPointerUp(event) {
+    if (joystickPointerId !== null && event.pointerId === joystickPointerId) {
+      releaseJoystick();
+    }
+  }
+
+  joystick?.addEventListener("touchstart", onJoystickTouchStart, { passive: false });
+  window.addEventListener("touchmove", onJoystickTouchMove, { passive: false });
+  window.addEventListener("touchend", onJoystickTouchEnd);
+  window.addEventListener("touchcancel", onJoystickTouchEnd);
+
+  joystick?.addEventListener("pointerdown", event => {
+    if (event.pointerType === "touch") return; // Handled cleanly by native touchstart/touchmove above
+    event.preventDefault();
+    event.stopPropagation();
     joystickPointerId = event.pointerId;
-    autoWalkTarget = null; autoWalkWaypoints = []; if (mapRouteActive) worldMapStatus.textContent = "Walking stopped. Choose another destination or use the controls."; mapRouteActive = false; if (findSchool) findSchool.innerHTML = "🏫 Walk to the School Gate <span>along the road →</span>"; if (findCulture) findCulture.innerHTML = "🌏 Explore Culture Street <span>three stalls · three stories</span>";
-    joystick.setPointerCapture(event.pointerId);
-    moveJoystick(event);
+    cancelAutoWalkOnManualMove();
+    try { joystick.setPointerCapture(event.pointerId); } catch {}
+    moveJoystickAt(event.clientX, event.clientY);
   });
-  joystick.addEventListener("pointermove", event => { if (event.pointerId === joystickPointerId) moveJoystick(event); });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => joystick.addEventListener(type, event => {
-    if (event.pointerId === joystickPointerId) releaseJoystick();
-  }));
+  window.addEventListener("pointermove", onJoystickWindowPointerMove);
+  window.addEventListener("pointerup", onJoystickWindowPointerUp);
+  window.addEventListener("pointercancel", onJoystickWindowPointerUp);
 
   document.querySelectorAll("[data-move]").forEach(button => {
     const dir = button.dataset.move;
     if (dir === "interact") { button.addEventListener("click", openNearest); return; }
     const key = { forward: "KeyW", back: "KeyS", left: "KeyA", right: "KeyD", run: "ShiftLeft", jump: "Space" }[dir];
-    if (dir === "jump") { button.addEventListener("pointerdown", event => { event.preventDefault(); if (grounded) { velocityY = 7; grounded = false; } }); return; }
-    button.addEventListener("pointerdown", e => { e.preventDefault(); heldTouch.add(key); });
+    if (dir === "jump") {
+      const doJump = event => { event.preventDefault(); event.stopPropagation(); if (grounded) { velocityY = 7; grounded = false; } };
+      button.addEventListener("touchstart", doJump, { passive: false });
+      button.addEventListener("pointerdown", e => { if (e.pointerType !== "touch") doJump(e); });
+      return;
+    }
+    button.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); heldTouch.add(key); }, { passive: false });
+    ["touchend", "touchcancel"].forEach(name => button.addEventListener(name, () => heldTouch.delete(key)));
+    button.addEventListener("pointerdown", e => { if (e.pointerType === "touch") return; e.preventDefault(); heldTouch.add(key); });
     ["pointerup", "pointerleave", "pointercancel"].forEach(name => button.addEventListener(name, () => heldTouch.delete(key)));
   });
 
@@ -5906,6 +5977,13 @@ export function createWorld(canvas) {
     window.removeEventListener("world:sit-seat", onRoomSeatRequest); window.removeEventListener("world:avatar-emote", onAvatarEmote); window.removeEventListener("world:serve-order", onServeOrder);
     window.removeEventListener("world:map-place", onWorldMapPlaceRequest);
     window.removeEventListener("world:quick-chat", onQuickChatEvent);
+    window.removeEventListener("touchmove", onJoystickTouchMove);
+    window.removeEventListener("touchend", onJoystickTouchEnd);
+    window.removeEventListener("touchcancel", onJoystickTouchEnd);
+    window.removeEventListener("pointermove", onJoystickWindowPointerMove);
+    window.removeEventListener("pointerup", onJoystickWindowPointerUp);
+    window.removeEventListener("pointercancel", onJoystickWindowPointerUp);
+    joystick?.removeEventListener("touchstart", onJoystickTouchStart);
     socialRoom.dispose();
     privateChat.dispose();
     wordStudy.dispose();
