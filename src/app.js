@@ -15,6 +15,20 @@ import "./hsk.css";
   const views = { home: document.querySelector("#home-view"), study: document.querySelector("#study-view"), world: document.querySelector("#world-view"), character: document.querySelector("#character-view"), club: document.querySelector("#club-view"), exam: document.querySelector("#exam-view") };
   const crumb = document.querySelector("#crumb-current");
   const lesson = document.querySelector("#lesson-container");
+  const sidebarEl = document.querySelector(".sidebar");
+  const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
+  const mobileMenuBtn = document.querySelector("#mobile-menu-btn");
+
+  function setMobileMenuOpen(open) {
+    if (!sidebarEl) return;
+    sidebarEl.classList.toggle("is-open", open);
+    if (sidebarBackdrop) sidebarBackdrop.hidden = !open;
+    mobileMenuBtn?.setAttribute("aria-expanded", String(open));
+  }
+  mobileMenuBtn?.addEventListener("click", () => {
+    setMobileMenuOpen(!sidebarEl?.classList.contains("is-open"));
+  });
+  sidebarBackdrop?.addEventListener("click", () => setMobileMenuOpen(false));
   let questionIndex = 0;
   let answered = false;
   let world = null;
@@ -53,6 +67,7 @@ import "./hsk.css";
   }
 
   function navigate(route) {
+    setMobileMenuOpen(false);
     const rawRoute = String(route || "");
     const isVerifyRoute = rawRoute.startsWith("verify=") || rawRoute === "verify";
     const verifySerial = isVerifyRoute && rawRoute.startsWith("verify=") ? decodeURIComponent(rawRoute.slice(7)) : "";

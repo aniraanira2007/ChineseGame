@@ -1647,14 +1647,19 @@ export function mountExamCenter(root) {
     render();
 
     let found = null;
+    let registryUnavailable = false;
     if (supabaseClient) {
       try {
-        const { data } = await supabaseClient
+        const { data, error } = await supabaseClient
           .from("chinese_certificates")
           .select("serial_id, candidate_name, level, hsk_band, total_score, listening_score, reading_score, writing_score, speaking_score, integrity_verified, duration_seconds, issued_at")
           .eq("serial_id", cleanId)
           .maybeSingle();
-        if (data?.serial_id) {
+        if (error) {
+          if (error.code === "PGRST205" || String(error.message || "").includes("schema cache") || error.status === 404) {
+            registryUnavailable = true;
+          }
+        } else if (data?.serial_id) {
           found = {
             id: data.serial_id,
             candidateName: data.candidate_name,
@@ -1675,7 +1680,7 @@ export function mountExamCenter(root) {
           };
         }
       } catch {
-        // Fallback to local verification record if cloud query unavailable
+        registryUnavailable = true;
       }
     }
 
@@ -1694,7 +1699,7 @@ export function mountExamCenter(root) {
       }
     }
 
-    verifyState = { loading: false, record: found, searched: true };
+    verifyState = { loading: false, record: found, searched: true, registryUnavailable };
     render();
   }
 
@@ -1797,11 +1802,15 @@ export function mountExamCenter(root) {
             <span class="verify-shield" aria-hidden="true">${st.searched ? "✕" : "🔍"}</span>
             <div>
               <span class="verify-kicker">PUBLIC EMPLOYER REGISTRY · WORLDMATES CHINESE ACADEMY</span>
-              <h1>${st.searched ? "Credential Serial Not Found" : "Verify a Mandarin Certificate"}</h1>
+              <h1>${st.searched ? (st.registryUnavailable ? "Cloud Registry Setup Pending" : "Credential Serial Not Found") : "Verify a Mandarin Certificate"}</h1>
             </div>
           </header>
           <div class="verify-card-body">
-            ${st.searched ? `<p class="verify-notfound-msg">No active issued certificate matched Serial ID <b>${esc(verifySerialId)}</b>. Double-check the code on the candidate's PDF/PNG diploma (example format: <code>WM-ZH-A1-XXXXX</code>).</p>` : `<p class="verify-notfound-msg">Employers and recruiters can enter any Worldmates Chinese Academy Serial ID below to verify a candidate's CEFR / HSK-aligned Mandarin scores and proctoring integrity.</p>`}
+            ${st.searched
+              ? (st.registryUnavailable
+                ? `<p class="verify-notfound-msg">The live cloud certificate registry is still being initialized on this deployment (<code>public.chinese_certificates</code> table pending setup). Once the site owner runs <code>worldmates-launch-upgrade.sql</code> in Supabase, any issued Serial ID like <b>${esc(verifySerialId)}</b> will verify live here.</p>`
+                : `<p class="verify-notfound-msg">No active issued certificate matched Serial ID <b>${esc(verifySerialId)}</b>. Double-check the code on the candidate's PDF/PNG diploma (example format: <code>WM-ZH-A1-XXXXX</code>).</p>`)
+              : `<p class="verify-notfound-msg">Employers and recruiters can enter any Worldmates Chinese Academy Serial ID below to verify a candidate's CEFR / HSK-aligned Mandarin scores and proctoring integrity.</p>`}
             <form class="verify-lookup-form" data-verify-lookup-form>
               <input type="text" name="serial" value="${esc(verifySerialId)}" placeholder="Enter Serial ID (e.g. WM-ZH-A1-XXXXX)" required maxlength="40" />
               <button type="submit" class="exam-primary">Verify Credential →</button>
@@ -2003,12 +2012,16 @@ export function mountExamCenter(root) {
     // Public Employer Verification lookup & controls
     if (event.target.closest("[data-open-verify-lookup]")) {
       history.replaceState(null, "", "#verify=");
+      const crumb = document.querySelector("#crumb-current");
+      if (crumb) crumb.textContent = "VERIFY";
       loadVerification("");
       return;
     }
     if (event.target.closest("[data-verify-back-hub]")) {
       mode = "hub";
       history.replaceState(null, "", "#exam");
+      const crumb = document.querySelector("#crumb-current");
+      if (crumb) crumb.textContent = "EXAM";
       render();
       return;
     }

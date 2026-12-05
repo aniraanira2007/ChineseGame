@@ -4668,13 +4668,14 @@ export function createWorld(canvas) {
   }
 
   function showQuestToast(msg, isBig = false) {
-    const existing = document.querySelector(".shanghai-quest-toast");
+    const host = canvas.parentElement || document.body;
+    const existing = host.querySelector(".shanghai-quest-toast");
     if (existing) existing.remove();
     const toast = document.createElement("div");
     toast.className = "shanghai-quest-toast";
     toast.innerHTML = msg;
     if (isBig) toast.style.borderColor = "#4ade80";
-    document.body.appendChild(toast);
+    host.appendChild(toast);
     setTimeout(() => toast.remove(), 3400);
   }
 
@@ -5181,6 +5182,10 @@ export function createWorld(canvas) {
   canvas.addEventListener("pointermove", pointerMove);
   canvas.addEventListener("pointerup", pointerUp);
   canvas.addEventListener("pointercancel", pointerUp);
+  // Prevent outer mobile page scrolling when dragging vertically on the 3D canvas to look up/down
+  const preventCanvasTouchScroll = event => { if (event.cancelable) event.preventDefault(); };
+  canvas.addEventListener("touchstart", preventCanvasTouchScroll, { passive: false });
+  canvas.addEventListener("touchmove", preventCanvasTouchScroll, { passive: false });
   function onBlur() { keys.clear(); heldTouch.clear(); releaseJoystick(); }
   window.addEventListener("blur", onBlur);
   let localFaceCamActive = false;

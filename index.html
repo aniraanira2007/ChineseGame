@@ -45,10 +45,14 @@
           <div class="profile-mini" data-profile-open role="button" tabindex="0" title="Open Player Profile" style="cursor:pointer"><div class="avatar" data-avatar-initial>小</div><div><b data-player-name>Little learner</b><span data-save-status>Saved on this device</span></div><span class="more">···</span></div>
         </div>
       </aside>
+      <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 
       <main class="main-content">
         <header class="topbar">
-          <button class="mobile-brand" data-route="home"><span class="brand-mark">友</span> Worldmates</button>
+          <div class="mobile-topbar-left">
+            <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false">☰</button>
+            <button class="mobile-brand" data-route="home"><span class="brand-mark">友</span> Worldmates</button>
+          </div>
           <div class="breadcrumb"><span>WORLD TOGETHER</span><span class="crumb-sep">/</span><b id="crumb-current">HOME</b></div>
           <div class="topbar-right"><span class="topbar-greeting">Meet. Learn. Share. <span>✦</span></span><span class="profile-currency"><span>✦</span> <b data-profile-xp>0</b> XP</span><span class="profile-currency coin-currency">◉ <b data-profile-coins>0</b></span><button class="top-avatar" data-profile-open aria-label="Open player profile">小</button></div>
         </header>
