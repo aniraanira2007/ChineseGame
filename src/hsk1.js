@@ -1,6 +1,7 @@
 import vocabulary from "./data/hsk1-vocabulary.json";
 import grammarData from "./data/hsk1-grammar.json";
 import { addLearnedWord, getProfile, recordDailyFoodWord, rewardStudyAnswer, updateProfile } from "./profile.js";
+import { speakMandarin } from "./utils/mandarinVoice.js";
 
 const WORDS_PER_UNIT = 15;
 const UNIT_COUNT = Math.ceil(vocabulary.words.length / WORDS_PER_UNIT);
@@ -23,14 +24,7 @@ export function mountHsk1Course(root) {
   const studiedCount = () => progress.passedUnits.length === UNIT_COUNT ? vocabulary.words.length : Math.min(progress.passedUnits.length * WORDS_PER_UNIT, vocabulary.words.length);
   const courseReady = () => progress.passedUnits.length === UNIT_COUNT && progress.grammarDone;
   const shuffle = list => [...list].sort(() => Math.random() - 0.5);
-  const speak = text => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "zh-CN";
-    utterance.rate = 0.82;
-    window.speechSynthesis.speak(utterance);
-  };
+  const speak = text => { speakMandarin(text, 0.82); };
   const saveAndRender = () => { save(); render(); };
 
   function renderHome() {

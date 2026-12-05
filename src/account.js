@@ -1,5 +1,6 @@
 import { getProfile, replaceProfile, resetProfile, updateProfile } from "./profile.js";
 import { supabaseClient } from "./supabaseClient.js";
+import { showToast, flashButton } from "./utils/toast.js";
 import "./account.css";
 
 const projectUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -120,7 +121,7 @@ export function mountAccount() {
     setSessionUi(sessionUser);
     say(accountStatus, "Loading your saved Worldmates profile…");
     const [{ data: publicRow, error: publicError }, { data: saveRow, error: saveError }] = await Promise.all([
-      client.from("player_profiles").select("username,country,preferred_language,bio,interests,avatar,level").eq("user_id", sessionUser.id).maybeSingle(),
+      client.from("player_profiles").select("username,country,preferred_language,bio,interests,avatar").eq("user_id", sessionUser.id).maybeSingle(),
       client.from("player_saves").select("profile").eq("user_id", sessionUser.id).maybeSingle(),
     ]);
     if (publicError || saveError) {
@@ -158,7 +159,10 @@ export function mountAccount() {
   profileSave?.addEventListener("click", () => {
     updateProfile(collectPublicProfile());
     fillProfileForm();
-    say(profileStatus, user ? "Student card saved. Syncing it to your account…" : "Student card saved on this device.", "success");
+    const msg = user ? "Student card saved. Syncing it to your account…" : "Student card saved on this device.";
+    say(profileStatus, msg, "success");
+    flashButton(profileSave, "✓ Saved!");
+    showToast(`✓ ${msg}`, "success", 2600);
   });
 
   document.querySelectorAll("[data-account-mode]").forEach(button => button.addEventListener("click", () => {

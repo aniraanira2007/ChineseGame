@@ -7,6 +7,39 @@ const headers = {
   "Content-Type": "application/json",
 };
 
+interface ProductSpec {
+  mode: "subscription" | "payment";
+  envKey: string;
+  amountCents: number;
+  name: string;
+  returnHash: string;
+}
+
+const PRODUCTS: Record<string, ProductSpec> = {
+  // Club Subscription
+  "club-monthly":       { mode: "subscription", envKey: "STRIPE_PRICE_CLUB_MONTHLY",   amountCents: 500,  name: "Worldmates Club Monthly",           returnHash: "#club" },
+  // Chinese Certificates (A1-B1) & Pro Mastery (B2-C2)
+  "cert-a1":            { mode: "payment",      envKey: "STRIPE_PRICE_CERT_A1",        amountCents: 499,  name: "Worldmates A1 Chinese Certificate", returnHash: "#exam" },
+  "cert-a2":            { mode: "payment",      envKey: "STRIPE_PRICE_CERT_A2",        amountCents: 499,  name: "Worldmates A2 Chinese Certificate", returnHash: "#exam" },
+  "cert-b1":            { mode: "payment",      envKey: "STRIPE_PRICE_CERT_B1",        amountCents: 499,  name: "Worldmates B1 Chinese Certificate", returnHash: "#exam" },
+  "pro-b2":             { mode: "payment",      envKey: "STRIPE_PRICE_PRO_B2",         amountCents: 999,  name: "Worldmates B2 Pro Practice & Cert", returnHash: "#exam" },
+  "pro-c1":             { mode: "payment",      envKey: "STRIPE_PRICE_PRO_C1",         amountCents: 999,  name: "Worldmates C1 Pro Practice & Cert", returnHash: "#exam" },
+  "pro-c2":             { mode: "payment",      envKey: "STRIPE_PRICE_PRO_C2",         amountCents: 999,  name: "Worldmates C2 Pro Practice & Cert", returnHash: "#exam" },
+  "pro-b2-c2-bundle":   { mode: "payment",      envKey: "STRIPE_PRICE_PRO_B2_C2",      amountCents: 2499, name: "Worldmates All B2-C2 Pro Bundle",   returnHash: "#exam" },
+  // Premium 3D Avatar Outfits & 3D Gear (Character Studio & Outfit Shop)
+  "fit-cyber-tech":     { mode: "payment",      envKey: "STRIPE_PRICE_FIT_CYBER",      amountCents: 199,  name: "Cyber Neon Techwear Top",           returnHash: "#character" },
+  "fit-crimson-dragon": { mode: "payment",      envKey: "STRIPE_PRICE_FIT_DRAGON",     amountCents: 199,  name: "Crimson Dragon Coat",               returnHash: "#character" },
+  "fit-hanfu-tang":     { mode: "payment",      envKey: "STRIPE_PRICE_FIT_HANFU",      amountCents: 299,  name: "Imperial Tang Suit",                returnHash: "#character" },
+  "fit-academy-blazer": { mode: "payment",      envKey: "STRIPE_PRICE_FIT_BLAZER",     amountCents: 299,  name: "Shanghai Prep Blazer",              returnHash: "#character" },
+  "fit-crimson-pants":  { mode: "payment",      envKey: "STRIPE_PRICE_FIT_PANTS",      amountCents: 149,  name: "Crimson Tech Pants",                returnHash: "#character" },
+  "fit-dragon-kicks":   { mode: "payment",      envKey: "STRIPE_PRICE_FIT_DKICKS",     amountCents: 149,  name: "Dragon Red High-Tops",              returnHash: "#character" },
+  "fit-cyber-kicks":    { mode: "payment",      envKey: "STRIPE_PRICE_FIT_CKICKS",     amountCents: 149,  name: "Cyber Neon Kicks",                  returnHash: "#character" },
+  "gear-halo":          { mode: "payment",      envKey: "STRIPE_PRICE_GEAR_HALO",      amountCents: 199,  name: "Glowing Angel Halo (3D)",           returnHash: "#character" },
+  "gear-crown":         { mode: "payment",      envKey: "STRIPE_PRICE_GEAR_CROWN",     amountCents: 249,  name: "Golden Star Crown (3D)",            returnHash: "#character" },
+  "gear-cyber-wings":   { mode: "payment",      envKey: "STRIPE_PRICE_GEAR_CWINGS",    amountCents: 299,  name: "Cyber Holo-Wings (3D)",             returnHash: "#character" },
+  "gear-angel-wings":   { mode: "payment",      envKey: "STRIPE_PRICE_GEAR_AWINGS",    amountCents: 299,  name: "Glowing Angel Wings (3D)",          returnHash: "#character" },
+};
+
 function respond(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers });
 }
@@ -16,11 +49,10 @@ Deno.serve(async request => {
   if (request.method !== "POST") return respond(405, { error: "Use POST." });
 
   const stripeSecret = Deno.env.get("STRIPE_SECRET_KEY");
-  const priceId = Deno.env.get("STRIPE_PRICE_CLUB_MONTHLY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const appBaseUrl = (Deno.env.get("APP_BASE_URL") || "https://aniraanira2007.github.io/ChineseGame/").replace(/\/$/, "");
-  if (!stripeSecret || !priceId || !supabaseUrl || !supabaseAnonKey) {
+  if (!stripeSecret || !supabaseUrl || !supabaseAnonKey) {
     return respond(503, { error: "Secure checkout is not configured. No payment was created." });
   }
 
@@ -37,32 +69,41 @@ Deno.serve(async request => {
   let payload: { product_key?: string };
   try { payload = await request.json(); }
   catch { return respond(400, { error: "A product selection is required." }); }
-  if (payload.product_key !== "club-monthly") {
+
+  const productKey = String(payload.product_key || "");
+  const spec = PRODUCTS[productKey];
+  if (!spec) {
     return respond(400, { error: "That item is not available for checkout yet." });
   }
 
-  const configuredPrice = await fetch(`https://api.stripe.com/v1/prices/${priceId}`, {
-    headers: { Authorization: `Bearer ${stripeSecret}` },
-  });
-  const price = await configuredPrice.json();
-  if (!configuredPrice.ok || !price.active || price.unit_amount !== 500 || price.currency !== "usd" || price.recurring?.interval !== "month") {
-    console.error("Club price must be an active US$5 monthly Stripe Price.");
-    return respond(503, { error: "Club checkout needs an active US$5 monthly price in Stripe. No payment was created." });
-  }
-
+  const priceId = Deno.env.get(spec.envKey);
   const fields = new URLSearchParams({
-    mode: "subscription",
-    "line_items[0][price]": priceId,
-    "line_items[0][quantity]": "1",
-    success_url: `${appBaseUrl}/?checkout=success#club`,
-    cancel_url: `${appBaseUrl}/?checkout=cancelled#club`,
+    mode: spec.mode,
+    success_url: `${appBaseUrl}/?checkout=success&product=${encodeURIComponent(productKey)}${spec.returnHash}`,
+    cancel_url: `${appBaseUrl}/?checkout=cancelled${spec.returnHash}`,
     client_reference_id: user.id,
     customer_email: user.email || "",
     "metadata[user_id]": user.id,
-    "metadata[product_key]": "club-monthly",
-    "subscription_data[metadata][user_id]": user.id,
-    "subscription_data[metadata][product_key]": "club-monthly",
+    "metadata[product_key]": productKey,
   });
+
+  if (spec.mode === "subscription") {
+    if (!priceId) return respond(503, { error: "Club subscription price is not configured in Stripe yet." });
+    fields.set("line_items[0][price]", priceId);
+    fields.set("line_items[0][quantity]", "1");
+    fields.set("subscription_data[metadata][user_id]", user.id);
+    fields.set("subscription_data[metadata][product_key]", productKey);
+  } else if (priceId) {
+    fields.set("line_items[0][price]", priceId);
+    fields.set("line_items[0][quantity]", "1");
+  } else {
+    // Dynamic one-time Stripe price_data fallback so A1-C2 checkout works immediately once STRIPE_SECRET_KEY is set!
+    fields.set("line_items[0][price_data][currency]", "usd");
+    fields.set("line_items[0][price_data][unit_amount]", String(spec.amountCents));
+    fields.set("line_items[0][price_data][product_data][name]", spec.name);
+    fields.set("line_items[0][quantity]", "1");
+  }
+
   try {
     const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",

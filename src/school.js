@@ -1,6 +1,8 @@
 import { questions } from "./questions.js";
 import vocabulary from "./data/hsk1-vocabulary.json";
-import { addLearnedWord, advanceFirstSchoolDay, completeFirstSchoolDay, completeDailyFoodOrder, getProfile, recordDailyFoodWord, rewardStudyAnswer, updateProfile, useRestDay } from "./profile.js";
+import { audio, CLUB_TRACKS } from "./audioEngine.js";
+import { speakMandarin } from "./utils/mandarinVoice.js";
+import { addLearnedWord, advanceFirstSchoolDay, completeFirstSchoolDay, completeDailyFoodOrder, getProfile, recordDailyFoodWord, rewardStudyAnswer, updateProfile, useRestDay, applyForApartment, submitBobaDrink, spinLuckyWheel, LUCKY_WHEEL_PRIZES } from "./profile.js";
 
 const words = new Map(vocabulary.words.map(word => [word.hanzi, word]));
 const dateKey = (date = new Date()) => date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
@@ -18,8 +20,8 @@ const WORD_HUNT = [
   { id: "lantern", hanzi: "灯笼", pinyin: "dēnglong", meaning: "lantern", clue: "Find the glowing red decoration that hangs above the plaza.", object: "Lantern", emoji: "🏮", x: 8, z: -17 },
   { id: "book", hanzi: "书", pinyin: "shū", meaning: "book", clue: "Find something with pages that you can read at school.", object: "Book", emoji: "📕", x: -10, z: 18 },
   { id: "tea", hanzi: "茶", pinyin: "chá", meaning: "tea", clue: "Find the warm drink in a little cup.", object: "Tea", emoji: "🍵", x: 10, z: 18 },
-  { id: "bun", hanzi: "包子", pinyin: "bāozi", meaning: "steamed bun", clue: "Find a soft steamed bun in a bamboo basket.", object: "Steamed bun", emoji: "🥟", x: -20, z: 18 },
-  { id: "apple", hanzi: "苹果", pinyin: "píngguǒ", meaning: "apple", clue: "Find the round red fruit with a little green leaf.", object: "Apple", emoji: "🍎", x: 21, z: 18 }
+  { id: "bun", hanzi: "包子", pinyin: "bāozi", meaning: "steamed bun", clue: "Find a soft steamed bun in a bamboo basket.", object: "Steamed bun", emoji: "🥟", x: -26.0, z: 9.5 },
+  { id: "apple", hanzi: "苹果", pinyin: "píngguǒ", meaning: "apple", clue: "Find the round red fruit with a little green leaf.", object: "Apple", emoji: "🍎", x: 24.0, z: 9.5 }
 ];
 const NPC_QUESTS = [
   { id: "greeting", npc: "Mei", avatar: "梅", role: "Classmate at the school gate", prompt: "同学：你好！你好吗？", translation: "Hi! How are you?", replies: [{ text: "我很好，谢谢。", pinyin: "Wǒ hěn hǎo, xièxie.", meaning: "I’m well, thank you.", correct: true, words: ["谢谢"] }, { text: "我想吃包子。", pinyin: "Wǒ xiǎng chī bāozi.", meaning: "I’d like a steamed bun.", correct: false, words: [] }, { text: "再见。", pinyin: "Zàijiàn.", meaning: "Goodbye.", correct: false, words: [] }], hint: "Mei greeted you. Reply with a friendly ‘I’m well, thank you.’" },
@@ -89,12 +91,156 @@ const MATH_QUESTIONS = [
   { prompt: "How do you say ‘four’?", pinyin: "sì", meaning: "four", choices: [["四", "sì · four"], ["十", "shí · ten"], ["三", "sān · three"]], answer: "四", words: ["四"] },
   { prompt: "三 + 二 = ?", pinyin: "sān jiā èr", meaning: "three plus two", choices: [["五", "wǔ · five"], ["六", "liù · six"], ["四", "sì · four"]], answer: "五", words: ["三", "二", "五"] }
 ];
+const BOBA_ORDERS = [
+  { name: "芝芝多肉葡萄", pinyin: "zhī zhī duō ròu pú táo", english: "Grape Cheezo Boom Tea", base: "芝芝多肉", sugar: "半糖 50%", ice: "微冰 Less Ice", topping: "黑糖珍珠 Boba", emoji: "🍇" },
+  { name: "经典波霸红茶拿铁", pinyin: "jīng diǎn bō bà hóng chá ná tiě", english: "Classic Boba Black Tea Latte", base: "红茶 Black Tea", sugar: "标准糖 100%", ice: "去冰 No Ice", topping: "黑糖珍珠 Boba", emoji: "🧋" },
+  { name: "四季春乌龙奶盖", pinyin: "sì jì chūn wū lóng nǎi gài", english: "Four Seasons Oolong Cheezo", base: "乌龙茶 Oolong", sugar: "微糖 30%", ice: "微冰 Less Ice", topping: "芝士奶盖 Cheezo", emoji: "🍵" },
+  { name: "茉莉绿茶椰果", pinyin: "mò lì lǜ chá yē guǒ", english: "Jasmine Green Tea with Jelly", base: "绿茶 Green Tea", sugar: "半糖 50%", ice: "标准冰 Normal", topping: "椰果 Coconut Jelly", emoji: "🥥" },
+  { name: "黑糖芋圆鲜奶", pinyin: "hēi táng yù yuán xiān nǎi", english: "Brown Sugar Taro Balls Milk", base: "红茶 Black Tea", sugar: "微糖 30%", ice: "热温 Warm", topping: "芋圆 Taro Balls", emoji: "🍠" }
+];
+const CONVENIENCE_SNACKS = [
+  { hanzi: "关东煮", pinyin: "guān dōng zhǔ", meaning: "Oden hot pot broth skewers", price: 6, xp: 15, emoji: "🍢" },
+  { hanzi: "烤香肠", pinyin: "kǎo xiāng cháng", meaning: "Sizzling grilled sausage", price: 4, xp: 10, emoji: "🌭" },
+  { hanzi: "饭团", pinyin: "fàn tuán", meaning: "Teriyaki chicken rice ball", price: 5, xp: 12, emoji: "🍙" },
+  { hanzi: "辣条", pinyin: "là tiáo", meaning: "Spicy savory snack strips", price: 3, xp: 8, emoji: "🌶️" },
+  { hanzi: "旺仔牛奶", pinyin: "wàng zǎi niú nǎi", meaning: "Sweet classic Wangzai milk", price: 4, xp: 10, emoji: "🥛" },
+  { hanzi: "冰红茶", pinyin: "bīng hóng chá", meaning: "Refreshing iced lemon tea", price: 3, xp: 8, emoji: "🍋" }
+];
+
+export const SHANGHAI_CAFE_MENU = [
+  { hanzi: "脏咖啡", pinyin: "zāng kā fēi", meaning: "Shanghai Dirty Espresso", emoji: "☕", xp: 12, isDrink: true },
+  { hanzi: "开心果拿铁", pinyin: "kāi xīn guǒ ná tiě", meaning: "Pistachio Velvet Latte", emoji: "🥛", xp: 15, isDrink: true },
+  { hanzi: "桂花冷萃", pinyin: "guì huā lěng cuì", meaning: "Osmanthus Cold Brew", emoji: "🌼", xp: 15, isDrink: true },
+  { hanzi: "美式咖啡", pinyin: "měi shì kā fēi", meaning: "Classic Americano", emoji: "🧊", xp: 10, isDrink: true },
+  { hanzi: "牛角包", pinyin: "niú jiǎo bāo", meaning: "Flaky Butter Croissant", emoji: "🥐", xp: 10, isDrink: false },
+  { hanzi: "蝴蝶酥", pinyin: "hú dié sū", meaning: "Shanghai Butterfly Pastry", emoji: "🦋", xp: 12, isDrink: false },
+];
+
+export const SHANGHAI_CAFE_DIALOGUES = [
+  {
+    id: "dine-in",
+    prompt: "小陈：您好！请问在这里喝，还是打包带走？",
+    pinyin: "Nín hǎo! Qǐngwèn zài zhèlǐ hē, háishì dǎbāo dàizǒu?",
+    meaning: "Hello! Will you be having it here (dine in), or takeaway?",
+    replies: [
+      { hanzi: "在这里喝，谢谢！", pinyin: "Zài zhèlǐ hē, xièxie!", meaning: "I'll have it here, thank you!", correct: true, words: ["这里", "喝", "谢谢"] },
+      { hanzi: "打包带走，谢谢！", pinyin: "Dǎbāo dàizǒu, xièxie!", meaning: "Takeaway please, thank you!", correct: true, words: ["谢谢"] },
+      { hanzi: "教室在前面。", pinyin: "Jiàoshì zài qiánmiàn.", meaning: "The classroom is ahead.", correct: false, words: [] },
+    ],
+    hint: "Barista Xiao Chen is asking whether you want to drink here (在这里喝) or takeaway (打包带走)."
+  },
+  {
+    id: "temp",
+    prompt: "小陈：好的！您的咖啡要热的，还是冰的？",
+    pinyin: "Hǎo de! Nín de kāfēi yào rè de, háishì bīng de?",
+    meaning: "Got it! Would you like your coffee hot or iced?",
+    replies: [
+      { hanzi: "我要冰的，少冰。", pinyin: "Wǒ yào bīng de, shǎo bīng.", meaning: "I'd like it iced, with less ice.", correct: true, words: ["咖啡"] },
+      { hanzi: "我要热的，谢谢。", pinyin: "Wǒ yào rè de, xièxie.", meaning: "I'd like it hot, thank you.", correct: true, words: ["热", "谢谢"] },
+      { hanzi: "我是学生。", pinyin: "Wǒ shì xuésheng.", meaning: "I am a student.", correct: false, words: [] },
+    ],
+    hint: "Xiao Chen asked hot (热的) or iced (冰的). Choose one of those replies!"
+  },
+  {
+    id: "pastry",
+    prompt: "小陈：今天刚出炉的蝴蝶酥很香，要来一份吗？",
+    pinyin: "Jīntiān gāng chūlú de húdiésū hěn xiāng, yào lái yí fèn ma?",
+    meaning: "Our fresh butterfly pastries just came out of the oven — would you like one?",
+    replies: [
+      { hanzi: "好呀，来一份蝴蝶酥！", pinyin: "Hǎo ya, lái yí fèn húdiésū!", meaning: "Yes please, one butterfly pastry!", correct: true, words: ["好"] },
+      { hanzi: "不用了，只要咖啡，谢谢。", pinyin: "Búyòng le, zhǐ yào kāfēi, xièxie.", meaning: "No thanks, just coffee please.", correct: true, words: ["谢谢"] },
+      { hanzi: "再见，明天见！", pinyin: "Zàijiàn, míngtiān jiàn!", meaning: "Goodbye, see you tomorrow!", correct: false, words: [] },
+    ],
+    hint: "Say yes (好呀) or politely decline (不用了) — don't say goodbye before ordering!"
+  },
+  {
+    id: "compliment",
+    prompt: "小陈：您的咖啡好了！请慢用，味道怎么样？",
+    pinyin: "Nín de kāfēi hǎo le! Qǐng mànyòng, wèidào zěnmeyàng?",
+    meaning: "Your coffee is ready! Please enjoy — how does it taste?",
+    replies: [
+      { hanzi: "非常好喝！谢谢小陈！", pinyin: "Fēicháng hǎohē! Xièxie Xiǎo Chén!", meaning: "Super delicious! Thank you Xiao Chen!", correct: true, words: ["好", "喝", "谢谢"] },
+      { hanzi: "请问这里有Wi-Fi吗？", pinyin: "Qǐngwèn zhèlǐ yǒu Wi-Fi ma?", meaning: "Excuse me, is there Wi-Fi here?", correct: true, words: ["请问", "这里"] },
+      { hanzi: "一加一等于二。", pinyin: "Yī jiā yī děngyú èr.", meaning: "One plus one equals two.", correct: false, words: [] },
+    ],
+    hint: "Compliment the coffee (非常好喝) or ask a natural café question!"
+  }
+];
+
+export const SHANGHAI_CAFE_PHRASES = [
+  { hanzi: "你好，我要一杯开心果拿铁。", pinyin: "Nǐ hǎo, wǒ yào yì bēi kāixīnguǒ nátiě.", meaning: "Hello, I'd like a pistachio latte.", emoji: "☕" },
+  { hanzi: "请少糖、少冰，谢谢！", pinyin: "Qǐng shǎo táng, shǎo bīng, xièxie!", meaning: "Less sugar and less ice please, thank you!", emoji: "🧊" },
+  { hanzi: "请问这里可以坐吗？", pinyin: "Qǐngwèn zhèlǐ kěyǐ zuò ma?", meaning: "Excuse me, may I sit here?", emoji: "🪑" },
+  { hanzi: "请问洗手间在哪里？", pinyin: "Qǐngwèn xǐshǒujiān zài nǎlǐ?", meaning: "Excuse me, where is the restroom?", emoji: "🚪" },
+  { hanzi: "这杯咖啡真香、真好喝！", pinyin: "Zhè bēi kāfēi zhēn xiāng, zhēn hǎohē!", meaning: "This coffee smells so good and tastes delicious!", emoji: "✨" },
+  { hanzi: "买单，谢谢！", pinyin: "Mǎidān, xièxie!", meaning: "Check please, thank you!", emoji: "🧾" },
+];
+
+export const NIGHT_MARKET_MENU = [
+  { hanzi: "生煎包", pinyin: "shēng jiān bāo", meaning: "Crispy Pan-Fried Pork Buns", emoji: "🥟", rmb: 16, xp: 15 },
+  { hanzi: "小笼包", pinyin: "xiǎo lóng bāo", meaning: "Shanghai Soup Dumplings", emoji: "🥡", rmb: 22, xp: 16 },
+  { hanzi: "葱油拌面", pinyin: "cōng yóu bàn miàn", meaning: "Scallion Oil Noodles", emoji: "🍜", rmb: 18, xp: 14 },
+  { hanzi: "糖醋小排", pinyin: "táng cù xiǎo pái", meaning: "Shanghai Sweet & Sour Ribs", emoji: "🍖", rmb: 28, xp: 18 },
+  { hanzi: "冰糖葫芦", pinyin: "bīng táng hú lu", meaning: "Candied Hawthorn Skewers", emoji: "🍡", rmb: 12, xp: 12 },
+  { hanzi: "桂花酒酿圆子", pinyin: "guì huā jiǔ niàng yuán zi", meaning: "Sweet Osmanthus Rice Balls", emoji: "🥣", rmb: 15, xp: 15 },
+];
+
+export const WUKANG_BAKERY_MENU = [
+  { hanzi: "生椰拿铁", pinyin: "shēng yē ná tiě", meaning: "Shanghai Viral Coconut Latte", emoji: "🥥", rmb: 26, xp: 16 },
+  { hanzi: "海盐焦糖拿铁", pinyin: "hǎi yán jiāo táng ná tiě", meaning: "Sea Salt Caramel Latte", emoji: "☕", rmb: 28, xp: 16 },
+  { hanzi: "抹茶拿铁", pinyin: "mǒ chá ná tiě", meaning: "Uji Ceremonial Matcha Latte", emoji: "🍵", rmb: 25, xp: 15 },
+  { hanzi: "蝴蝶酥", pinyin: "hú dié sū", meaning: "Crispy Shanghai Butterfly Pastry", emoji: "🦋", rmb: 18, xp: 14 },
+  { hanzi: "鲜肉月饼", pinyin: "xiān ròu yuè bǐng", meaning: "Hot Savory Shanghai Pork Mooncake", emoji: "🥮", rmb: 12, xp: 14 },
+  { hanzi: "葡式蛋挞", pinyin: "pú shì dàn tǎ", meaning: "Caramelized Egg Tart", emoji: "🥧", rmb: 10, xp: 12 },
+];
+
+export const CLUB_BAR_MENU = [
+  { hanzi: "莫吉托", pinyin: "mò jí tuō", meaning: "Mint Lime Mojito (Zero-Proof Option)", emoji: "🍸", rmb: 58, xp: 16 },
+  { hanzi: "上海日落", pinyin: "shàng hǎi rì luò", meaning: "Shanghai Sunset Citrus Fizz", emoji: "🍹", rmb: 68, xp: 18 },
+  { hanzi: "青提气泡水", pinyin: "qīng tí qì pào shuǐ", meaning: "Sparkling Green Grape Cooler", emoji: "🥂", rmb: 38, xp: 14 },
+  { hanzi: "百香果特调", pinyin: "bǎi xiāng guǒ tè tiáo", meaning: "Neon Passionfruit DJ Special", emoji: "✨", rmb: 65, xp: 18 },
+  { hanzi: "精酿啤酒", pinyin: "jīng niàng pí jiǔ", meaning: "Bund Craft IPA Draft", emoji: "🍺", rmb: 48, xp: 15 },
+  { hanzi: "威士忌酸", pinyin: "wēi shì jì suān", meaning: "Classic Shanghai Whiskey Sour", emoji: "🥃", rmb: 72, xp: 18 },
+];
+
+export const CLUB_PHRASES = [
+  { hanzi: "干杯！祝你玩得开心！", pinyin: "Gānbēi! Zhù nǐ wán de kāixīn!", meaning: "Cheers! Hope you have an amazing time!", emoji: "🥂" },
+  { hanzi: "这首歌太好听了！", pinyin: "Zhè shǒu gē tài hǎotīng le!", meaning: "This song sounds so good!", emoji: "🎵" },
+  { hanzi: "DJ，请换一首嗨一点的歌！", pinyin: "DJ, qǐng huàn yì shǒu hāi yìdiǎn de gē!", meaning: "DJ, please switch to a more hype song!", emoji: "🎧" },
+  { hanzi: "我们一起去舞池跳舞吧！", pinyin: "Wǒmen yìqǐ qù wǔchí tiàowǔ ba!", meaning: "Let's go dance on the dancefloor together!", emoji: "💃" },
+  { hanzi: "酒保，请再来一杯莫吉托！", pinyin: "Jiǔbǎo, qǐng zài lái yì bēi mòjítuō!", meaning: "Bartender, one more Mojito please!", emoji: "🍸" },
+  { hanzi: "今晚上海的夜生活太棒了！", pinyin: "Jīnwǎn Shànghǎi de yèshēnghuó tài bàng le!", meaning: "Shanghai's nightlife tonight is awesome!", emoji: "🌃" },
+];
+
+export const BUND_CAFE_MENU = [
+  { hanzi: "拿铁咖啡", pinyin: "ná tiě kā fēi", meaning: "Bund Skyline Latte (with Pearl Tower latte art)", emoji: "☕", price: 3, xp: 20 },
+  { hanzi: "经典美式", pinyin: "jīng diǎn měi shì", meaning: "Classic Americano (rich dark roast)", emoji: "☕", price: 2, xp: 15 },
+  { hanzi: "西湖龙井", pinyin: "xī hú lóng jǐng", meaning: "Dragon Well Spring Green Tea", emoji: "🍵", price: 3, xp: 20 },
+  { hanzi: "珍珠奶茶", pinyin: "zhēn zhū nǎi chá", meaning: "Bund Brown Sugar Pearl Boba", emoji: "🧋", price: 3, xp: 20 },
+  { hanzi: "法式牛角包", pinyin: "fǎ shì niú jiǎo bāo", meaning: "Flaky Golden Butter Croissant", emoji: "🥐", price: 2, xp: 15 },
+  { hanzi: "抹茶千层", pinyin: "mǒ chá qiān céng", meaning: "Matcha Mille Crepe Cake", emoji: "🍰", price: 3, xp: 20 },
+];
+
+export const BUND_CAFE_PHRASES = [
+  { hanzi: "我们坐在露台看江景吧！", pinyin: "wǒ men zuò zài lù tái kàn jiāng jǐng ba!", meaning: "Let's sit outside on the terrace and enjoy the river view!", emoji: "🌇" },
+  { hanzi: "这里的风景太美了，能看到东方明珠！", pinyin: "zhè lǐ de fēng jǐng tài měi le, néng kàn dào dōng fāng míng zhū!", meaning: "The view here is amazing, you can see the Oriental Pearl Tower!", emoji: "🗼" },
+  { hanzi: "你要喝热咖啡还是冰咖啡？", pinyin: "nǐ yào hē rè kā fēi hái shì bīng kā fēi?", meaning: "Do you want hot coffee or iced coffee?", emoji: "🧊" },
+  { hanzi: "这里的咖啡拉花好精致啊！", pinyin: "zhè lǐ de kā fēi lā huā hǎo jīng zhì a!", meaning: "The latte art here is so delicate!", emoji: "🎨" },
+  { hanzi: "我们一起拍张合影吧！", pinyin: "wǒ men yì qǐ pāi zhāng hé yǐng ba!", meaning: "Let's take a group photo together!", emoji: "📸" },
+  { hanzi: "服务员，请给我们加一点温水，谢谢！", pinyin: "fú wù yuán, qǐng gěi wǒ men jiā yì diǎn wēn shuǐ, xiè xie!", meaning: "Server, could you add some warm water for us, please? Thank you!", emoji: "💧" }
+];
 
 export function mountSchool(root) {
   if (!root || root.dataset.mounted) return;
   root.dataset.mounted = "true";
   let questionIndex = 0, selectedAnswer = null, foodNpcStep = 0, collectionFilter = "week", activeCultureSpot = "pho", activeNpcQuest = "greeting", huntStarted = false, foodTimerId = null, foodTimeLeft = 45, foodRoundIndex = 0, foodRoundScore = 0, foodRoundActive = false, classExamIndex = 0, classExamCorrect = 0, classExamAnswered = false, classExamActive = false;
   let cultureGameIndex = 0, cultureGameCorrect = 0, gymMachine = "treadmill", restaurantSeated = false, coffeeSeated = false, restaurantMeal = "breakfast", activeDish = "", mathIndex = 0, mathScore = 0, mathAnswered = false;
+  let bobaCustomerIndex = 0, bobaBase = "绿茶 Green Tea", bobaSugar = "半糖 50%", bobaIce = "微冰 Less Ice", bobaTopping = "黑糖珍珠 Boba", lastWheelPrize = null, apartmentEditing = false;
+  let selectedCafeDish = "拿铁咖啡", isCafeSeated = false;
+  let shCafeItem = "开心果拿铁", shCafeTemp = "冰的", shCafeSugar = "少糖", shCafeMode = "堂食", shCafeDialogueIndex = 0, shCafeOrdersCount = 0;
+  let marketItem = "生煎包", marketBargained = false, marketVendorReply = "张大叔：欢迎光临城隍庙夜市！想尝尝刚出锅的生煎包吗？(Welcome to the Night Market! Want fresh pan-fried buns?)";
+  let wukangItem = "生椰拿铁", wukangWarmed = false, wukangVendorReply = "小艾：你好！欢迎来到武康路烘焙馆，今天的蝴蝶酥和生椰拿铁超受欢迎哦！(Welcome to Wukang Bakery! Today's Butterfly Pastry & Coconut Latte are super popular!)";
+  let clubDrinkItem = "莫吉托", clubLeoReply = "Leo：欢迎来到外滩电音酒吧！今晚想听什么歌？或者来一杯招牌特调？(Welcome to Shanghai Neon Club! Pick a DJ track or order a signature drink!)";
 
   function stopFoodClock() { if (foodTimerId) window.clearInterval(foodTimerId); foodTimerId = null; }
   function startFoodClock() {
@@ -113,17 +259,17 @@ export function mountSchool(root) {
     const profile = getProfile();
     const quest = profile.dailyQuest && profile.dailyQuest.date === today() ? Object.assign(emptyQuest(), profile.dailyQuest) : emptyQuest();
     const current = questions[questionIndex % questions.length];
-    const titles = { hub: "Welcome to school", classroom: "Chinese classroom", hunt: "Chinese Word Hunt", npcquests: "NPC Conversation Quests", timedfood: "Timed Food Street", foodquest: "Today’s food quest", lesson: "Picture lesson", words: "Weekly word book", talk: "Meet Mei", order: "Order at Food Street", circle: "Study circle", passport: "Discovery passport", culture: "Culture Street", hsk: "HSK 1 course", culturegame: "Culture Memory House", gym: "Worldmates Gym", restaurant: "Shanghai Family Restaurant", math: "Chinese Math House", coffeehouse: "Shanghai Coffee Lab" };
+    const titles = { hub: "Welcome to school", classroom: "Chinese classroom", hunt: "Chinese Word Hunt", npcquests: "NPC Conversation Quests", timedfood: "Timed Food Street", foodquest: "Today’s food quest", lesson: "Picture lesson", words: "Weekly word book", talk: "Meet Mei", order: "Order at Food Street", circle: "Study circle", passport: "Discovery passport", culture: "Culture Street", hsk: "HSK 1 course", culturegame: "Culture Memory House", gym: "Worldmates Gym", restaurant: "Shanghai Family Restaurant", math: "Chinese Math House", coffeehouse: "Shanghai Coffee Lab", shanghaicafe: "Shanghai Coffee House · 上海精品咖啡馆", wukangbakery: "Wukang Bakery & Café · 武康路烘焙咖啡馆", market: "Shanghai Night Market · 城隍庙夜市小吃", clubbar: "Shanghai Neon Club & Bar · 外滩电音酒吧", apartment: "Shanghai Sky Apartment · 江景天际公寓", bundcafe: "Bund Skyline Riverside Café · 外滩露天江景咖啡馆", boba: "HeyTea Boba Shop · 喜茶店", mall: "Shanghai Times Mall · 时代商厦" };
     let content;
     try {
-      content = tab === "hub" ? hub(profile, quest, feedback) : tab === "classroom" ? classroom(profile, feedback, classExamActive ? classExamIndex : -1, classExamCorrect, classExamAnswered) : tab === "hunt" ? wordHunt(profile, huntStarted, feedback) : tab === "npcquests" ? npcQuestPanel(profile, activeNpcQuest, feedback) : tab === "timedfood" ? timedFood(profile, foodRoundActive, foodTimeLeft, foodRoundIndex, foodRoundScore, feedback) : tab === "foodquest" ? foodLesson(quest, feedback) : tab === "lesson" ? lesson(current, feedback) : tab === "words" ? collection(profile, collectionFilter) : tab === "talk" ? conversation(profile) : tab === "order" ? foodOrder(quest, feedback, foodNpcStep) : tab === "circle" ? circle() : tab === "passport" ? passport(profile) : tab === "culture" ? cultureActivity(profile, activeCultureSpot, feedback) : tab === "culturegame" ? cultureGame(cultureGameIndex, feedback) : tab === "gym" ? gymPanel(gymMachine, feedback) : tab === "restaurant" ? eateryPanel("restaurant", restaurantSeated, restaurantMeal, activeDish, feedback) : tab === "coffeehouse" ? eateryPanel("coffeehouse", coffeeSeated, restaurantMeal, activeDish, feedback) : tab === "math" ? mathPanel(mathIndex, mathScore, mathAnswered, feedback) : '<div class="school-course-host" id="school-course-host"><p class="school-loading">Opening your HSK course…</p></div>';
+      content = tab === "hub" ? hub(profile, quest, feedback) : tab === "classroom" ? classroom(profile, feedback, classExamActive ? classExamIndex : -1, classExamCorrect, classExamAnswered) : tab === "hunt" ? wordHunt(profile, huntStarted, feedback) : tab === "npcquests" ? npcQuestPanel(profile, activeNpcQuest, feedback) : tab === "timedfood" ? timedFood(profile, foodRoundActive, foodTimeLeft, foodRoundIndex, foodRoundScore, feedback) : tab === "foodquest" ? foodLesson(quest, feedback) : tab === "lesson" ? lesson(current, feedback) : tab === "words" ? collection(profile, collectionFilter) : tab === "talk" ? conversation(profile) : tab === "order" ? foodOrder(quest, feedback, foodNpcStep) : tab === "circle" ? circle() : tab === "passport" ? passport(profile) : tab === "culture" ? cultureActivity(profile, activeCultureSpot, feedback) : tab === "culturegame" ? cultureGame(cultureGameIndex, feedback) : tab === "gym" ? gymPanel(gymMachine, feedback) : tab === "restaurant" ? eateryPanel("restaurant", restaurantSeated, restaurantMeal, activeDish, feedback) : tab === "coffeehouse" ? eateryPanel("coffeehouse", coffeeSeated, restaurantMeal, activeDish, feedback) : tab === "shanghaicafe" ? shanghaiCafePanel(profile, feedback, shCafeItem, shCafeTemp, shCafeSugar, shCafeMode, shCafeDialogueIndex, shCafeOrdersCount) : tab === "wukangbakery" ? wukangBakeryPanel(profile, feedback, wukangItem, wukangWarmed, wukangVendorReply) : tab === "market" ? nightMarketPanel(profile, feedback, marketItem, marketBargained, marketVendorReply) : tab === "clubbar" ? clubBarPanel(profile, feedback, clubDrinkItem, clubLeoReply) : tab === "math" ? mathPanel(mathIndex, mathScore, mathAnswered, feedback) : tab === "apartment" ? apartmentPanel(profile, feedback, apartmentEditing) : tab === "bundcafe" ? bundCafePanel(profile, feedback, selectedCafeDish, isCafeSeated) : tab === "boba" ? bobaPanel(profile, feedback, bobaBase, bobaSugar, bobaIce, bobaTopping, bobaCustomerIndex) : tab === "mall" ? mallPanel(profile, feedback, lastWheelPrize) : '<div class="school-course-host" id="school-course-host"><p class="school-loading">Opening your HSK course…</p></div>';
     } catch (error) {
       console.error("Unable to open school activity:", error);
       content = '<section class="school-empty" role="alert"><span>📚</span><b>This activity could not be opened</b><p>Please try another school activity, then reopen this one.</p></section>';
     }
-    root.innerHTML = '<section class="school-panel" role="dialog" aria-modal="true" aria-labelledby="school-title"><header class="school-header"><div><p class="school-kicker">WORLDMATES SCHOOL · CAMPUS LIFE</p><h2 id="school-title">' + safe(titles[tab] || titles.hub) + '</h2><p>Meet classmates, practise languages, and explore cultures through everyday school life.</p></div><button type="button" class="school-close" data-school-close aria-label="Close school">×</button></header><nav class="school-tabs" aria-label="School activities"><button data-school-tab="hub" class="' + (tab === "hub" ? "selected" : "") + '">Campus</button><button data-school-tab="classroom" class="' + (tab === "classroom" ? "selected" : "") + '">Chinese class</button><button data-school-tab="hunt" class="' + (tab === "hunt" ? "selected" : "") + '">Word Hunt</button><button data-school-tab="npcquests" class="' + (tab === "npcquests" ? "selected" : "") + '">NPC Quests</button><button data-school-tab="timedfood" class="' + (tab === "timedfood" ? "selected" : "") + '">Timed Food</button><button data-school-tab="foodquest" class="' + (tab === "foodquest" ? "selected" : "") + '">Daily quest</button><button data-school-tab="lesson" class="' + (tab === "lesson" ? "selected" : "") + '">Quick lesson</button><button data-school-tab="words" class="' + (tab === "words" ? "selected" : "") + '">Word book</button><button data-school-tab="culture" class="' + (tab === "culture" ? "selected" : "") + '">Culture Street</button><button data-school-tab="passport" class="' + (tab === "passport" ? "selected" : "") + '">Passport</button><button data-school-tab="circle" class="' + (tab === "circle" ? "selected" : "") + '">Study circle</button><button data-school-tab="hsk" class="' + (tab === "hsk" ? "selected" : "") + '">Full HSK 1</button></nav><div class="school-content" id="school-content">' + content + '</div></section>';
+    root.innerHTML = '<section class="school-panel" role="dialog" aria-modal="true" aria-labelledby="school-title"><header class="school-header"><div><p class="school-kicker">WORLDMATES SCHOOL · CAMPUS LIFE</p><h2 id="school-title">' + safe(titles[tab] || titles.hub) + '</h2><p>Meet classmates, practise languages, and explore cultures through everyday school life.</p></div><button type="button" class="school-close" data-school-close aria-label="Close school">×</button></header><nav class="school-tabs" aria-label="School activities"><button data-school-tab="hub" class="' + (tab === "hub" ? "selected" : "") + '">Campus</button><button data-school-tab="clubbar" class="' + (tab === "clubbar" ? "selected" : "") + '">🎵 Neon Club</button><button data-school-tab="shanghaicafe" class="' + (tab === "shanghaicafe" ? "selected" : "") + '">Shanghai Coffee</button><button data-school-tab="wukangbakery" class="' + (tab === "wukangbakery" ? "selected" : "") + '">Wukang Bakery</button><button data-school-tab="market" class="' + (tab === "market" ? "selected" : "") + '">Night Market</button><button data-school-tab="bundcafe" class="' + (tab === "bundcafe" ? "selected" : "") + '">Bund Café</button><button data-school-tab="apartment" class="' + (tab === "apartment" ? "selected" : "") + '">Sky Apartment</button><button data-school-tab="boba" class="' + (tab === "boba" ? "selected" : "") + '">HeyTea Boba</button><button data-school-tab="mall" class="' + (tab === "mall" ? "selected" : "") + '">Times Mall</button><button data-school-tab="classroom" class="' + (tab === "classroom" ? "selected" : "") + '">Chinese class</button><button data-school-tab="hunt" class="' + (tab === "hunt" ? "selected" : "") + '">Word Hunt</button><button data-school-tab="npcquests" class="' + (tab === "npcquests" ? "selected" : "") + '">NPC Quests</button><button data-school-tab="timedfood" class="' + (tab === "timedfood" ? "selected" : "") + '">Timed Food</button><button data-school-tab="foodquest" class="' + (tab === "foodquest" ? "selected" : "") + '">Daily quest</button><button data-school-tab="lesson" class="' + (tab === "lesson" ? "selected" : "") + '">Quick lesson</button><button data-school-tab="words" class="' + (tab === "words" ? "selected" : "") + '">Word book</button><button data-school-tab="culture" class="' + (tab === "culture" ? "selected" : "") + '">Culture Street</button><button data-school-tab="passport" class="' + (tab === "passport" ? "selected" : "") + '">Passport</button><button data-school-tab="circle" class="' + (tab === "circle" ? "selected" : "") + '">Study circle</button><button data-school-tab="hsk" class="' + (tab === "hsk" ? "selected" : "") + '">Full HSK 1</button></nav><div class="school-content" id="school-content">' + content + '</div></section>';
     root.querySelector("[data-school-close]").addEventListener("click", close);
-    if (tab === "hub") root.querySelector("#school-content")?.insertAdjacentHTML("beforeend", badgeCollection(profile) + '<section class="new-world-activities"><p class="school-kicker">FIVE NEW WALK-IN PLACES</p><div class="new-world-activity-grid"><button data-world-place="culture-house"><span>🍎</span><b>Culture Memory House</b><small>Walk there · picture guessing</small></button><button data-world-place="gym"><span>🏋️</span><b>Worldmates Gym</b><small>Walk there · eight machines</small></button><button data-world-place="restaurant"><span>🍜</span><b>Shanghai Restaurant</b><small>Walk there · meals in Chinese</small></button><button data-world-place="math-house"><span>➕</span><b>Chinese Math House</b><small>Walk there · Teacher Wang</small></button><button data-world-place="coffee-house"><span>☕</span><b>Shanghai Coffee Lab</b><small>Walk there · café Chinese</small></button></div></section>');
+    if (tab === "hub") root.querySelector("#school-content")?.insertAdjacentHTML("beforeend", badgeCollection(profile) + '<section class="new-world-activities"><p class="school-kicker">NEW SHANGHAI WALK-IN DESTINATIONS</p><div class="new-world-activity-grid"><button data-world-place="nightclub"><span>🪩</span><b>Shanghai Neon Club & Bar</b><small>Walk there · live DJ & cocktails</small></button><button data-world-place="bund-cafe"><span>☕</span><b>Bund Riverside Café</b><small>Walk there · tea & river view</small></button><button data-world-place="apartment"><span>🏢</span><b>Sky Apartment 808</b><small>Walk there · move in & keycard</small></button><button data-world-place="milktea"><span>🧋</span><b>HeyTea Boba Shop</b><small>Walk there · craft bubble tea</small></button><button data-world-place="mall"><span>🏬</span><b>Shanghai Times Mall</b><small>Walk there · wheel & 24h store</small></button><button data-world-place="culture-house"><span>🍎</span><b>Culture Memory House</b><small>Walk there · picture guessing</small></button><button data-world-place="gym"><span>🏋️</span><b>Worldmates Gym</b><small>Walk there · eight machines</small></button><button data-world-place="restaurant"><span>🍜</span><b>Shanghai Restaurant</b><small>Walk there · meals in Chinese</small></button><button data-world-place="math-house"><span>➕</span><b>Chinese Math House</b><small>Walk there · Teacher Wang</small></button><button data-world-place="coffee-house"><span>☕</span><b>Shanghai Coffee Lab</b><small>Walk there · café Chinese</small></button></div></section>');
     root.querySelector("[data-class-register]")?.addEventListener("submit", event => {
       event.preventDefault();
       const studentName = String(new FormData(event.currentTarget).get("studentName") || "").trim().slice(0, 24);
@@ -279,7 +425,7 @@ export function mountSchool(root) {
       const fresh = getProfile(), claimed = fresh.socialMealRewards || {}, key = roomId + ":" + today(), firstOrderToday = !claimed[key];
       addLearnedWord({ hanzi: dish.hanzi, pinyin: dish.pinyin, meaning: dish.meaning, learnedAt: today() });
       updateProfile({ socialMealRewards: { ...claimed, [key]: true }, xp: fresh.xp + (firstOrderToday ? 5 : 0), coins: fresh.coins + (firstOrderToday ? 2 : 0) });
-      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId, dish: dish.hanzi } }));
+      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId, dish: dish.hanzi, pinyin: dish.pinyin, meaning: dish.meaning, emoji: dish.emoji, isDrink: isCoffee || ["豆浆", "粥", "汤"].includes(dish.hanzi) } }));
       const schoolDayComplete = !isCoffee && completeFirstSchoolDay();
       render(tab, { kind: "success", text: `你点了${dish.hanzi}！ ${dish.pinyin} means “${dish.meaning}”. ${isCoffee ? "The barista is preparing it." : "The waitress is walking over with your order."} ${firstOrderToday ? "+5 XP · +2 coins." : "Daily order reward already collected."}${schoolDayComplete ? " First School Day complete · +35 XP · +20 coins · School Star badge saved!" : ""}` });
     });
@@ -298,11 +444,355 @@ export function mountSchool(root) {
       mathIndex = 0; mathScore = 0; mathAnswered = false;
       render("math", { kind: "success", text: `Lesson complete: ${score}% · ${reward ? "+12 XP · +4 coins." : "Daily lesson reward already collected."} Number words were added to your word book.` });
     });
+    root.querySelector("[data-apartment-apply]")?.addEventListener("submit", event => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      const residentName = String(formData.get("residentName") || "").trim() || "Shanghai Resident";
+      const style = String(formData.get("apartmentStyle") || "Lujiazui Skyline Penthouse");
+      const result = applyForApartment(residentName, style);
+      apartmentEditing = false;
+      speak("欢迎入住上海江景天际公寓！");
+      render("apartment", { kind: "success", text: `Lease confirmed! Welcome to Unit 808, ${result.lease.residentName}! ${result.isFirstTime ? "+50 XP · +20 Coins · Shanghai Resident badge earned!" : "Apartment interior updated."}` });
+    });
+    root.querySelector("[data-apartment-reapply]")?.addEventListener("click", () => {
+      apartmentEditing = true;
+      render("apartment");
+    });
+    root.querySelector("[data-apartment-sit]")?.addEventListener("click", () => {
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+      render("apartment", { kind: "success", text: "You relax comfortably on your designer velvet sofa, admiring the sparkling Shanghai Bund skyline." });
+    });
+    root.querySelector("[data-apartment-balcony]")?.addEventListener("click", () => {
+      speak("上海外滩夜景真美丽！");
+      render("apartment", { kind: "success", text: "You step out onto your private 32nd floor balcony. The Huangpu River breeze is refreshing, and the Oriental Pearl Tower glitters before you!" });
+    });
+    root.querySelectorAll("[data-apartment-drink]").forEach(button => {
+      button.addEventListener("click", () => {
+        const drink = button.dataset.apartmentDrink;
+        speak("喝一杯" + drink);
+        const fresh = getProfile();
+        updateProfile({ xp: fresh.xp + 5 });
+        render("apartment", { kind: "success", text: `You grab a chilled ${drink} from your smart fridge. Refreshing! +5 XP earned.` });
+      });
+    });
+    root.querySelectorAll("[data-bundcafe-dish]").forEach(button => {
+      button.addEventListener("click", () => {
+        selectedCafeDish = button.dataset.bundcafeDish;
+        speak(selectedCafeDish);
+        render("bundcafe");
+      });
+    });
+    root.querySelectorAll("[data-bundcafe-speak]").forEach(button => {
+      button.addEventListener("click", () => speak(button.dataset.bundcafeSpeak));
+    });
+    root.querySelectorAll("[data-bundcafe-phrase-speak]").forEach(button => {
+      button.addEventListener("click", () => speak(button.dataset.bundcafePhraseSpeak));
+    });
+    root.querySelector("[data-bundcafe-order]")?.addEventListener("click", event => {
+      const hanzi = event.currentTarget.dataset.bundcafeOrder;
+      const item = BUND_CAFE_MENU.find(i => i.hanzi === hanzi);
+      if (!item) return;
+      const fresh = getProfile();
+      if ((fresh.coins || 0) < item.price) {
+        render("bundcafe", { kind: "error", text: `You need ${item.price} coins to order this. Play plaza games or take class exams to earn more coins!` });
+        return;
+      }
+      speak("请慢用您的" + item.hanzi);
+      addWord(item.hanzi);
+      updateProfile({
+        coins: Math.max(0, (fresh.coins || 0) - item.price),
+        xp: (fresh.xp || 0) + item.xp
+      });
+      close();
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId: "outdoor", dish: item.hanzi, pinyin: item.pinyin, meaning: item.meaning, emoji: item.emoji, isDrink: !["法式牛角包", "抹茶千层"].includes(item.hanzi) } }));
+    });
+    root.querySelector("[data-bundcafe-sit]")?.addEventListener("click", () => {
+      close();
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+    });
+    root.querySelector("[data-bundcafe-scenic]")?.addEventListener("click", () => {
+      close();
+      window.dispatchEvent(new CustomEvent("lantern:scenic-view"));
+    });
+    // Interactive Shanghai Coffee House (上海精品咖啡馆) controls
+    root.querySelectorAll("[data-shcafe-item]").forEach(button => {
+      button.addEventListener("click", () => {
+        shCafeItem = button.dataset.shcafeItem;
+        speak(shCafeItem);
+        render("shanghaicafe");
+      });
+    });
+    root.querySelectorAll("[data-shcafe-temp]").forEach(button => {
+      button.addEventListener("click", () => {
+        shCafeTemp = button.dataset.shcafeTemp;
+        speak(shCafeTemp);
+        render("shanghaicafe");
+      });
+    });
+    root.querySelectorAll("[data-shcafe-sugar]").forEach(button => {
+      button.addEventListener("click", () => {
+        shCafeSugar = button.dataset.shcafeSugar;
+        speak(shCafeSugar);
+        render("shanghaicafe");
+      });
+    });
+    root.querySelectorAll("[data-shcafe-mode]").forEach(button => {
+      button.addEventListener("click", () => {
+        shCafeMode = button.dataset.shcafeMode;
+        speak(shCafeMode);
+        render("shanghaicafe");
+      });
+    });
+    root.querySelectorAll("[data-shcafe-speak]").forEach(button => {
+      button.addEventListener("click", () => speak(button.dataset.shcafeSpeak));
+    });
+    root.querySelector("[data-shcafe-sit]")?.addEventListener("click", () => {
+      close();
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+    });
+    root.querySelector("[data-shcafe-order]")?.addEventListener("click", () => {
+      const item = SHANGHAI_CAFE_MENU.find(i => i.hanzi === shCafeItem) || SHANGHAI_CAFE_MENU[0];
+      const sentence = item.isDrink
+        ? `你好，我要一杯${shCafeTemp}${item.hanzi}，${shCafeSugar}，${shCafeMode}，谢谢！`
+        : `你好，我要一份${item.hanzi}，${shCafeMode}，谢谢！`;
+      speak(`好的！您的${item.hanzi}马上就好，请稍等！`);
+      addLearnedWord({ hanzi: item.hanzi, pinyin: item.pinyin, meaning: item.meaning, learnedAt: today() });
+      const fresh = getProfile();
+      shCafeOrdersCount++;
+      updateProfile({
+        xp: (fresh.xp || 0) + item.xp,
+        coins: (fresh.coins || 0) + 4
+      });
+      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId: "cafe", dish: item.hanzi, pinyin: item.pinyin, emoji: item.emoji, meaning: item.meaning, xp: item.xp, isDrink: item.isDrink } }));
+      render("shanghaicafe", {
+        kind: "success",
+        text: `☕ 小陈：好的！您的【${item.hanzi}】马上送到桌边！(${sentence}) · +${item.xp} XP · +4 Coins · Word saved! Close this menu or click Sit to watch Xiao Chen serve your drink!`
+      });
+    });
+    root.querySelector("[data-shcafe-order-watch]")?.addEventListener("click", () => {
+      const item = SHANGHAI_CAFE_MENU.find(i => i.hanzi === shCafeItem) || SHANGHAI_CAFE_MENU[0];
+      speak(`好的！请入座，您的${item.hanzi}马上送到！`);
+      addLearnedWord({ hanzi: item.hanzi, pinyin: item.pinyin, meaning: item.meaning, learnedAt: today() });
+      const fresh = getProfile();
+      shCafeOrdersCount++;
+      updateProfile({ xp: (fresh.xp || 0) + item.xp, coins: (fresh.coins || 0) + 4 });
+      close();
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId: "cafe", dish: item.hanzi, pinyin: item.pinyin, emoji: item.emoji, meaning: item.meaning, xp: item.xp, isDrink: item.isDrink } }));
+    });
+    root.querySelector("[data-shcafe-dialogue]")?.addEventListener("click", event => {
+      const btn = event.target.closest("[data-shcafe-reply]");
+      if (!btn) return;
+      const dialogue = SHANGHAI_CAFE_DIALOGUES[shCafeDialogueIndex % SHANGHAI_CAFE_DIALOGUES.length];
+      const reply = dialogue.replies[Number(btn.dataset.shcafeReply)];
+      if (!reply) return;
+      if (!reply.correct) {
+        render("shanghaicafe", { kind: "error", text: dialogue.hint });
+        return;
+      }
+      speak(reply.hanzi);
+      reply.words.forEach(addWord);
+      const fresh = getProfile();
+      updateProfile({ xp: (fresh.xp || 0) + 12, coins: (fresh.coins || 0) + 4 });
+      shCafeDialogueIndex = (shCafeDialogueIndex + 1) % SHANGHAI_CAFE_DIALOGUES.length;
+      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId: "cafe", dish: shCafeItem, emoji: "☕", meaning: "Barista Xiao Chen Special", xp: 12 } }));
+      render("shanghaicafe", {
+        kind: "success",
+        text: `🎉 Perfect Chinese! "${reply.hanzi}" (${reply.pinyin}) — "${reply.meaning}". +12 XP · +4 Coins! Barista Xiao Chen is bringing your order!`
+      });
+    });
+    // Interactive Shanghai Night Market (城隍庙夜市 · Chef Uncle Zhang Bargaining & Ordering)
+    root.querySelectorAll("[data-market-item]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        marketItem = btn.dataset.marketItem;
+        marketBargained = false;
+        const dish = NIGHT_MARKET_MENU.find(i => i.hanzi === marketItem) || NIGHT_MARKET_MENU[0];
+        speak(dish.hanzi);
+        marketVendorReply = `张大叔：${dish.hanzi} (${dish.pinyin}) 现做现卖，只要 ¥${dish.rmb} 元！要不要来一份？ (Freshly cooked for ¥${dish.rmb} RMB!)`;
+        render("market");
+      });
+    });
+    root.querySelector("[data-market-ask-rec]")?.addEventListener("click", () => {
+      speak("老板，什么最好吃？");
+      marketVendorReply = "张大叔笑着说：我们的生煎包和小笼包是老上海招牌！底脆汤鲜，一定要趁热吃！(Our Pan-Fried Buns & Xiaolongbao are Shanghai classics — crispy bottom, juicy soup!)";
+      const fresh = getProfile(); updateProfile({ xp: (fresh.xp || 0) + 5 });
+      render("market", { kind: "success", text: "🗣️ You asked: “老板，什么最好吃？” (Lǎobǎn, shénme zuì hǎochī?) · +5 XP!" });
+    });
+    root.querySelector("[data-market-ask-price]")?.addEventListener("click", () => {
+      const dish = NIGHT_MARKET_MENU.find(i => i.hanzi === marketItem) || NIGHT_MARKET_MENU[0];
+      const finalRmb = marketBargained ? Math.round(dish.rmb * 0.8) : dish.rmb;
+      speak(`请问${dish.hanzi}多少钱？`);
+      marketVendorReply = `张大叔：一份${dish.hanzi}是 ${finalRmb} 块钱！(One serving of ${dish.meaning} is ¥${finalRmb} RMB!)`;
+      const fresh = getProfile(); updateProfile({ xp: (fresh.xp || 0) + 5 });
+      render("market", { kind: "success", text: `🗣️ You asked: “请问${dish.hanzi}多少钱？” (Qǐngwèn ${dish.pinyin} duōshǎo qián?) · +5 XP!` });
+    });
+    root.querySelector("[data-market-bargain]")?.addEventListener("click", () => {
+      const dish = NIGHT_MARKET_MENU.find(i => i.hanzi === marketItem) || NIGHT_MARKET_MENU[0];
+      speak("老板，可以便宜一点吗？");
+      marketBargained = true;
+      const discountRmb = Math.round(dish.rmb * 0.8);
+      marketVendorReply = `张大叔哈哈大笑：你中文说得真好！给学生打八折，算你 ¥${discountRmb} 元！(Your Mandarin is great! 20% student discount -> ¥${discountRmb} RMB!)`;
+      const fresh = getProfile(); updateProfile({ xp: (fresh.xp || 0) + 10, coins: (fresh.coins || 0) + 3 });
+      render("market", { kind: "success", text: `🎉 Bargain Success! “可以便宜一点吗？” (Kěyǐ piányi yìdiǎn ma?) unlocked 20% off! +10 XP · +3 Coins!` });
+    });
+    root.querySelector("[data-market-buy]")?.addEventListener("click", () => {
+      const dish = NIGHT_MARKET_MENU.find(i => i.hanzi === marketItem) || NIGHT_MARKET_MENU[0];
+      speak(`我用微信支付，来一份${dish.hanzi}，谢谢老板！`);
+      addLearnedWord({ hanzi: dish.hanzi, pinyin: dish.pinyin, meaning: dish.meaning, learnedAt: today() });
+      const fresh = getProfile(); updateProfile({ xp: (fresh.xp || 0) + dish.xp, coins: (fresh.coins || 0) + 5 });
+      close();
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId: "night-market", dish: dish.hanzi, pinyin: dish.pinyin, emoji: dish.emoji, meaning: dish.meaning, xp: dish.xp, isDrink: false } }));
+    });
+    // Interactive Wukang Road Bakery & Café (武康路烘焙咖啡馆 · Baker Amy)
+    root.querySelectorAll("[data-wukang-item]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        wukangItem = btn.dataset.wukangItem;
+        const treat = WUKANG_BAKERY_MENU.find(i => i.hanzi === wukangItem) || WUKANG_BAKERY_MENU[0];
+        speak(treat.hanzi);
+        wukangVendorReply = `小艾：${treat.hanzi} (${treat.pinyin}) 只要 ¥${treat.rmb} 元！要不要配一杯咖啡？ (${treat.meaning} — ¥${treat.rmb} RMB!)`;
+        render("wukangbakery");
+      });
+    });
+    root.querySelector("[data-wukang-fresh]")?.addEventListener("click", () => {
+      speak("请问哪个是刚烤好的？");
+      wukangVendorReply = "小艾：蝴蝶酥和鲜肉月饼刚刚出炉，还热乎乎的呢！(Butterfly Pastries & Pork Mooncakes just came out of the oven, still warm!)";
+      const fresh = getProfile(); updateProfile({ xp: (fresh.xp || 0) + 6 });
+      render("wukangbakery", { kind: "success", text: "🗣️ You asked Baker Amy: “请问哪个是刚烤好的？” (Which one is freshly baked?) · +6 XP!" });
+    });
+    root.querySelector("[data-wukang-warm]")?.addEventListener("click", () => {
+      speak("可以帮我加热一下吗？谢谢！");
+      wukangWarmed = true;
+      wukangVendorReply = "小艾：当然可以！马上帮您加热，请到窗边桌位稍坐！(Of course! Warming it right up — please have a seat by the window!)";
+      const fresh = getProfile(); updateProfile({ xp: (fresh.xp || 0) + 6 });
+      render("wukangbakery", { kind: "success", text: "🗣️ You said: “可以帮我加热一下吗？” (Could you warm it up for me?) · +6 XP!" });
+    });
+    root.querySelector("[data-wukang-order]")?.addEventListener("click", () => {
+      const treat = WUKANG_BAKERY_MENU.find(i => i.hanzi === wukangItem) || WUKANG_BAKERY_MENU[0];
+      speak(`你好，我要一份${treat.hanzi}，在这里吃，谢谢！`);
+      addLearnedWord({ hanzi: treat.hanzi, pinyin: treat.pinyin, meaning: treat.meaning, learnedAt: today() });
+      const fresh = getProfile(); updateProfile({ xp: (fresh.xp || 0) + treat.xp, coins: (fresh.coins || 0) + 5 });
+      close();
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId: "wukang-cafe", dish: treat.hanzi, pinyin: treat.pinyin, emoji: treat.emoji, meaning: treat.meaning, xp: treat.xp, isDrink: ["生椰拿铁", "海盐焦糖拿铁", "抹茶拿铁"].includes(treat.hanzi) } }));
+    });
+    // Interactive Shanghai Neon Club & Bar (外滩电音酒吧 · Live DJ Song Picker & Bartender Leo)
+    root.querySelectorAll("[data-club-track]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const trackId = btn.dataset.clubTrack;
+        const track = audio.playClubTrack(trackId);
+        if (track?.zh) speak(`现在播放，${track.zh}`);
+        const fresh = getProfile();
+        updateProfile({ xp: (fresh.xp || 0) + 5 });
+        clubLeoReply = `DJ Nova：切歌成功！现在播放【${track?.zh || track?.title}】(${track?.bpm || 124} BPM) — 大家一起嗨起来！(Now spinning ${track?.title}!)`;
+        render("clubbar", { kind: "success", text: `🎧 DJ Nova switched track to ${track?.emoji || "🎵"} ${track?.title} (${track?.zh}) · ${track?.bpm} BPM · +5 XP!` });
+      });
+    });
+    root.querySelector("[data-club-stop]")?.addEventListener("click", () => {
+      audio.stopClubMusic(false);
+      clubLeoReply = "DJ Nova：音乐已暂停。随时点击上方歌单重新开麦打碟！(Music paused — pick any track above to drop the beat again!)";
+      render("clubbar", { kind: "info", text: "⏸️ Club music paused. Tap any track to drop the beat again!" });
+    });
+    root.querySelector("[data-club-dance]")?.addEventListener("click", () => {
+      const state = audio.getClubState();
+      if (!state.playing) audio.playClubTrack(state.track?.id);
+      speak("我们一起跳舞吧！");
+      close();
+      window.dispatchEvent(new CustomEvent("world:avatar-emote", { detail: { animation: "Dance" } }));
+    });
+    root.querySelector("[data-club-sit]")?.addEventListener("click", () => {
+      close();
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+    });
+    root.querySelectorAll("[data-club-drink]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        clubDrinkItem = btn.dataset.clubDrink;
+        const drink = CLUB_BAR_MENU.find(i => i.hanzi === clubDrinkItem) || CLUB_BAR_MENU[0];
+        speak(drink.hanzi);
+        clubLeoReply = `Leo：${drink.hanzi} (${drink.pinyin}) — ${drink.meaning}，¥${drink.rmb} 元！马上为您现调！(Freshly mixed for ¥${drink.rmb} RMB!)`;
+        render("clubbar");
+      });
+    });
+    root.querySelector("[data-club-order]")?.addEventListener("click", () => {
+      const drink = CLUB_BAR_MENU.find(i => i.hanzi === clubDrinkItem) || CLUB_BAR_MENU[0];
+      speak(`你好，请给我一杯${drink.hanzi}，干杯！`);
+      addLearnedWord({ hanzi: drink.hanzi, pinyin: drink.pinyin, meaning: drink.meaning, learnedAt: today() });
+      const fresh = getProfile();
+      updateProfile({ xp: (fresh.xp || 0) + drink.xp, coins: (fresh.coins || 0) + 5 });
+      close();
+      window.dispatchEvent(new CustomEvent("world:sit-seat"));
+      window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId: "nightclub", dish: drink.hanzi, pinyin: drink.pinyin, emoji: drink.emoji, meaning: drink.meaning, xp: drink.xp, isDrink: true } }));
+    });
+    root.querySelectorAll("[data-club-phrase-speak]").forEach(btn => {
+      btn.addEventListener("click", () => speak(btn.dataset.clubPhraseSpeak));
+    });
+    root.querySelectorAll("[data-club-phrase-say]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const phrase = CLUB_PHRASES[Number(btn.dataset.clubPhraseSay)];
+        if (!phrase) return;
+        speak(phrase.hanzi);
+        const fresh = getProfile();
+        updateProfile({ xp: (fresh.xp || 0) + 5 });
+        close();
+        window.dispatchEvent(new CustomEvent("world:quick-chat", { detail: { zh: phrase.hanzi, py: phrase.pinyin, en: phrase.meaning, emoji: phrase.emoji } }));
+      });
+    });
+    root.querySelectorAll("[data-boba-base]").forEach(b => b.addEventListener("click", () => { bobaBase = b.dataset.bobaBase; speak(bobaBase.split(" ")[0]); render("boba"); }));
+    root.querySelectorAll("[data-boba-sugar]").forEach(b => b.addEventListener("click", () => { bobaSugar = b.dataset.bobaSugar; speak(bobaSugar.split(" ")[0]); render("boba"); }));
+    root.querySelectorAll("[data-boba-ice]").forEach(b => b.addEventListener("click", () => { bobaIce = b.dataset.bobaIce; speak(bobaIce.split(" ")[0]); render("boba"); }));
+    root.querySelectorAll("[data-boba-topping]").forEach(b => b.addEventListener("click", () => { bobaTopping = b.dataset.bobaTopping; speak(bobaTopping.split(" ")[0]); render("boba"); }));
+    root.querySelector("[data-boba-order-listen]")?.addEventListener("click", () => {
+      const currentOrder = BOBA_ORDERS[bobaCustomerIndex % BOBA_ORDERS.length];
+      speak("你好，我想点一杯" + currentOrder.name + "，" + currentOrder.sugar.split(" ")[0] + "，" + currentOrder.ice.split(" ")[0] + "，加" + currentOrder.topping.split(" ")[0] + "。");
+    });
+    root.querySelector("[data-boba-shake]")?.addEventListener("click", () => {
+      const currentOrder = BOBA_ORDERS[bobaCustomerIndex % BOBA_ORDERS.length];
+      const isMatch = bobaBase.includes(currentOrder.base.slice(0, 2)) && bobaSugar === currentOrder.sugar && bobaIce === currentOrder.ice && bobaTopping === currentOrder.topping;
+      const result = submitBobaDrink(isMatch, currentOrder.name);
+      addWord("茶");
+      if (isMatch) {
+        bobaCustomerIndex++;
+        speak("这杯茶调得太棒了，谢谢你！");
+        render("boba", { kind: "success", text: `Perfect match! Customer loved their ${currentOrder.name}! +${result.xpAwarded} XP · +${result.coinsAwarded} Coins. Total Boba Master Score: ${result.totalScore}` });
+      } else {
+        speak("味道不错，但甜度或加料和我想象的不一样哦。");
+        render("boba", { kind: "info", text: `Served drink! Customer noted adjustments needed (wanted: ${currentOrder.sugar}, ${currentOrder.ice}, ${currentOrder.topping}). +${result.xpAwarded} XP · +${result.coinsAwarded} Coins.` });
+      }
+    });
+    root.querySelector("[data-mall-spin]")?.addEventListener("click", () => {
+      const result = spinLuckyWheel();
+      if (!result.success) {
+        render("mall", { kind: "error", text: result.reason || "Unable to spin wheel." });
+        return;
+      }
+      lastWheelPrize = result;
+      speak("恭喜中奖！" + result.prize.name);
+      render("mall", { kind: "success", text: `🎉 Lucky spin! You won: ${result.prize.icon} ${result.prize.name}! ${result.isFree ? "(Free daily spin)" : "(-2 coins)"}` });
+    });
+    root.querySelectorAll("[data-snack-speak]").forEach(b => b.addEventListener("click", () => speak(b.dataset.snackSpeak)));
+    root.querySelectorAll("[data-snack-buy]").forEach(b => {
+      b.addEventListener("click", () => {
+        const hanzi = b.dataset.snackBuy;
+        const snack = CONVENIENCE_SNACKS.find(s => s.hanzi === hanzi);
+        if (!snack) return;
+        const fresh = getProfile();
+        if (fresh.coins < snack.price) {
+          render("mall", { kind: "error", text: `Need ${snack.price} coins to buy ${snack.hanzi}. (You have ${fresh.coins})` });
+          return;
+        }
+        updateProfile({ coins: fresh.coins - snack.price, xp: fresh.xp + snack.xp });
+        addWord(snack.hanzi);
+        speak("买了一份" + snack.hanzi + "，谢谢光临！");
+        close();
+        window.dispatchEvent(new CustomEvent("world:serve-order", { detail: { roomId: "mall", dish: snack.hanzi, pinyin: snack.pinyin, emoji: snack.emoji, meaning: snack.meaning, xp: snack.xp, isDrink: ["旺仔牛奶", "冰红茶"].includes(snack.hanzi) } }));
+      });
+    });
     if (tab === "timedfood" && foodRoundActive) startFoodClock();
   }
 
   function addWord(hanzi) {
-    const bundled = words.get(hanzi) || WORD_HUNT.find(item => item.hanzi === hanzi) || CULTURE_GAME_WORDS.find(item => item.hanzi === hanzi) || [...RESTAURANT_MENU.breakfast, ...RESTAURANT_MENU.lunch, ...RESTAURANT_MENU.dinner, ...COFFEE_MENU].find(item => item.hanzi === hanzi);
+    const bundled = words.get(hanzi) || BUND_CAFE_MENU.find(item => item.hanzi === hanzi) || CONVENIENCE_SNACKS.find(item => item.hanzi === hanzi) || WORD_HUNT.find(item => item.hanzi === hanzi) || CULTURE_GAME_WORDS.find(item => item.hanzi === hanzi) || [...RESTAURANT_MENU.breakfast, ...RESTAURANT_MENU.lunch, ...RESTAURANT_MENU.dinner, ...COFFEE_MENU].find(item => item.hanzi === hanzi);
     const numberWords = { "一": ["yī", "one"], "二": ["èr", "two"], "三": ["sān", "three"], "四": ["sì", "four"], "五": ["wǔ", "five"], "六": ["liù", "six"], "七": ["qī", "seven"], "八": ["bā", "eight"], "九": ["jiǔ", "nine"], "十": ["shí", "ten"] };
     const entry = bundled || (numberWords[hanzi] ? { hanzi, pinyin: numberWords[hanzi][0], meaning: numberWords[hanzi][1] } : null);
     if (entry) addLearnedWord({ hanzi: entry.hanzi, pinyin: entry.pinyin, meaning: entry.meaning, learnedAt: today() });
@@ -372,6 +862,376 @@ function eateryPanel(tab, seated, meal, selectedHanzi, feedback) {
 function mathPanel(index, score, answered, feedback) {
   const question = MATH_QUESTIONS[index % MATH_QUESTIONS.length], profile = getProfile();
   return '<section class="house-activity math-activity"><p class="school-kicker">TEACHER WANG · 王老师 · BEGINNER NUMBERS</p><div class="math-teacher"><span>👩🏻‍🏫</span><div><b>老师：Let’s count together!</b><small>Listen to the Chinese numbers, then choose an answer.</small></div><button data-math-speak="' + safe(question.prompt) + '" aria-label="Hear question">🔊</button></div><div class="math-question"><b lang="zh">' + safe(question.prompt) + '</b><span>' + safe(question.pinyin) + '</span><small>' + safe(question.meaning) + '</small></div><div class="house-choice-grid math-choices" data-math-answers>' + question.choices.map(choice => '<button data-math-answer="' + choice[0] + '" ' + (answered ? "disabled" : "") + '><b lang="zh">' + choice[0] + '</b><small>' + safe(choice[1]) + '</small></button>').join("") + '</div><p class="house-progress">Question ' + (index + 1) + '/5 · Score ' + score + ' · Best ' + (profile.mathHouseBest || 0) + '%</p>' + (answered ? '<button class="primary-btn" data-math-next>' + (index + 1 < MATH_QUESTIONS.length ? "Next question →" : "Finish lesson and save score →") + '</button>' : "") + activityFeedback(feedback) + '</section>';
+}
+
+function apartmentPanel(profile, feedback, isEditing = false) {
+  const lease = profile.apartmentLease;
+  const message = activityFeedback(feedback);
+  if (!lease || isEditing) {
+    return '<section class="house-activity apartment-activity"><p class="school-kicker">LUJIAZUI SKYLINE · 江景天际公寓 · UNIT 808</p><h3>Apply to Move into Unit 808</h3><p class="house-note">Sign your Shanghai residency lease, claim your smart electronic keycard, and unlock permanent penthouse access overlooking the Huangpu River and the Bund.</p>' + message + '<form class="apartment-form" data-apartment-apply><label>Resident Name / 姓名<input name="residentName" maxlength="24" minlength="2" value="' + safe(profile.name || "Shanghai Resident") + '" required /></label><label>Apartment Interior Design Style / 户型风格<select name="apartmentStyle"><option value="Lujiazui Skyline Penthouse (陆家嘴全景天际房)">🏙️ Lujiazui Skyline Penthouse (陆家嘴全景天际房)</option><option value="Neo-Chinese Minimalist Studio (新中式极简雅居)">🌿 Neo-Chinese Minimalist Studio (新中式极简雅居)</option><option value="French Bund Luxury Suite (上海外滩法式轻奢)">✨ French Bund Luxury Suite (上海外滩法式轻奢)</option></select></label><div class="apartment-perks"><span>🔑 Unit 808 Resident Smart Keycard</span><span>🛋️ Velvet Skyline Sofa & 32F Balcony</span><span>🧊 Smart Refrigerator Bar Included</span></div><button class="primary-btn" type="submit">Sign Lease & Move In (签订租约并入住) · +50 XP · +20 Coins →</button></form></section>';
+  }
+  return '<section class="house-activity apartment-activity"><p class="school-kicker">LUJIAZUI SKYLINE · 江景天际公寓</p><div class="apartment-keycard"><div class="keycard-chip"></div><div class="keycard-header"><span class="keycard-brand">SHANGHAI SKYLINE RESIDENCE · 江景天际公寓</span><span class="keycard-unit">UNIT 808</span></div><div class="keycard-body"><small>RESIDENT / 业主</small><h3>' + safe(lease.residentName) + '</h3><p>Design Style: ' + safe(lease.style) + '</p><small>Move-in Date: ' + safe(lease.moveInDate) + ' · Status: Active Resident ✓</small></div><div class="keycard-footer"><span>📶 RFID SMART ACCESS PASS</span><span>SHANGHAI LUJIAZUI</span></div></div>' + message + '<div class="apartment-controls"><h3>Penthouse Living Amenities · 居家互动</h3><div class="apt-btn-grid"><button class="primary-btn" data-apartment-sit>🛋️ Relax on Velvet Sofa · 观景沙发</button><button class="primary-btn" data-apartment-balcony>🌇 Walk onto Riverview Balcony · 露台江景</button><button class="secondary-btn" data-apartment-reapply>✏️ Redecorate / Update Lease · 重新装修</button></div></div><div class="apartment-fridge"><h3>Smart Refrigerator Bar · 智能冰箱</h3><p class="house-note">Tap any cold beverage to pour and enjoy a sip:</p><div class="fridge-grid"><button data-apartment-drink="依云矿泉水"><span>💧</span><b>依云水</b><small>Mineral Water</small></button><button data-apartment-drink="茉莉花茶"><span>🍵</span><b>茉莉茶</b><small>Jasmine Tea</small></button><button data-apartment-drink="青岛无醇啤酒"><span>🍺</span><b>青岛啤酒</b><small>Tsingtao 0.0</small></button><button data-apartment-drink="旺仔牛奶"><span>🥛</span><b>旺仔牛奶</b><small>Wangzai Milk</small></button></div></div></section>';
+}
+
+function bobaPanel(profile, feedback, bobaBase, bobaSugar, bobaIce, bobaTopping, bobaCustomerIndex) {
+  const order = BOBA_ORDERS[bobaCustomerIndex % BOBA_ORDERS.length];
+  const score = profile.bobaMasterScore || 0;
+  const message = activityFeedback(feedback);
+  const bases = ["绿茶 Green Tea", "红茶 Black Tea", "乌龙茶 Oolong", "芝芝多肉"];
+  const sugars = ["无糖 0%", "微糖 30%", "半糖 50%", "标准糖 100%"];
+  const ices = ["热温 Warm", "去冰 No Ice", "微冰 Less Ice", "标准冰 Normal"];
+  const toppings = ["黑糖珍珠 Boba", "椰果 Coconut Jelly", "芝士奶盖 Cheezo", "芋圆 Taro Balls"];
+
+  return '<section class="house-activity boba-activity"><p class="school-kicker">🧋 喜茶 HEYTEA · BARISTA WORKBENCH</p><h3>Craft Authentic Bubble Tea · 调茶大师</h3><p class="house-note">Listen to Chinese customer orders, select tea bases, sugar, ice, and toppings, then shake and serve!</p>' + message + '<div class="boba-ticket"><div class="ticket-customer"><span>👩🏻‍💼</span><div><small>CUSTOMER ORDER · 顾客点单</small><h3>' + safe(order.name) + ' ' + order.emoji + '</h3><p>' + safe(order.pinyin) + ' · <i>' + safe(order.english) + '</i></p></div><button class="boba-listen-btn" data-boba-order-listen>🔊 Hear Order</button></div><div class="ticket-reqs"><span><b>Base:</b> ' + safe(order.base) + '</span><span><b>Sugar:</b> ' + safe(order.sugar) + '</span><span><b>Ice:</b> ' + safe(order.ice) + '</span><span><b>Topping:</b> ' + safe(order.topping) + '</span></div></div><div class="boba-workbench"><h3>Your Shaker Workbench · 调饮台</h3><div class="boba-option-section"><label>1. Tea Base / 茶底：</label><div class="boba-pill-row">' + bases.map(b => '<button class="boba-pill ' + (bobaBase === b ? "selected" : "") + '" data-boba-base="' + safe(b) + '">' + safe(b) + '</button>').join("") + '</div></div><div class="boba-option-section"><label>2. Sweetness / 甜度：</label><div class="boba-pill-row">' + sugars.map(s => '<button class="boba-pill ' + (bobaSugar === s ? "selected" : "") + '" data-boba-sugar="' + safe(s) + '">' + safe(s) + '</button>').join("") + '</div></div><div class="boba-option-section"><label>3. Ice Level / 冰量：</label><div class="boba-pill-row">' + ices.map(i => '<button class="boba-pill ' + (bobaIce === i ? "selected" : "") + '" data-boba-ice="' + safe(i) + '">' + safe(i) + '</button>').join("") + '</div></div><div class="boba-option-section"><label>4. Toppings / 加料：</label><div class="boba-pill-row">' + toppings.map(t => '<button class="boba-pill ' + (bobaTopping === t ? "selected" : "") + '" data-boba-topping="' + safe(t) + '">' + safe(t) + '</button>').join("") + '</div></div><div class="boba-action-bar"><button class="primary-btn boba-shake-btn" data-boba-shake>🥤 Shake, Seal & Serve (摇茶出杯) →</button><div class="boba-score-badge">⭐ Boba Master Score: <b>' + score + '</b>' + (score >= 3 ? " · 🏆 Badge Earned!" : " · " + (3 - score) + " more for Badge") + '</div></div></div></section>';
+}
+
+function mallPanel(profile, feedback, lastPrize) {
+  const isFree = profile.luckyWheelLastDate !== today();
+  const coins = profile.coins || 0;
+  const message = activityFeedback(feedback);
+  return '<section class="house-activity mall-activity"><p class="school-kicker">SHANGHAI TIMES MALL · 时代商厦</p><h3>Lucky Wheel & 24h Convenience Store</h3><p class="house-note">Spin the giant lucky wheel for daily Chinese culture prizes, or purchase authentic convenience store snacks to add to your learned word book.</p>' + message + '<div class="mall-two-col"><div class="mall-wheel-card"><h3>🎰 Lucky Shanghai Wheel · 幸运大转盘</h3><p class="house-note">Daily free spin resets at midnight! Additional spins cost 2 coins.</p><div class="wheel-prizes-preview">' + LUCKY_WHEEL_PRIZES.map((p, idx) => '<div class="wheel-prize-chip ' + (lastPrize?.prizeIndex === idx ? "winner-chip" : "") + '"><span>' + p.icon + '</span><b>' + safe(p.name) + '</b></div>').join("") + '</div>' + (lastPrize ? '<div class="wheel-win-announcement">🎉 Winner: <b>' + lastPrize.prize.icon + " " + safe(lastPrize.prize.name) + '</b>!</div>' : "") + '<button class="primary-btn wheel-spin-btn" data-mall-spin ' + (!isFree && coins < 2 ? "disabled" : "") + '>🎰 ' + (isFree ? "Free Daily Spin (免费转动)" : "Spin for 2 Coins (消耗2金币, You have " + coins + ")") + '</button></div><div class="mall-store-card"><h3>🏪 24h Convenience Store · 全家便利店</h3><p class="house-note">Authentic Chinese street snacks and hot oden counter. Learn words & taste foods:</p><div class="snack-shelf-grid">' + CONVENIENCE_SNACKS.map(s => '<div class="snack-item"><span>' + s.emoji + '</span><div class="snack-info"><b lang="zh">' + safe(s.hanzi) + '</b><small>' + safe(s.pinyin) + '</small><p>' + safe(s.meaning) + '</p></div><div class="snack-actions"><button class="snack-speak-btn" data-snack-speak="' + safe(s.hanzi) + '">🔊</button><button class="secondary-btn snack-buy-btn" data-snack-buy="' + safe(s.hanzi) + '" ' + (coins < s.price ? "disabled" : "") + '>🪙 ' + s.price + ' coins (+' + s.xp + ' XP)</button></div></div>').join("") + '</div></div></div></section>';
+}
+
+function nightMarketPanel(profile, feedback, selectedHanzi, bargained, vendorReply) {
+  const dish = NIGHT_MARKET_MENU.find(i => i.hanzi === selectedHanzi) || NIGHT_MARKET_MENU[0];
+  const price = bargained ? Math.round(dish.rmb * 0.8) : dish.rmb;
+  const message = activityFeedback(feedback);
+  return '<section class="house-activity shcafe-activity">' +
+    '<p class="school-kicker">CHENGHUANGMIAO NIGHT MARKET · 城隍庙夜市 · CHEF UNCLE ZHANG (张大叔)</p>' +
+    '<div class="shcafe-hero" style="background:linear-gradient(135deg,#5a1414 0%,#9e1c1c 55%,#c2591d 100%)">' +
+      '<span class="shcafe-badge">🏮 SHANGHAI NIGHT MARKET · 逛夜市学中文砍价</span>' +
+      '<h2>Talk to the Vendor, Bargain &amp; Eat Authentic Shanghai Street Food!</h2>' +
+      '<p>Practice real Chinese shopping conversations with Chef Uncle Zhang — ask what is tastiest, ask the price, bargain for a student discount, pay with WeChat Pay, and sit down while he brings steaming baskets to your table!</p>' +
+    '</div>' +
+    message +
+    '<div class="bundcafe-two-col">' +
+      '<div class="bundcafe-menu-card shcafe-card">' +
+        '<h3>1️⃣ Pick a Shanghai Street Dish · 选择上海小吃</h3>' +
+        '<div class="bundcafe-dish-grid">' +
+          NIGHT_MARKET_MENU.map(m =>
+            '<button data-market-item="' + safe(m.hanzi) + '" class="' + (m.hanzi === dish.hanzi ? "selected" : "") + '">' +
+              '<span>' + m.emoji + '</span>' +
+              '<b lang="zh">' + safe(m.hanzi) + '</b>' +
+              '<small>' + safe(m.pinyin) + ' · ¥' + m.rmb + '</small>' +
+            '</button>'
+          ).join("") +
+        '</div>' +
+        '<div class="shcafe-sentence-box">' +
+          '<small>SELECTED DISH · 当前选择</small>' +
+          '<b lang="zh">' + dish.emoji + ' ' + safe(dish.hanzi) + ' — ¥' + price + ' RMB' + (bargained ? ' (20% OFF 🎉)' : '') + '</b>' +
+          '<p class="dish-pinyin">' + safe(dish.pinyin) + '</p>' +
+          '<i>' + safe(dish.meaning) + '</i>' +
+          '<div class="dish-order-actions">' +
+            '<button class="dish-audio-btn" data-shcafe-speak="' + safe(dish.hanzi) + '">🔊 Listen</button>' +
+            '<button class="primary-btn" data-market-buy>📱 我用微信支付 · Order &amp; Sit (+' + dish.xp + ' XP)</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bundcafe-chat-card shcafe-card">' +
+        '<h3>2️⃣ Communicate with Chef Uncle Zhang · 和老板对话砍价</h3>' +
+        '<div class="shcafe-barista-box">' +
+          '<div class="shcafe-barista-head"><span>👨‍🍳</span><div><b>Chef Uncle Zhang · 张大叔</b><small>Shanghai Night Food Master</small></div><button class="phrase-audio-btn" data-shcafe-speak="' + safe(vendorReply.replace(/\(.*?\)/g, "")) + '">🔊</button></div>' +
+          '<div class="shcafe-bubble"><b lang="zh">' + safe(vendorReply) + '</b></div>' +
+          '<div class="shcafe-replies">' +
+            '<button type="button" data-market-ask-rec><b lang="zh">💬 老板，什么最好吃？</b><small>Lǎobǎn, shénme zuì hǎochī? · Boss, what is the tastiest? (+5 XP)</small></button>' +
+            '<button type="button" data-market-ask-price><b lang="zh">💰 请问' + safe(dish.hanzi) + '多少钱？</b><small>Qǐngwèn ' + safe(dish.pinyin) + ' duōshǎo qián? · How much is this? (+5 XP)</small></button>' +
+            '<button type="button" data-market-bargain><b lang="zh">🤝 老板，可以便宜一点吗？</b><small>Kěyǐ piányi yìdiǎn ma? · Can you make it cheaper? (20% Off +10 XP!)</small></button>' +
+            '<button type="button" data-market-buy><b lang="zh">📱 我用微信支付，谢谢老板！</b><small>Wǒ yòng Wēixìn zhīfù, xièxie lǎobǎn! · Pay, Sit &amp; Watch Uncle Zhang Serve →</small></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+
+function wukangBakeryPanel(profile, feedback, selectedHanzi, warmed, vendorReply) {
+  const treat = WUKANG_BAKERY_MENU.find(i => i.hanzi === selectedHanzi) || WUKANG_BAKERY_MENU[0];
+  const message = activityFeedback(feedback);
+  return '<section class="house-activity shcafe-activity">' +
+    '<p class="school-kicker">WUKANG ROAD FRENCH CONCESSION · 武康路烘焙咖啡馆 · BAKER AMY (小艾)</p>' +
+    '<div class="shcafe-hero" style="background:linear-gradient(135deg,#5e2a1e 0%,#8c3b2b 52%,#2e5339 100%)">' +
+      '<span class="shcafe-badge">🥐 WUKANG ROAD BAKERY &amp; COFFEE · 武康路法式街角</span>' +
+      '<h2>Viral Shanghai Coconut Latte, Butterfly Pastries &amp; Bakery Mandarin</h2>' +
+      '<p>Chat with Baker Amy in Mandarin, ask what is freshly baked out of the oven, request warming, then relax at a Parisian marble table while Amy brings your tray in 3D!</p>' +
+    '</div>' +
+    message +
+    '<div class="bundcafe-two-col">' +
+      '<div class="bundcafe-menu-card shcafe-card">' +
+        '<h3>1️⃣ Wukang Coffee &amp; Pastries · 武康路特色咖啡与点心</h3>' +
+        '<div class="bundcafe-dish-grid">' +
+          WUKANG_BAKERY_MENU.map(m =>
+            '<button data-wukang-item="' + safe(m.hanzi) + '" class="' + (m.hanzi === treat.hanzi ? "selected" : "") + '">' +
+              '<span>' + m.emoji + '</span>' +
+              '<b lang="zh">' + safe(m.hanzi) + '</b>' +
+              '<small>' + safe(m.pinyin) + ' · ¥' + m.rmb + '</small>' +
+            '</button>'
+          ).join("") +
+        '</div>' +
+        '<div class="shcafe-sentence-box">' +
+          '<small>YOUR ORDER · 您的点单</small>' +
+          '<b lang="zh">' + treat.emoji + ' ' + safe(treat.hanzi) + (warmed ? ' (已加热 Warmed 🔥)' : '') + '</b>' +
+          '<p class="dish-pinyin">' + safe(treat.pinyin) + '</p>' +
+          '<i>' + safe(treat.meaning) + ' · ¥' + treat.rmb + ' RMB</i>' +
+          '<div class="dish-order-actions">' +
+            '<button class="dish-audio-btn" data-shcafe-speak="' + safe(treat.hanzi) + '">🔊 Listen</button>' +
+            '<button class="primary-btn" data-wukang-order>🥐 Order, Sit &amp; Watch Amy Serve (+' + treat.xp + ' XP)</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bundcafe-chat-card shcafe-card">' +
+        '<h3>2️⃣ Talk to Baker Amy · 和面包师小艾交流</h3>' +
+        '<div class="shcafe-barista-box">' +
+          '<div class="shcafe-barista-head"><span>👩🏻‍🍳</span><div><b>Baker Amy · 面包师小艾</b><small>Wukang Road French-Shanghai Café</small></div><button class="phrase-audio-btn" data-shcafe-speak="' + safe(vendorReply.replace(/\(.*?\)/g, "")) + '">🔊</button></div>' +
+          '<div class="shcafe-bubble"><b lang="zh">' + safe(vendorReply) + '</b></div>' +
+          '<div class="shcafe-replies">' +
+            '<button type="button" data-wukang-fresh><b lang="zh">🔥 请问哪个是刚烤好的？</b><small>Qǐngwèn nǎge shì gāng kǎohǎo de? · Which one is freshly baked? (+6 XP)</small></button>' +
+            '<button type="button" data-wukang-warm><b lang="zh">♨️ 可以帮我加热一下吗？</b><small>Kěyǐ bāng wǒ jiārè yíxià ma? · Could you warm this up? (+6 XP)</small></button>' +
+            '<button type="button" data-wukang-order><b lang="zh">🥐 我要一份' + safe(treat.hanzi) + '，在这里吃！</b><small>Wǒ yào yí fèn ' + safe(treat.pinyin) + ', zài zhèlǐ chī! · Order &amp; Sit →</small></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+
+function clubBarPanel(profile, feedback, selectedDrinkHanzi, leoReply) {
+  const drink = CLUB_BAR_MENU.find(i => i.hanzi === selectedDrinkHanzi) || CLUB_BAR_MENU[0];
+  const { playing, track: activeTrack } = audio.getClubState();
+  const message = activityFeedback(feedback);
+  return '<section class="house-activity shcafe-activity">' +
+    '<p class="school-kicker">SHANGHAI NEON CLUB &amp; BAR · 外滩电音酒吧 · DJ NOVA &amp; BARTENDER LEO</p>' +
+    '<div class="shcafe-hero" style="background:linear-gradient(135deg,#18082b 0%,#530d6e 50%,#0a3d62 100%);border:1px solid rgba(255,63,164,0.45)">' +
+      '<span class="shcafe-badge" style="background:rgba(255,46,154,0.22);color:#ff9ad5;border-color:rgba(255,46,154,0.45)">🪩 LIVE SHANGHAI CLUB · 点歌蹦迪 + 酒吧中文</span>' +
+      '<h2>Choose Live DJ Music, Hit the LED Dancefloor &amp; Order Cocktails in Chinese!</h2>' +
+      '<p>Switch live synthesized club beats anytime — watch the 3D LED dancefloor, disco ball, and neon equalizer pulse to the BPM! Order signature drinks from Bartender Leo or dance with the club crowd.</p>' +
+      '<div class="bundcafe-quick-actions">' +
+        '<button class="primary-btn" data-club-dance style="background:linear-gradient(135deg,#ff2e9a,#7c3aed)">💃 Hit the LED Dancefloor · 上台热舞 →</button>' +
+        '<button class="secondary-btn" data-club-sit>🍸 Sit at Neon Bar / VIP Booth · 入座微醺</button>' +
+      '</div>' +
+    '</div>' +
+    message +
+    '<div class="bundcafe-two-col">' +
+      '<div class="bundcafe-menu-card shcafe-card">' +
+        '<h3>1️⃣ Live DJ Deck · 选择俱乐部音乐 (' + (playing ? '🔊 PLAYING ' + activeTrack.bpm + ' BPM' : '⏸ PAUSED') + ')</h3>' +
+        '<div class="shcafe-replies" style="margin-bottom:14px">' +
+          CLUB_TRACKS.map(t => {
+            const isActive = playing && activeTrack?.id === t.id;
+            return '<button type="button" data-club-track="' + safe(t.id) + '" style="' + (isActive ? 'border-color:#ff2e9a;background:rgba(255,46,154,0.18);box-shadow:0 0 14px rgba(255,46,154,0.28);' : '') + '">' +
+              '<b lang="zh">' + (isActive ? '▶ ' : '🎵 ') + t.emoji + ' ' + safe(t.title) + ' · ' + safe(t.zh) + '</b>' +
+              '<small>' + safe(t.vibe) + ' · ' + t.bpm + ' BPM' + (isActive ? ' · NOW SPINNING 🔥' : ' · Click to Play') + '</small>' +
+            '</button>';
+          }).join("") +
+        '</div>' +
+        '<div class="dish-order-actions" style="margin-bottom:16px">' +
+          '<button class="secondary-btn" data-club-stop ' + (playing ? '' : 'disabled') + '>⏸ Pause Club Music · 暂停音乐</button>' +
+          '<button class="primary-btn" data-club-dance>🕺 Dance Now · 立即蹦迪</button>' +
+        '</div>' +
+        '<h3>2️⃣ Neon Cocktail Bar · 外滩特调酒单</h3>' +
+        '<div class="bundcafe-dish-grid">' +
+          CLUB_BAR_MENU.map(m =>
+            '<button data-club-drink="' + safe(m.hanzi) + '" class="' + (m.hanzi === drink.hanzi ? "selected" : "") + '">' +
+              '<span>' + m.emoji + '</span>' +
+              '<b lang="zh">' + safe(m.hanzi) + '</b>' +
+              '<small>' + safe(m.pinyin) + ' · ¥' + m.rmb + '</small>' +
+            '</button>'
+          ).join("") +
+        '</div>' +
+        '<div class="shcafe-sentence-box">' +
+          '<small>ORDER AT THE BAR · 酒吧点单中文</small>' +
+          '<b lang="zh">' + drink.emoji + ' 你好，请给我一杯' + safe(drink.hanzi) + '，干杯！</b>' +
+          '<p class="dish-pinyin">Nǐ hǎo, qǐng gěi wǒ yì bēi ' + safe(drink.pinyin) + ', gānbēi!</p>' +
+          '<i>' + safe(drink.meaning) + ' · ¥' + drink.rmb + ' RMB</i>' +
+          '<div class="dish-order-actions">' +
+            '<button class="dish-audio-btn" data-club-phrase-speak="你好，请给我一杯' + safe(drink.hanzi) + '，干杯！">🔊 Hear Order</button>' +
+            '<button class="primary-btn" data-club-order>🍸 Order, Sit &amp; Watch Leo Serve (+' + drink.xp + ' XP)</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bundcafe-chat-card shcafe-card">' +
+        '<h3>3️⃣ DJ Nova &amp; Bartender Leo · 互动与夜生活口语</h3>' +
+        '<div class="shcafe-barista-box" style="margin-bottom:14px">' +
+          '<div class="shcafe-barista-head"><span>🎧</span><div><b>DJ Nova &amp; Bartender Leo · 调酒师利奥</b><small>Shanghai Bund Nightlife Crew</small></div><button class="phrase-audio-btn" data-club-phrase-speak="' + safe(leoReply.replace(/\(.*?\)/g, "")) + '">🔊</button></div>' +
+          '<div class="shcafe-bubble"><b lang="zh">' + safe(leoReply) + '</b></div>' +
+        '</div>' +
+        '<div class="bundcafe-phrases-list">' +
+          CLUB_PHRASES.map((p, idx) =>
+            '<div class="phrase-item">' +
+              '<span>' + p.emoji + '</span>' +
+              '<div class="phrase-text"><b lang="zh">' + safe(p.hanzi) + '</b><p class="phrase-pinyin">' + safe(p.pinyin) + '</p><small>' + safe(p.meaning) + '</small></div>' +
+              '<div style="display:flex;gap:6px;align-items:center">' +
+                '<button class="phrase-audio-btn" data-club-phrase-speak="' + safe(p.hanzi) + '" title="Listen">🔊</button>' +
+                '<button class="secondary-btn" data-club-phrase-say="' + idx + '" style="padding:5px 9px;font-size:11px;white-space:nowrap">💬 Say</button>' +
+              '</div>' +
+            '</div>'
+          ).join("") +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+
+function shanghaiCafePanel(profile, feedback, selectedHanzi, temp, sugar, mode, dialogueIndex, ordersCount) {
+  const item = SHANGHAI_CAFE_MENU.find(i => i.hanzi === selectedHanzi) || SHANGHAI_CAFE_MENU[0];
+  const dialogue = SHANGHAI_CAFE_DIALOGUES[dialogueIndex % SHANGHAI_CAFE_DIALOGUES.length];
+  const tempPinyin = temp === "冰的" ? "bīng de" : "rè de";
+  const tempEng = temp === "冰的" ? "iced" : "hot";
+  const sugarPinyin = sugar === "少糖" ? "shǎo táng" : sugar === "无糖" ? "wú táng" : "zhèngcháng táng";
+  const sugarEng = sugar === "少糖" ? "less sugar" : sugar === "无糖" ? "no sugar" : "regular sugar";
+  const modePinyin = mode === "堂食" ? "zài zhèlǐ hē" : "dǎbāo";
+  const modeEng = mode === "堂食" ? "for here" : "to go";
+  const fullHanzi = item.isDrink
+    ? `你好，我要一杯${temp}${item.hanzi}，${sugar}，${mode === "堂食" ? "在这里喝" : "打包"}，谢谢！`
+    : `你好，我要一份${item.hanzi}，${mode === "堂食" ? "在这里吃" : "打包"}，谢谢！`;
+  const fullPinyin = item.isDrink
+    ? `Nǐ hǎo, wǒ yào yì bēi ${tempPinyin} ${item.pinyin}, ${sugarPinyin}, ${modePinyin}, xièxie!`
+    : `Nǐ hǎo, wǒ yào yí fèn ${item.pinyin}, ${modePinyin}, xièxie!`;
+  const fullMeaning = item.isDrink
+    ? `Hello, I'd like one ${tempEng} ${item.meaning.toLowerCase()}, ${sugarEng}, ${modeEng}, thank you!`
+    : `Hello, I'd like one ${item.meaning.toLowerCase()}, ${modeEng}, thank you!`;
+  const message = activityFeedback(feedback);
+
+  return '<section class="house-activity shcafe-activity">' +
+    '<p class="school-kicker">SHANGHAI FRENCH CONCESSION · 上海精品咖啡馆 · BARISTA XIAO CHEN (小陈)</p>' +
+    '<div class="shcafe-hero">' +
+      '<span class="shcafe-badge">☕ SHANGHAI SPECIALTY COFFEE · 学中文点咖啡</span>' +
+      '<h2>Order Coffee & Practice Real Shanghai Mandarin</h2>' +
+      '<p>Customize your coffee or pastry in Chinese, listen to the natural ordering sentence, answer Barista Xiao Chen, then sit back at a velvet bistro table while Xiao Chen serves your order in 3D!</p>' +
+      '<div class="bundcafe-quick-actions">' +
+        '<button class="primary-btn" data-shcafe-order-watch>🪑 Order, Sit & Watch Xiao Chen Serve · 点单入座 →</button>' +
+        '<button class="secondary-btn" data-shcafe-sit>🪑 Just Sit at Bistro Chair · 先入座</button>' +
+      '</div>' +
+    '</div>' +
+    message +
+    '<div class="bundcafe-two-col">' +
+      '<div class="bundcafe-menu-card shcafe-card">' +
+        '<h3>1️⃣ Choose Coffee or Pastry · 选择咖啡或甜点</h3>' +
+        '<div class="bundcafe-dish-grid">' +
+          SHANGHAI_CAFE_MENU.map(m =>
+            '<button data-shcafe-item="' + safe(m.hanzi) + '" class="' + (m.hanzi === item.hanzi ? "selected" : "") + '">' +
+              '<span>' + m.emoji + '</span>' +
+              '<b lang="zh">' + safe(m.hanzi) + '</b>' +
+              '<small>' + safe(m.pinyin) + ' · ' + safe(m.meaning) + '</small>' +
+            '</button>'
+          ).join("") +
+        '</div>' +
+        (item.isDrink ? (
+          '<div class="shcafe-custom-row">' +
+            '<label>🌡️ Temp / 冷热:</label>' +
+            '<div class="shcafe-pills">' +
+              [["冰的", "🧊 Iced · bīng de"], ["热的", "🔥 Hot · rè de"]].map(([v, l]) =>
+                '<button class="shcafe-pill ' + (temp === v ? "selected" : "") + '" data-shcafe-temp="' + v + '">' + v + ' <small>' + l + '</small></button>'
+              ).join("") +
+            '</div>' +
+          '</div>' +
+          '<div class="shcafe-custom-row">' +
+            '<label>🍯 Sugar / 甜度:</label>' +
+            '<div class="shcafe-pills">' +
+              [["无糖", "0%"], ["少糖", "50%"], ["正常糖", "100%"]].map(([v, l]) =>
+                '<button class="shcafe-pill ' + (sugar === v ? "selected" : "") + '" data-shcafe-sugar="' + v + '">' + v + ' <small>' + l + '</small></button>'
+              ).join("") +
+            '</div>' +
+          '</div>'
+        ) : "") +
+        '<div class="shcafe-custom-row">' +
+          '<label>🛍️ Dining / 用餐方式:</label>' +
+          '<div class="shcafe-pills">' +
+            [["堂食", "🪑 Dine-in"], ["打包", "🛍️ Takeaway"]].map(([v, l]) =>
+              '<button class="shcafe-pill ' + (mode === v ? "selected" : "") + '" data-shcafe-mode="' + v + '">' + v + ' <small>' + l + '</small></button>'
+            ).join("") +
+          '</div>' +
+        '</div>' +
+        '<div class="shcafe-sentence-box">' +
+          '<small>🗣️ SAY THIS TO ORDER IN SHANGHAI · 点单中文句</small>' +
+          '<b lang="zh">' + safe(fullHanzi) + '</b>' +
+          '<p class="dish-pinyin">' + safe(fullPinyin) + '</p>' +
+          '<i>“' + safe(fullMeaning) + '”</i>' +
+          '<div class="dish-order-actions">' +
+            '<button class="dish-audio-btn" data-shcafe-speak="' + safe(fullHanzi) + '">🔊 Hear Full Sentence</button>' +
+            '<button class="primary-btn" data-shcafe-order>☕ Place Order (+' + item.xp + ' XP · +4 Coins)</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bundcafe-chat-card shcafe-card">' +
+        '<h3>2️⃣ Barista Xiao Chen Live Chat · 和咖啡师小陈对话</h3>' +
+        '<div class="shcafe-barista-box">' +
+          '<div class="shcafe-barista-head"><span>👨‍🍳</span><div><b>Barista Xiao Chen · 咖啡师小陈</b><small>Orders served today: ' + ordersCount + '</small></div><button class="phrase-audio-btn" data-shcafe-speak="' + safe(dialogue.prompt.replace(/^[^：]+：/, "")) + '">🔊</button></div>' +
+          '<div class="shcafe-bubble"><b lang="zh">' + safe(dialogue.prompt) + '</b><p class="phrase-pinyin">' + safe(dialogue.pinyin) + '</p><small>' + safe(dialogue.meaning) + '</small></div>' +
+          '<div class="shcafe-replies" data-shcafe-dialogue>' +
+            dialogue.replies.map((r, idx) =>
+              '<button type="button" data-shcafe-reply="' + idx + '"><b lang="zh">' + safe(r.hanzi) + '</b><small>' + safe(r.pinyin) + ' · ' + safe(r.meaning) + '</small></button>'
+            ).join("") +
+          '</div>' +
+        '</div>' +
+        '<h3>3️⃣ Essential Shanghai Café Phrases · 咖啡馆实用口语</h3>' +
+        '<div class="bundcafe-phrases-list">' +
+          SHANGHAI_CAFE_PHRASES.map(p =>
+            '<div class="phrase-item">' +
+              '<span>' + p.emoji + '</span>' +
+              '<div class="phrase-text"><b lang="zh">' + safe(p.hanzi) + '</b><p class="phrase-pinyin">' + safe(p.pinyin) + '</p><small>' + safe(p.meaning) + '</small></div>' +
+              '<button class="phrase-audio-btn" data-shcafe-speak="' + safe(p.hanzi) + '">🔊</button>' +
+            '</div>'
+          ).join("") +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+
+function bundCafePanel(profile, feedback, selectedHanzi, isSeated) {
+  const selected = BUND_CAFE_MENU.find(item => item.hanzi === selectedHanzi) || BUND_CAFE_MENU[0];
+  const coins = profile.coins || 0;
+  const message = activityFeedback(feedback);
+  return '<section class="house-activity bundcafe-activity">' +
+    '<p class="school-kicker">THE BUND PROMENADE · 外滩露天江景咖啡馆 · NPC BARISTA LIN</p>' +
+    '<div class="bundcafe-hero">' +
+      '<span class="bundcafe-badge">☕ BUND SKYLINE RIVERSIDE CAFE · 露台江景座</span>' +
+      '<h2>Outdoor Bund Skyline Café & Social Terrace</h2>' +
+      '<p>Bask in the open-air river breeze along the Huangpu River promenade. Enjoy sweeping panoramic vistas of the illuminated Oriental Pearl Tower, cruise boats, and Lujiazui skyscrapers while ordering authentic drinks and chatting with friends in Chinese.</p>' +
+      '<div class="bundcafe-quick-actions">' +
+        '<button class="primary-btn" data-bundcafe-sit>🪑 Sit at Riverside Table · 坐在露台江景座</button>' +
+        '<button class="secondary-btn" data-bundcafe-scenic>🔭 Gaze Across Huangpu River · 望远镜全景</button>' +
+      '</div>' +
+    '</div>' +
+    message +
+    '<div class="bundcafe-two-col">' +
+      '<div class="bundcafe-menu-card">' +
+        '<h3>☕ Artisan Riverside Menu · 咖啡与茶点</h3>' +
+        '<p class="house-note">Tap any beverage or pastry to hear Mandarin pronunciation and pinyin, then order from Barista Lin:</p>' +
+        '<div class="bundcafe-dish-grid">' +
+          BUND_CAFE_MENU.map(item => '<button data-bundcafe-dish="' + safe(item.hanzi) + '" class="' + (item.hanzi === selected.hanzi ? "selected" : "") + '"><span>' + item.emoji + '</span><b lang="zh">' + safe(item.hanzi) + '</b><small>' + safe(item.meaning) + '</small></button>').join("") +
+        '</div>' +
+        '<article class="bundcafe-selected-dish">' +
+          '<span>' + selected.emoji + '</span>' +
+          '<div>' +
+            '<b lang="zh">' + safe(selected.hanzi) + '</b>' +
+            '<p class="dish-pinyin">' + safe(selected.pinyin) + '</p>' +
+            '<small>' + safe(selected.meaning) + '</small>' +
+          '</div>' +
+          '<div class="dish-order-actions">' +
+            '<button class="dish-audio-btn" data-bundcafe-speak="' + safe(selected.hanzi) + '" title="Listen to pronunciation">🔊 Listen</button>' +
+            '<button class="primary-btn" data-bundcafe-order="' + safe(selected.hanzi) + '" ' + (coins < selected.price ? "disabled" : "") + '>Order (' + selected.price + ' Coins · +' + selected.xp + ' XP) →</button>' +
+          '</div>' +
+        '</article>' +
+      '</div>' +
+      '<div class="bundcafe-chat-card">' +
+        '<h3>💬 Café Chats with Friends · 朋友聚会交际常用语</h3>' +
+        '<p class="house-note">Real conversational phrases for hanging out with classmates and friends at Shanghai riverside cafés. Tap 🔊 to listen and repeat:</p>' +
+        '<div class="bundcafe-phrases-list">' +
+          BUND_CAFE_PHRASES.map(phrase =>
+            '<div class="phrase-item">' +
+              '<span>' + phrase.emoji + '</span>' +
+              '<div class="phrase-text">' +
+                '<b lang="zh">' + safe(phrase.hanzi) + '</b>' +
+                '<p class="phrase-pinyin">' + safe(phrase.pinyin) + '</p>' +
+                '<small>' + safe(phrase.meaning) + '</small>' +
+              '</div>' +
+              '<button class="phrase-audio-btn" data-bundcafe-phrase-speak="' + safe(phrase.hanzi) + '">🔊</button>' +
+            '</div>'
+          ).join("") +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
 }
 
 function hub(profile, quest, feedback) {
@@ -492,9 +1352,6 @@ function circle() {
   return '<section class="school-circle"><span class="npc-badge">SOLO PRACTICE · SCRIPTED CLASSMATES</span><h3>Little study circle</h3><p>Practise with three friendly classmate characters. They are NPCs, not online players.</p><div class="circle-classmates"><span>小安 <small>NPC</small></span><span>明明 <small>NPC</small></span><span>小雨 <small>NPC</small></span></div><button class="primary-btn" data-start-circle>Start a 3-question circle <span>→</span></button><p class="npc-honesty">Real study groups require a shared multiplayer service, which is not connected yet.</p></section>';
 }
 
-function speak(text) {
-  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "zh-CN"; utterance.rate = 0.78; window.speechSynthesis.speak(utterance);
+function speak(text, opts) {
+  speakMandarin(text, opts);
 }

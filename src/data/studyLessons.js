@@ -1,0 +1,348 @@
+// ============================================================================
+// WORLDMATES CHINESE ACADEMY — STEP 0 STUDY LESSONS (A1 → C2)
+// Teaches new learners core vocabulary (with audio + examples), plain-English
+// grammar & tones, and real everyday Chinese culture BEFORE practice & exams.
+// ============================================================================
+
+export const STUDY_LESSONS = {
+  A1: {
+    subtitle: "Start from zero: learn Mandarin tones, essential survival words, simple sentences, and everyday etiquette in China.",
+    vocab: [
+      { zh: "你好", py: "nǐ hǎo", en: "Hello", exZh: "你好，很高兴认识你。", exPy: "Nǐ hǎo, hěn gāoxìng rènshi nǐ.", exEn: "Hello, nice to meet you." },
+      { zh: "请问", py: "qǐng wèn", en: "Excuse me / May I ask", exZh: "请问，你叫什么名字？", exPy: "Qǐngwèn, nǐ jiào shénme míngzi?", exEn: "Excuse me, what is your name?" },
+      { zh: "叫", py: "jiào", en: "to be called", exZh: "我叫小美。", exPy: "Wǒ jiào Xiǎoměi.", exEn: "My name is Xiaomei." },
+      { zh: "谢谢", py: "xiè xie", en: "Thank you", exZh: "请给我一杯茶，谢谢。", exPy: "Qǐng gěi wǒ yì bēi chá, xièxie.", exEn: "Please give me a cup of tea, thank you." },
+      { zh: "对不起", py: "duì bu qǐ", en: "I'm sorry", exZh: "对不起，我不会说英语。", exPy: "Duìbuqǐ, wǒ bú huì shuō Yīngyǔ.", exEn: "Sorry, I cannot speak English." },
+      { zh: "喜欢", py: "xǐ huan", en: "to like", exZh: "我喜欢学习汉语。", exPy: "Wǒ xǐhuan xuéxí Hànyǔ.", exEn: "I like studying Mandarin." },
+      { zh: "一杯茶", py: "yì bēi chá", en: "a cup of tea", exZh: "我要一杯热茶。", exPy: "Wǒ yào yì bēi rè chá.", exEn: "I want a cup of hot tea." },
+      { zh: "多少钱", py: "duō shao qián", en: "how much money", exZh: "这个苹果多少钱？", exPy: "Zhège píngguǒ duōshao qián?", exEn: "How much is this apple?" },
+      { zh: "现在", py: "xiàn zài", en: "now", exZh: "现在是下午三点。", exPy: "Xiànzài shì xiàwǔ sān diǎn.", exEn: "It is 3:00 PM now." },
+      { zh: "明天", py: "míng tiān", en: "tomorrow", exZh: "明天是星期六。", exPy: "Míngtiān shì Xīngqīliù.", exEn: "Tomorrow is Saturday." },
+      { zh: "学校", py: "xué xiào", en: "school", exZh: "我们去学校学习中文。", exPy: "Wǒmen qù xuéxiào xuéxí Zhōngwén.", exEn: "We go to school to study Chinese." },
+      { zh: "下雨", py: "xià yǔ", en: "to rain", exZh: "外面下雨了，我们回家吧。", exPy: "Wàimiàn xiàyǔ le, wǒmen huíjiā ba.", exEn: "It's raining outside, let's go home." },
+    ],
+    grammar: [
+      {
+        title: "1. The 4 Mandarin Tones (四声)",
+        formula: "1st mā (high flat) · 2nd má (rising) · 3rd mǎ (dipping) · 4th mà (falling)",
+        explain: "In Chinese, pitch changes meaning! For example: mā (妈 mom), má (麻 hemp), mǎ (马 horse), mà (骂 scold). Always tap the 🔊 button and copy the pitch contour.",
+        exampleZh: "妈妈骑马。",
+        examplePy: "Māma qí mǎ.",
+        exampleEn: "Mom rides a horse.",
+      },
+      {
+        title: "2. Simple Sentence Order (S + V + O)",
+        formula: "Subject + (Time) + Verb + Object",
+        explain: "Good news: Chinese verbs NEVER conjugate for he/she/past/future! Just place the time word right after (or before) the subject.",
+        exampleZh: "我明天去学校。",
+        examplePy: "Wǒ míngtiān qù xuéxiào.",
+        exampleEn: "I go to school tomorrow.",
+      },
+      {
+        title: "3. Measure Words (量词) — Never Skip Them!",
+        formula: "Number + Measure Word + Noun",
+        explain: "Between a number and a noun, Chinese uses a classifier: 杯 (bēi) for cups, 本 (běn) for books, 件 (jiàn) for clothes, 个 (gè) for general items.",
+        exampleZh: "我买了三本书和一杯茶。",
+        examplePy: "Wǒ mǎile sān běn shū hé yì bēi chá.",
+        exampleEn: "I bought three books and a cup of tea.",
+      },
+    ],
+    culture: [
+      {
+        icon: "🍵",
+        title: "Hot Water & Tea Culture in China",
+        body: "In China, restaurants naturally serve warm or hot water (热水 rèshuǐ) instead of ice water—traditional wellness teaches that warm drinks aid digestion. Saying 请给我一杯热茶，谢谢 will immediately sound polite and local!",
+      },
+      {
+        icon: "🏷️",
+        title: "Family Name Comes First",
+        body: "Chinese names put the surname FIRST and given name SECOND (e.g., 王小美 = Wang Xiaomei). Calling a teacher by Surname + 老师 (e.g., 王老师 Teacher Wang) is the most respectful everyday form of address.",
+      },
+      {
+        icon: "📱",
+        title: "Everyday Shanghai & Mobile Life",
+        body: "From street-side apple stalls (五块钱 5 yuan) to modern Bund cafés, almost every shop in China accepts QR mobile payment (WeChat Pay & Alipay)—even foreign cards can link directly now!",
+      },
+    ],
+  },
+
+  A2: {
+    subtitle: "Move into real everyday conversations: compare things with 比, talk about past experiences (了 / 过), and ask for directions.",
+    vocab: [
+      { zh: "昨天", py: "zuó tiān", en: "yesterday", exZh: "昨天我和朋友去散步了。", exPy: "Zuótiān wǒ hé péngyou qù sànbù le.", exEn: "Yesterday I went for a walk with a friend." },
+      { zh: "地铁", py: "dì tiě", en: "subway / metro", exZh: "从这里坐地铁只要十分钟。", exPy: "Cóng zhèlǐ zuò dìtiě zhǐ yào shí fēnzhōng.", exEn: "Taking the subway from here takes only 10 minutes." },
+      { zh: "比", py: "bǐ", en: "than (comparison)", exZh: "今天比昨天暖和多了。", exPy: "Jīntiān bǐ zuótiān nuǎnhuo duō le.", exEn: "Today is much warmer than yesterday." },
+      { zh: "已经", py: "yǐ jīng", en: "already", exZh: "我已经吃过早饭了。", exPy: "Wǒ yǐjīng chīguo zǎofàn le.", exEn: "I have already eaten breakfast." },
+      { zh: "堵车", py: "dǔ chē", en: "traffic jam", exZh: "因为路上堵车，所以我迟到了。", exPy: "Yīnwèi lùshang dǔchē, suǒyǐ wǒ chídào le.", exEn: "Because of a traffic jam, I was late." },
+      { zh: "便宜", py: "pián yi", en: "cheap / affordable", exZh: "这件衬衫能便宜一点吗？", exPy: "Zhè jiàn chènshān néng piányi yìdiǎn ma?", exEn: "Could this shirt be a bit cheaper?" },
+      { zh: "复习", py: "fù xí", en: "to review / revise", exZh: "这周末我得在家复习。", exPy: "Zhè zhōumò wǒ děi zài jiā fùxí.", exEn: "This weekend I have to review at home." },
+      { zh: "往东走", py: "wǎng dōng zǒu", en: "walk east", exZh: "往东走两百米就是咖啡馆。", exPy: "Wǎng dōng zǒu liǎngbǎi mǐ jiùshì kāfēiguǎn.", exEn: "Walk 200m east and there's the café." },
+      { zh: "健康", py: "jiàn kāng", en: "healthy / health", exZh: "每天跑步让身体很健康。", exPy: "Měitiān pǎobù ràng shēntǐ hěn jiànkāng.", exEn: "Jogging daily keeps the body healthy." },
+      { zh: "雨伞", py: "yǔ sǎn", en: "umbrella", exZh: "别忘了带雨伞，下午会下雨。", exPy: "Bié wàngle dài yǔsǎn, xiàwǔ huì xiàyǔ.", exEn: "Don't forget an umbrella; it'll rain this afternoon." },
+      { zh: "流利", py: "liú lì", en: "fluent", exZh: "妹妹的汉语说得比我流利。", exPy: "Mèimei de Hànyǔ shuō de bǐ wǒ liúlì.", exEn: "My younger sister speaks Mandarin more fluently than me." },
+      { zh: "长城", py: "Cháng chéng", en: "the Great Wall", exZh: "你去过长城吗？", exPy: "Nǐ qùguo Chángchéng ma?", exEn: "Have you ever been to the Great Wall?" },
+    ],
+    grammar: [
+      {
+        title: "1. Comparing Two Things with 比",
+        formula: "A + 比 + B + Adjective (+ 多了 / 10厘米)",
+        explain: "Put the two items BEFORE the adjective! Never add 很 (very) with 比—use 多了 (much more) or an exact number after the adjective instead.",
+        exampleZh: "哥哥比弟弟高十厘米。",
+        examplePy: "Gēge bǐ dìdi gāo shí límǐ.",
+        exampleEn: "Older brother is 10 cm taller than younger brother.",
+      },
+      {
+        title: "2. Past Completion (了) vs. Life Experience (过)",
+        formula: "Verb + 了 (completed) · Verb + 过 (have ever done)",
+        explain: "Use 了 when an action finished (昨天去了公园). Use 过 right after a verb to ask or talk about life experiences (去过北京 = have been to Beijing).",
+        exampleZh: "我去年秋天去过一次长城。",
+        examplePy: "Wǒ qùnián qiūtiān qùguo yí cì Chángchéng.",
+        exampleEn: "I went to the Great Wall once last autumn.",
+      },
+      {
+        title: "3. Paired Connectors: 因为…所以… & 虽然…但是…",
+        formula: "因为 (because) …, 所以 (so) …  |  虽然 (although) …, 但是 (but) …",
+        explain: "Unlike English (where you never say 'Although..., but...'), Mandarin LOVES using both halves of the pair together!",
+        exampleZh: "虽然有点冷，但是我想去跑步。",
+        examplePy: "Suīrán yǒudiǎn lěng, dànshì wǒ xiǎng qù pǎobù.",
+        exampleEn: "Although it's a bit cold, I still want to go jogging.",
+      },
+    ],
+    culture: [
+      {
+        icon: "🚇",
+        title: "China's Mega Metro Systems",
+        body: "Shanghai and Beijing have the longest metro networks in the world—clean, bilingual (Chinese + English), and often much faster than taxis during rush hour (堵车). Directions in China also frequently use compass points like 往东 (east) and 往北 (north)!",
+      },
+      {
+        icon: "🛍️",
+        title: "Friendly Bargaining at Street Markets",
+        body: "In malls and supermarkets prices are fixed, but at night markets or souvenir stalls, asking politely with a smile—能便宜一点吗？ (Could it be a bit cheaper?)—is totally normal and part of the fun.",
+      },
+    ],
+  },
+
+  B1: {
+    subtitle: "Step into independent Hanzi-only Mandarin: master 把/被 sentences, travel smoothly across China, and express real opinions.",
+    vocab: [
+      { zh: "把", py: "bǎ", en: "disposal marker (do X to object)", exZh: "我已经把作业写完了。", exPy: "Wǒ yǐjīng bǎ zuòyè xiě wán le.", exEn: "I have already finished my homework." },
+      { zh: "被", py: "bèi", en: "by (passive voice)", exZh: "我的自行车被弟弟骑走了。", exPy: "Wǒ de zìxíngchē bèi dìdi qí zǒu le.", exEn: "My bike was ridden off by my younger brother." },
+      { zh: "高铁", py: "gāo tiě", en: "high-speed rail", exZh: "这趟高铁在南京停几分钟？", exPy: "Zhè tàng gāotiě zài Nánjīng tíng jǐ fēnzhōng?", exEn: "How many minutes does this bullet train stop in Nanjing?" },
+      { zh: "来得及", py: "lái de jí", en: "still have enough time", exZh: "别着急，肯定来得及。", exPy: "Bié zháojí, kěndìng láidejí.", exEn: "Don't rush, we'll definitely make it in time." },
+      { zh: "不但…而且…", py: "búdàn… érqiě…", en: "not only… but also…", exZh: "他不但会说汉语，而且会写毛笔字。", exPy: "Tā búdàn huì shuō Hànyǔ, érqiě huì xiě máobǐzì.", exEn: "Not only can he speak Chinese, he also writes calligraphy." },
+      { zh: "如果…就…", py: "rúguǒ… jiù…", en: "if… then…", exZh: "如果明天不下雨，我们就去西湖。", exPy: "Rúguǒ míngtiān bú xiàyǔ, wǒmen jiù qù Xīhú.", exEn: "If it doesn't rain tomorrow, we'll go to West Lake." },
+      { zh: "正宗", py: "zhèng zōng", en: "authentic (food/culture)", exZh: "这家川菜馆的味道很正宗。", exPy: "Zhè jiā Chuāncàiguǎn de wèidào hěn zhèngzōng.", exEn: "This Sichuan restaurant's flavor is very authentic." },
+      { zh: "坚持", py: "jiān chí", en: "to persist / keep going", exZh: "学外语最重要的是每天坚持。", exPy: "Xué wàiyǔ zuì zhòngyào de shì měitiān jiānchí.", exEn: "The key to learning a language is daily persistence." },
+      { zh: "临时", py: "lín shí", en: "last-minute / temporary", exZh: "他临时有急事，晚饭改到下周了。", exPy: "Tā línshí yǒu jíshì, wǎnfàn gǎidào xiàzhōu le.", exEn: "He had a last-minute urgent matter, so dinner moved to next week." },
+      { zh: "团结合作", py: "tuánjié hézuò", en: "unite and cooperate", exZh: "只要团结合作，就一定能解决。", exPy: "Zhǐyào tuánjié hézuò, jiù yídìng néng jiějué.", exEn: "As long as we cooperate together, we can solve it." },
+      { zh: "电子邮箱", py: "diànzǐ yóuxiāng", en: "email address / inbox", exZh: "我把材料发到你的电子邮箱了。", exPy: "Wǒ bǎ cáiliào fādào nǐ de diànzǐ yóuxiāng le.", exEn: "I sent the materials to your email." },
+      { zh: "态度", py: "tài dù", en: "attitude", exZh: "服务员的态度特别热情。", exPy: "Fúwùyuán de tàidù tèbié rèqíng.", exEn: "The server's attitude is super warm." },
+    ],
+    grammar: [
+      {
+        title: "1. The Essential 把 (bǎ) Sentence",
+        formula: "Subject + 把 + Specific Object + Verb + Result / Location",
+        explain: "Use 把 when an action moves, changes, or finishes a specific object. You CANNOT use 把 with feeling/stative verbs like 喜欢 (like) or 知道 (know)—the verb must show an action + result (放在桌子上, 写完了, 发到邮箱).",
+        exampleZh: "请把书放在桌子上。",
+        examplePy: "Qǐng bǎ shū fàng zài zhuōzi shàng.",
+        exampleEn: "Please put the book on the table.",
+      },
+      {
+        title: "2. Passive Voice with 被 (bèi)",
+        formula: "Affected Object + 被 + (Doer) + Verb + Result",
+        explain: "Used when something happens to an object—often something unexpected or slightly unfortunate (like your bike being taken or documents blown away).",
+        exampleZh: "文件被风吹到地上了。",
+        examplePy: "Wénjiàn bèi fēng chuī dào dìshang le.",
+        exampleEn: "The documents were blown onto the floor by the wind.",
+      },
+      {
+        title: "3. Not Only… But Also… (不仅/不但…而且…)",
+        formula: "Subject + 不仅/不但 + A, 而且 + B",
+        explain: "Builds stronger, more natural sentences by stacking two connected points. Note that B1–C2 exams remove Pinyin—train your eyes to recognize these connector characters!",
+        exampleZh: "他不仅会弹钢琴，而且还会拉小提琴。",
+        examplePy: "Tā bùjǐn huì tán gāngqín, érqiě hái huì lā xiǎotíqín.",
+        exampleEn: "Not only can he play piano, he can also play violin.",
+      },
+    ],
+    culture: [
+      {
+        icon: "🚄",
+        title: "High-Speed Rail (高铁 Gāotiě) Across China",
+        body: "China's 350 km/h bullet trains connect Shanghai to Nanjing in ~1 hour and Beijing in ~4.5 hours. Stops at intermediate cities last just 2–5 minutes—which is why passengers check if they 来得及 (have time) before stepping onto the platform!",
+      },
+      {
+        icon: "🌶️",
+        title: "Eight Great Chinese Cuisines (八大菜系)",
+        body: "Chinese food isn't one single style! Sichuan cuisine (川菜) is famous for numbing-spicy 麻辣 flavor, while Shanghai / Jiangnan dishes are lightly sweet and savory. Praising a spot as 正宗 (authentic) is the highest compliment.",
+      },
+    ],
+  },
+
+  B2: {
+    subtitle: "Unlock workplace & university fluency: nuanced logic connectors (尽管, 既然, 与其…不如…, 反而) and cross-cultural etiquette.",
+    vocab: [
+      { zh: "尽管…还是…", py: "jǐnguǎn… háishì…", en: "even though… still…", exZh: "尽管难度很大，团队还是按时完成了。", exPy: "Jǐnguǎn nándù hěn dà, tuánduì háishì ànshí wánchéng le.", exEn: "Even though it was hard, the team finished on time." },
+      { zh: "既然…就…", py: "jìrán… jiù…", en: "since / now that… then…", exZh: "既然大家都同意，那就明天开始。", exPy: "Jìrán dàjiā dōu tóngyì, nà jiù míngtiān kāishǐ.", exEn: "Since everyone agrees, let's start tomorrow." },
+      { zh: "与其…不如…", py: "yǔqí… bùrú…", en: "rather than A, better to B", exZh: "与其抱怨，不如先改变自己。", exPy: "Yǔqí bàoyuàn, bùrú xiān gǎibiàn zìjǐ.", exEn: "Rather than complain, change yourself first." },
+      { zh: "反而", py: "fǎn ér", en: "on the contrary / instead", exZh: "吃了药以后，他的烧反而更高了。", exPy: "Chīle yào yǐhòu, tā de shāo fǎn'ér gèng gāo le.", exEn: "After taking medicine, his fever actually rose higher." },
+      { zh: "无论", py: "wú lùn", en: "no matter (what/how)", exZh: "无论遇到多大挫折，她从未放弃。", exPy: "Wúlùn yùdào duō dà cuòzhé, tā cóngwèi fàngqì.", exEn: "No matter how huge the setback, she never gave up." },
+      { zh: "滔滔不绝", py: "tāotāo bùjué", en: "speak endlessly / passionately", exZh: "一聊到历史，他却滔滔不绝。", exPy: "Yì liáodào lìshǐ, tā què tāotāo bùjué.", exEn: "Once history comes up, he talks non-stop." },
+      { zh: "老字号", py: "lǎo zì hào", en: "time-honored heritage brand", exZh: "这家老字号将传统工艺与现代审美结合。", exPy: "Zhè jiā lǎozìhào jiāng chuántǒng gōngyì yǔ xiàndài shěnměi jiéhé.", exEn: "This heritage brand blends traditional craft with modern aesthetics." },
+      { zh: "墨守成规", py: "mòshǒu chéngguī", en: "stick rigidly to old rules", exZh: "品牌没有墨守成规，而是大胆创新。", exPy: "Pǐnpái méiyǒu mòshǒu chéngguī, érshì dàdǎn chuàngxīn.", exEn: "The brand didn't cling to old rules; it boldly innovated." },
+      { zh: "违约责任", py: "wéiyuē zérèn", en: "breach-of-contract liability", exZh: "请详细解释一下违约责任条款。", exPy: "Qǐng xiángxì jiěshì yíxià wéiyuē zérèn tiáokuǎn.", exEn: "Please explain the breach-of-contract clause in detail." },
+      { zh: "锦上添花", py: "jǐnshàng tiānhuā", en: "add flowers to brocade (make good even better)", exZh: "真正的朋友不是只会锦上添花的人。", exPy: "Zhēnzhèng de péngyou búshì zhǐ huì jǐnshàng tiānhuā de rén.", exEn: "True friends aren't just fair-weather celebrators." },
+      { zh: "适度", py: "shì dù", en: "moderate / appropriate degree", exZh: "适度的压力能激发潜能。", exPy: "Shìdù de yālì néng jīfā qiánnéng.", exEn: "Moderate pressure can unlock potential." },
+      { zh: "礼仪", py: "lǐ yí", en: "etiquette / protocol", exZh: "跨文化交流中，了解礼仪至关重要。", exPy: "Kuà wénhuà jiāoliú zhōng, liǎojiě lǐyí zhìguān zhòngyào.", exEn: "In cross-cultural exchange, understanding etiquette is vital." },
+    ],
+    grammar: [
+      {
+        title: "1. Drawing Logical Conclusions with 既然…就…",
+        formula: "既然 + Known Fact, 就 + Logical Next Step",
+        explain: "Unlike 因为 (explaining an unknown cause), 既然 starts from a fact BOTH speakers already know, then leads to a decision or suggestion.",
+        exampleZh: "既然决定了出国深造，就抓紧准备材料吧。",
+        examplePy: "Jìrán juédìngle chūguó shēnzào, jiù zhuājǐn zhǔnbèi cáiliào ba.",
+        exampleEn: "Since you've decided to study abroad, prepare your materials promptly.",
+      },
+      {
+        title: "2. Expressing Better Choices with 与其…不如…",
+        formula: "与其 + Less Good Option, 不如 + Better Option",
+        explain: "A staple of HSK 4 essays and workplace advice—cleanly contrasts two options and recommends the smarter one.",
+        exampleZh: "与其在网上比价两小时，不如去正规商店买。",
+        examplePy: "Yǔqí zài wǎngshàng bǐjià liǎng xiǎoshí, bùrú qù zhèngguī shāngdiàn mǎi.",
+        exampleEn: "Rather than spend two hours comparing prices online, buy from a reputable store.",
+      },
+      {
+        title: "3. Mastering 反而 (Unexpected Opposite Result)",
+        formula: "Expected Cause + 没/不…, 反而 + Opposite Outcome",
+        explain: "Use 反而 ONLY when the outcome goes the exact opposite direction of what you'd normally expect (e.g., took fever medicine, yet fever went HIGHER).",
+        exampleZh: "原本以为会紧张，没想到反而发挥得特别自然。",
+        examplePy: "Yuánběn yǐwéi huì jǐnzhāng, méi xiǎngdào fǎn'ér fāhuī de tèbié zìrán.",
+        exampleEn: "I expected to be nervous, yet surprisingly I performed very naturally instead.",
+      },
+    ],
+    culture: [
+      {
+        icon: "🏮",
+        title: "Guochao (国潮) & Heritage Brands (老字号)",
+        body: "Across Shanghai's Nanjing Road and Beijing's Dashilar, century-old Chinese brands (tea houses, pastry shops, silk ateliers) are reinventing themselves by fusing traditional Chinese design with modern streetwear and café culture—a trend called 国潮 (China-chic).",
+      },
+      {
+        icon: "🤝",
+        title: "Cross-Cultural Etiquette & Politeness (礼仪)",
+        body: "In Chinese professional settings, handing over a business card or gift with BOTH hands, listening patiently before disagreeing, and respecting harmony (礼仪) open far more doors than literal textbook translation alone.",
+      },
+    ],
+  },
+
+  C1: {
+    subtitle: "Think, analyze, and persuade in formal Chinese: master idioms (成语), media discourse, and written register (书面语).",
+    vocab: [
+      { zh: "绝非…而是…", py: "juéfēi… érshì…", en: "by no means… rather…", exZh: "保护历史街区绝非将其封存，而是赋予新活力。", exPy: "Bǎohù lìshǐ jiēqū juéfēi jiāng qí fēngcún, érshì fùyǔ xīn huólì.", exEn: "Preserving historic districts is not freezing them, but revitalizing them." },
+      { zh: "唯有…方能…", py: "wéiyǒu… fāngnéng…", en: "only through… can one…", exZh: "唯有不断革新，方能立于不败之地。", exPy: "Wéiyǒu búduàn géxīn, fāng néng lì yú búbài zhī dì.", exEn: "Only through continual innovation can one remain unbeatable." },
+      { zh: "相辅相成", py: "xiāngfǔ xiāngchéng", en: "mutually complementary", exZh: "理论研究与实践应用相辅相成。", exPy: "Lǐlùn yánjiū yǔ shíjiàn yìngyòng xiāngfǔ xiāngchéng.", exEn: "Theory and practical application complement each other." },
+      { zh: "集思广益", py: "jísī guǎngyì", en: "pool collective wisdom", exZh: "倾听不同意见能帮助团队集思广益。", exPy: "Qīngtīng bùtóng yìjiàn néng bāngzhù tuánduì jísī guǎngyì.", exEn: "Listening to diverse views helps teams pool collective wisdom." },
+      { zh: "潜移默化", py: "qiányí mòhuà", en: "subtle, gradual influence", exZh: "良好的家庭氛围潜移默化地塑造品格。", exPy: "Liánghǎo de jiātíng fēnwéi qiányí mòhuà de sùzào pǐngé.", exEn: "A good family environment subtly shapes character over time." },
+      { zh: "独善其身", py: "dúshàn qíshēn", en: "stand aloof / only look out for oneself", exZh: "全球化时代，任何国家都无法独善其身。", exPy: "Quánqiúhuà shídài, rènhé guójiā dōu wúfǎ dúshàn qíshēn.", exEn: "In a globalized age, no nation can stand aloof." },
+      { zh: "杀鸡取卵", py: "shājī qǔluǎn", en: "kill the goose for its eggs (short-sighted)", exZh: "忽视长期口碑无异于杀鸡取卵。", exPy: "Hūshì chángqī kǒubēi wúyìyú shājī qǔluǎn.", exEn: "Ignoring long-term reputation is killing the goose for its eggs." },
+      { zh: "化危为机", py: "huàwēi wéijī", en: "turn crisis into opportunity", exZh: "公关团队迅速公开真相，最终化危为机。", exPy: "Gōngguān tuánduì xùnsù gōngkāi zhēnxiàng, zuìzhōng huàwēi wéijī.", exEn: "The PR team promptly shared the truth and turned crisis into opportunity." },
+      { zh: "赞叹不已", py: "zàntàn bùyǐ", en: "praise endlessly / deep admiration", exZh: "突破核心技术令专家们赞叹不已。", exPy: "Tūpò héxīn jìshù lìng zhuānjiāmen zàntàn bùyǐ.", exEn: "The breakthrough won endless admiration from experts." },
+      { zh: "媒介素养", py: "méijiè sùyǎng", en: "media literacy", exZh: "信息爆炸时代，媒介素养尤为关键。", exPy: "Xìnxī bàozhà shídài, méijiè sùyǎng yóuwéi guānjiàn.", exEn: "In the information age, media literacy is especially vital." },
+      { zh: "甄别", py: "zhēn bié", en: "discern / verify authenticity", exZh: "读者需具备甄别信息真伪的能力。", exPy: "Dúzhě xū jùbèi zhēnbié xìnxī zhēnwěi de nénglì.", exEn: "Readers need the skill to discern truth from falsehood." },
+      { zh: "流连忘返", py: "liúlián wàngfǎn", en: "linger and forget to leave", exZh: "江南古镇的诗意风景令人流连忘返。", exPy: "Jiāngnán gǔzhèn de shīyì fēngjǐng lìngrén liúlián wàngfǎn.", exEn: "The poetic Jiangnan water town makes visitors linger." },
+    ],
+    grammar: [
+      {
+        title: "1. Formal Written Register: 绝非…而是… & 唯有…方能…",
+        formula: "绝非 A，而是 B (By no means A, rather B) · 唯有 A，方能 B (Only via A can one B)",
+        explain: "In HSK 5 news, essays, and speeches, replacing spoken 不是 with 绝非/并非 and 只有…才 with 唯有…方能 immediately elevates your writing to professional Chinese.",
+        exampleZh: "城市更新绝非拆除旧貌，而是延续文化脉络。",
+        examplePy: "Chéngshì gēngxīn juéfēi chāichú jiùmào, érshì yánxù wénhuà màiluò.",
+        exampleEn: "Urban renewal is by no means erasing old fabric, but continuing cultural lineage.",
+      },
+      {
+        title: "2. How to Use 4-Character Idioms (成语) Naturally",
+        formula: "Match tone (positive vs. negative) + grammatical role",
+        explain: "Chinese idioms carry strict emotional coloring! 赞叹不已 (positive admiration), 潜移默化 (gradual unseen influence), 杀鸡取卵 (critical warning about short-sightedness). Knowing the tone is key to HSK 5 Reading.",
+        exampleZh: "授人以鱼，不如授人以渔。",
+        examplePy: "Shòu rén yǐ yú, bùrú shòu rén yǐ yú.",
+        exampleEn: "Better to teach someone how to fish than to hand them a fish.",
+      },
+      {
+        title: "3. Balanced Academic Framing (一方面…另一方面…)",
+        formula: "一方面 + Point 1，另一方面 + Point 2",
+        explain: "Used to analyze multi-factor social or economic issues objectively—a core skill for C1 writing and speaking.",
+        exampleZh: "人工智能一方面提升效率，另一方面也带来隐私讨论。",
+        examplePy: "Réngōng zhìnéng yì fāngmiàn tíshēng xiàolǜ, lìng yì fāngmiàn yě dàilái yǐnsī tǎolùn.",
+        exampleEn: "On one hand AI boosts efficiency; on the other, it raises privacy debates.",
+      },
+    ],
+    culture: [
+      {
+        icon: "🏘️",
+        title: "Urban Renewal & Living Heritage (城市更新)",
+        body: "From Shanghai's historic Shikumen lanes (石库门) and Wukang Road to Suzhou's water towns (江南古镇), modern Chinese cities focus on 活化利用—keeping historic walls alive with indie bookshops, tea rooms, and artisan studios.",
+      },
+      {
+        icon: "🎨",
+        title: "Artisan Spirit (工匠精神)",
+        body: "Traditional crafts like porcelain, silk weaving, and woodblock printing face long training times. Modern Chinese documentaries and cultural markets (文创市集) are helping younger generations rediscover everyday craftspeople.",
+      },
+    ],
+  },
+
+  C2: {
+    subtitle: "Achieve near-native editorial & academic mastery: HSK 6 error spotting (病句), classical proverbs, and nuanced rhetoric.",
+    vocab: [
+      { zh: "和而不同", py: "hé ér bù tóng", en: "harmony in diversity (Analects)", exZh: "君子和而不同，懂得在多元中求同存异。", exPy: "Jūnzǐ hé ér bùtóng, dǒngde zài duōyuán zhōng qiútóng cúnyì.", exEn: "A person of integrity seeks harmony without forcing uniformity." },
+      { zh: "绵里藏针", py: "miánlǐ cángzhēn", en: "needle hidden in cotton (gentle tone, sharp point)", exZh: "这段社论言辞温和，实则绵里藏针。", exPy: "Zhè duàn shèlùn yáncí wēnhé, shízé miánlǐ cángzhēn.", exEn: "This editorial sounds mild yet delivers razor-sharp critique." },
+      { zh: "处之泰然", py: "chǔzhī tàirán", en: "remain completely composed under pressure", exZh: "面对外界误解，她始终处之泰然。", exPy: "Miànduì wàijiè wùjiě, tā shǐzhōng chǔzhī tàirán.", exEn: "Facing public misunderstanding, she stayed completely composed." },
+      { zh: "大相径庭", py: "dàxiāng jìngtíng", en: "poles apart / vastly different", exZh: "两位建筑师的风格可谓大相径庭。", exPy: "Liǎng wèi jiànzhùshī de fēnggé kěwèi dàxiāng jìngtíng.", exEn: "The two architects' styles are poles apart." },
+      { zh: "曲高和寡", py: "qǔgāo hèguǎ", en: "highbrow art finds few who can echo it", exZh: "过于晦涩的理论往往曲高和寡。", exPy: "Guòyú huìsè de lǐlùn wǎngwǎng qǔgāo hèguǎ.", exEn: "Overly obscure theories often find few followers." },
+      { zh: "砥砺", py: "dǐ lì", en: "temper / hone character through hardship", exZh: "逆境亦能砥砺人的意志。", exPy: "Nìjìng yì néng dǐlì rén de yìzhì.", exEn: "Adversity too can temper one's resolve." },
+      { zh: "论从史出", py: "lùn cóng shǐ chū", en: "derive conclusions strictly from historical evidence", exZh: "史学家强调论从史出，切忌先入为主。", exPy: "Shǐxuéjiā qiángdiào lùncóngshǐchū, qièjì xiānrùwéizhǔ.", exEn: "Historians insist conclusions grow from evidence, not bias." },
+      { zh: "水能载舟，亦能覆舟", py: "shuǐ néng zàizhōu, yì néng fùzhōu", en: "water can carry a boat or capsize it (double-edged power)", exZh: "技术与舆论如同流水，水能载舟亦能覆舟。", exPy: "Jìshù yǔ yúlùn rútóng liúshuǐ, shuǐ néng zàizhōu yì néng fùzhōu.", exEn: "Technology and public opinion are double-edged." },
+      { zh: "当局者迷，旁观者清", py: "dāngjúzhě mí, pángguānzhě qīng", en: "insiders get clouded; onlookers see clearly", exZh: "正所谓当局者迷，旁观者清。", exPy: "Zhèng suǒwèi dāngjúzhě mí, pángguānzhě qīng.", exEn: "As the saying goes, outsiders often see most clearly." },
+      { zh: "统筹兼顾", py: "tǒngchóu jiāngù", en: "coordinate holistically / balance all priorities", exZh: "宏观调控考验统筹兼顾的智慧。", exPy: "Hóngguān tiáokòng kǎoyàn tǒngchóu jiāngù de zhìhuì.", exEn: "Macro policy tests holistic balancing wisdom." },
+      { zh: "压舱石", py: "yā cāng shí", en: "ballast stone (stabilizing anchor)", exZh: "深度阅读是构建系统认知的压舱石。", exPy: "Shēndù yuèdú shì gòujiàn xìtǒng rènzhī de yācāngshí.", exEn: "Deep reading is the ballast anchoring systematic thinking." },
+      { zh: "以史为鉴", py: "yǐshǐ wéijiàn", en: "take history as a mirror", exZh: "以史为鉴，可以知兴替。", exPy: "Yǐshǐ wéijiàn, kěyǐ zhī xīngtì.", exEn: "Using history as a mirror illuminates the rise and fall of eras." },
+    ],
+    grammar: [
+      {
+        title: "1. HSK 6 Error Trap #1: Missing Subject (通过…使…)",
+        formula: "✗ 通过这次调研，使我们明白了…  →  ✓ 通过这次调研，我们明白了…",
+        explain: "The #1 most famous HSK 6 病句 (faulty sentence) trap! Using BOTH 通过 (through) AND 使/让 (makes) traps the subject inside prepositional phrases so the sentence has NO subject. Always delete one!",
+        exampleZh: "通过这次讨论，我明白了合作的重要性。",
+        examplePy: "Tōngguò zhè cì tǎolùn, wǒ míngbaile hézuò de zhòngyàoxìng.",
+        exampleEn: "Through this discussion, I understood the importance of cooperation.",
+      },
+      {
+        title: "2. HSK 6 Error Trap #2: Double Negation (防止…不再…)",
+        formula: "✗ 防止事故不再发生 (prevents it from NOT happening!)  →  ✓ 防止事故再次发生",
+        explain: "Verbs like 防止 (prevent), 避免 (avoid), and 切忌 (strictly avoid) ALREADY contain negative meaning. Adding 不 or 不再 flips the sentence backwards!",
+        exampleZh: "为了防止类似事故再次发生，系统已全面升级。",
+        examplePy: "Wèile fángzhǐ lèisì shìgù zàicì fāshēng, xìtǒng yǐ quánmiàn shēngjí.",
+        exampleEn: "To prevent similar accidents from recurring, the system was upgraded.",
+      },
+      {
+        title: "3. HSK 6 Error Trap #3: One-Sided vs. Two-Sided Mismatch (能否…是…)",
+        formula: "✗ 能否坚持是成功的关键 (2 sides vs 1 side)  →  ✓ 能否坚持是决定成败的关键",
+        explain: "If the front half has two sides (能否 can/cannot, 是否 whether or not), the back half must ALSO match two outcomes (成败 success/failure) or drop 能否!",
+        exampleZh: "保持谦虚谨慎的作风，是取得长远成功的关键。",
+        examplePy: "Bǎochí qiānxū jǐnshèn de zuòfēng, shì qǔdé chángyuǎn chénggōng de guānjiàn.",
+        exampleEn: "Maintaining a humble, prudent attitude is key to lasting success.",
+      },
+    ],
+    culture: [
+      {
+        icon: "📜",
+        title: "Classical Wisdom in Modern Chinese Speech",
+        body: "Educated Chinese speakers seamlessly weave 2,500-year-old lines from Confucius (和而不同), Tang dynasty statesmanship (水能载舟，亦能覆舟; 以史为鉴), and Song poetry into modern business, journalism, and daily conversation.",
+      },
+      {
+        icon: "🏛️",
+        title: "High-Context Rhetoric & Subtlety",
+        body: "At C2 mastery, meaning often lives between the lines—notice how an editorial can sound calm yet razor-sharp (绵里藏针), or acknowledge a counterpoint first (诚然……但……) to build a stronger, more persuasive argument.",
+      },
+    ],
+  },
+};

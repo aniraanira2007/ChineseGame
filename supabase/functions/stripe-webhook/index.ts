@@ -22,6 +22,14 @@ async function validStripeSignature(rawBody: string, signatureHeader: string, se
   return signatures.some(signature => constantTimeEqual(signature, expected));
 }
 
+const ONE_TIME_PRODUCTS = new Set([
+  "cert-a1", "cert-a2", "cert-b1",
+  "pro-b2", "pro-c1", "pro-c2", "pro-b2-c2-bundle",
+  "fit-cyber-tech", "fit-crimson-dragon", "fit-hanfu-tang", "fit-academy-blazer",
+  "fit-crimson-pants", "fit-dragon-kicks", "fit-cyber-kicks",
+  "gear-halo", "gear-crown", "gear-cyber-wings", "gear-angel-wings",
+]);
+
 function response(status: number, data: Record<string, unknown>) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 }
@@ -71,6 +79,17 @@ Deno.serve(async request => {
         const { error: entitlementError } = await admin.from("store_entitlements").upsert({
           user_id: userId, product_key: productKey, active: isActive, source: "stripe", expires_at: periodEnd,
           stripe_session_id: checkout.id, updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id,product_key" });
+        if (entitlementError) throw entitlementError;
+      } else if (checkout.mode === "payment" && checkout.payment_status === "paid" && userId && ONE_TIME_PRODUCTS.has(productKey)) {
+        const { error: entitlementError } = await admin.from("store_entitlements").upsert({
+          user_id: userId,
+          product_key: productKey,
+          active: true,
+          source: "stripe",
+          expires_at: null,
+          stripe_session_id: checkout.id,
+          updated_at: new Date().toISOString(),
         }, { onConflict: "user_id,product_key" });
         if (entitlementError) throw entitlementError;
       }

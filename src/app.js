@@ -4,6 +4,7 @@ import vocabulary from "./data/hsk1-vocabulary.json";
 import characterData from "./data/characters.json";
 import { mountAccount } from "./account.js";
 import { mountPlayerStats } from "./analytics/playerStats.js";
+import { showToast, flashButton } from "./utils/toast.js";
 import "./analytics/playerStats.css";
 import "./socialRoom.css";
 import "./hsk.css";
@@ -21,6 +22,7 @@ import "./hsk.css";
   let hskCoursePending = false;
   let hskCourseReady = false;
   let studioPreview = null;
+  let studioRefresh = null;
   let profilePreview = null;
   let studioPromise = null;
   let draftAppearance = null;
@@ -32,7 +34,7 @@ import "./hsk.css";
   let welcomeFlowRoot = null;
   let welcomeFlowStep = "setup";
   let welcomeFlowReplay = false;
-  let welcomeAvatarId = "sakura-street";
+  let welcomeAvatarId = "boy-base";
   let welcomeDraftName = "";
   let welcomePreview = null;
 
@@ -51,29 +53,48 @@ import "./hsk.css";
   }
 
   function navigate(route) {
-    const legacyStudy = route === "study";
-    const next = legacyStudy ? "world" : (views[route] ? route : "home");
+    const rawRoute = String(route || "");
+    const isVerifyRoute = rawRoute.startsWith("verify=") || rawRoute === "verify";
+    const verifySerial = isVerifyRoute && rawRoute.startsWith("verify=") ? decodeURIComponent(rawRoute.slice(7)) : "";
+    const legacyStudy = rawRoute === "study";
+    const next = isVerifyRoute ? "exam" : legacyStudy ? "world" : (views[rawRoute] ? rawRoute : "home");
     Object.entries(views).forEach(([name, element]) => {
       element.classList.toggle("active", name === next);
       element.setAttribute("aria-hidden", name !== next ? "true" : "false");
     });
     document.querySelectorAll(".nav-link[data-route]").forEach(link => link.classList.toggle("active", link.dataset.route === next));
-    crumb.textContent = next.toUpperCase();
+    crumb.textContent = isVerifyRoute ? "VERIFY" : next.toUpperCase();
+    if (next !== "world") {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
+      document.querySelector(".world-frame")?.classList.remove("is-fullscreen");
+      document.body.classList.remove("game-fullscreen");
+    }
     if (world) world.setVisible(next === "world");
     if (legacyStudy) pendingSchoolTab = "hsk";
     if (studioPreview) studioPreview.setVisible(next === "character");
-    if (next === "character") initializeCharacterStudio();
-    if (next === "exam" && !examReady && !examPending) {
-      examPending = true;
-      import("./examCenter.js").then(({ mountExamCenter }) => {
-        examPending = false;
-        examReady = true;
-        mountExamCenter(document.querySelector("#exam-center-root"));
-      }).catch(error => {
-        examPending = false;
-        const root = document.querySelector("#exam-center-root");
-        if (root) root.innerHTML = `<div class="error-state"><p>Exam Center couldn’t load.</p><p>${escapeHtml(error.message)}</p><button class="retry-btn" type="button" onclick="location.reload()">Try again</button></div>`;
-      });
+    if (next === "character") {
+      initializeCharacterStudio();
+      studioRefresh?.();
+    }
+    if (next === "exam") {
+      if (!examReady && !examPending) {
+        examPending = true;
+        import("./examCenter.js").then(({ mountExamCenter, mountVerifyCertificate }) => {
+          examPending = false;
+          examReady = true;
+          const root = document.querySelector("#exam-center-root");
+          if (isVerifyRoute) mountVerifyCertificate(root, verifySerial);
+          else mountExamCenter(root);
+        }).catch(error => {
+          examPending = false;
+          const root = document.querySelector("#exam-center-root");
+          if (root) root.innerHTML = `<div class="error-state"><p>Exam Center couldn’t load.</p><p>${escapeHtml(error.message)}</p><button class="retry-btn" type="button" onclick="location.reload()">Try again</button></div>`;
+        });
+      } else if (examReady) {
+        if (isVerifyRoute) window.dispatchEvent(new CustomEvent("worldmates:open-verify", { detail: { serialId: verifySerial } }));
+        else window.dispatchEvent(new CustomEvent("worldmates:open-exam-hub"));
+      }
     }
     if (next === "club" && !clubReady && !clubPending) {
       clubPending = true;
@@ -248,11 +269,13 @@ import "./hsk.css";
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(inviteUrl);
       shareStatus.textContent = "Game link copied. Send it to a friend!";
+      showToast("✓ Game link copied! Send it to a friend.", "success");
     } catch (error) {
       if (error?.name === "AbortError") return;
       shareUrlInput.value = inviteUrl;
       shareFallback.hidden = false;
       shareStatus.textContent = "Sharing isn’t available here. Copy the game link below.";
+      showToast("Copy the game link shown below to invite a friend!", "info");
     }
   });
   shareUrlInput?.addEventListener("focus", event => event.currentTarget.select());
@@ -263,8 +286,14 @@ import "./hsk.css";
   });
   mountAccount();
   document.querySelectorAll("[data-customize-open]").forEach(button => button.addEventListener("click", () => { history.replaceState(null, "", "#character"); navigate("character"); }));
+  document.querySelector("#studio-back-to-game")?.addEventListener("click", () => {
+    if (!studioPreview) { history.replaceState(null, "", "#world"); navigate("world"); }
+  });
   document.querySelectorAll("[data-customize-close]").forEach(button => button.addEventListener("click", () => { customize.hidden = true; }));
-  document.querySelectorAll("[data-profile-open]").forEach(button => button.addEventListener("click", () => { profileModal.hidden = false; openProfilePreview(); }));
+  document.querySelectorAll("[data-profile-open]").forEach(button => {
+    button.addEventListener("click", () => { profileModal.hidden = false; openProfilePreview(); });
+    button.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); profileModal.hidden = false; openProfilePreview(); } });
+  });
   document.querySelectorAll("[data-profile-close]").forEach(button => button.addEventListener("click", () => { profileModal.hidden = true; profilePreview?.setVisible(false); }));
   document.querySelectorAll("[data-avatar-color]").forEach(button => button.addEventListener("click", () => {
     document.querySelectorAll("[data-avatar-color]").forEach(swatch => swatch.classList.toggle("selected", swatch === button));
@@ -276,6 +305,7 @@ import "./hsk.css";
     updateProfile({ name, color });
     customize.hidden = true;
     document.querySelector("#player-name-input").dataset.edited = "";
+    showToast("✓ Explorer look saved!", "success");
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") { customize.hidden = true; profileModal.hidden = true; profilePreview?.setVisible(false); }
@@ -297,34 +327,170 @@ import "./hsk.css";
 
   function initializeCharacterStudio() {
     if (studioPromise) return studioPromise;
-    studioPromise = Promise.all([import("./components/Character/characterPreview.js"), import("./utils/characterLoader.js")]).then(([previewModule, loaderModule]) => {
+    studioPromise = Promise.all([
+      import("./components/Character/characterPreview.js"),
+      import("./utils/characterLoader.js"),
+      import("./utils/customVrmStore.js"),
+      import("./supabaseClient.js"),
+    ]).then(async ([previewModule, loaderModule, vrmStore, sbModule]) => {
       const { createCharacterPreview } = previewModule;
-      const { characterCatalog, hairColors, skinTones, eyeColors } = loaderModule;
-      const characters = characterCatalog.freeCharacters;
+      const { characterCatalog, hairColors, skinTones, eyeColors, wardrobeTops, wardrobeBottoms, wardrobeShoes, wardrobeHeadwear, wardrobeBackGear, getWardrobeItem, renderWardrobeThumbSvg } = loaderModule;
+      const { supabaseClient, paymentsEnabled } = sbModule;
+      const builtInCharacters = characterCatalog.freeCharacters;
+      let customVrms = await vrmStore.listCustomVrms();
+      let cloudOwnedKeys = new Set();
+      const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+
+      async function syncCloudOwned() {
+        if (!supabaseClient) return;
+        try {
+          const { data } = await supabaseClient.auth.getSession();
+          const uid = data?.session?.user?.id;
+          if (!uid) return;
+          const { data: rows } = await supabaseClient.from("store_entitlements").select("product_key").eq("user_id", uid).eq("active", true);
+          if (Array.isArray(rows)) {
+            cloudOwnedKeys = new Set(rows.map(r => r.product_key));
+            renderOutfits();
+            renderBuyBar();
+          }
+        } catch {
+          // Optional before store SQL setup
+        }
+      }
+
+      function itemKey(slot, item) {
+        return item.productKey || `${slot}:${item.id}`;
+      }
+
+      function isItemOwned(slot, item) {
+        if (!item || item.priceType === "free") return true;
+        const key = itemKey(slot, item);
+        if (cloudOwnedKeys.has(key)) return true;
+        // Security: Paid USD items only trust verified Supabase store_entitlements on public domains;
+        // localStorage test unlocks work ONLY on localhost. Coin items sync via player_saves.
+        if (item.priceType === "paid" && !isLocalHost) return false;
+        const p = getProfile();
+        const localOwned = new Set(p.ownedItems || []);
+        return localOwned.has(key);
+      }
+
+      function getLockedEquippedItems() {
+        const slots = ["topId", "bottomId", "shoesId", "accessoryId", "backGearId"];
+        const locked = [];
+        for (const slot of slots) {
+          const item = getWardrobeItem(slot, draftAppearance[slot] || "none");
+          if (item && !isItemOwned(slot, item)) locked.push({ slot, item });
+        }
+        return locked;
+      }
+      const allCharacters = () => [
+        ...customVrms.map(v => ({
+          id: v.id,
+          name: v.name,
+          presentation: "Custom · VRM",
+          hairStyle: "Custom VRM · Blinking & Hair Physics",
+          outfitId: "skyline-bomber",
+          outfitOptions: [{ id: "skyline-bomber", name: "Original VRM Outfit", premium: false }],
+          palette: { hair: "#8b5cf6", top: "#ec4899", bottom: "#1e293b" },
+          isCustomVrm: true,
+        })),
+        ...builtInCharacters
+      ];
       const status = document.querySelector("#character-preview-loading");
       const cards = document.querySelector("#character-card-grid");
+      const vrmFileInput = document.querySelector("#vrm-file-input");
+      const vrmUploadStatus = document.querySelector("#vrm-upload-status");
       const hairStyles = document.querySelector("#hair-swatches");
       const skinStyles = document.querySelector("#skin-swatches");
       const eyeStyles = document.querySelector("#eye-swatches");
-      const outfitSelect = document.querySelector("#appearance-outfit");
-      const accessorySelect = document.querySelector("#appearance-accessory");
+      const topGrid = document.querySelector("#fit-top-grid");
+      const presetRow = document.querySelector("#fit-preset-row");
+      const bottomGrid = document.querySelector("#fit-bottom-grid");
+      const shoesGrid = document.querySelector("#fit-shoes-grid");
+      const headwearGrid = document.querySelector("#fit-headwear-grid");
+      const backGearGrid = document.querySelector("#fit-backgear-grid");
+      const studioTabs = document.querySelector("#studio-tabs");
+      const studioPanes = document.querySelectorAll("[data-studio-pane]");
+      const buyBar = document.querySelector("#studio-buy-bar");
+      const saveStatusEl = document.querySelector("#studio-save-status");
       const nameMap = { rose: "Rose", midnight: "Midnight", violet: "Violet", espresso: "Espresso", silver: "Silver", mint: "Mint", warm: "Warm", peach: "Peach", bronze: "Bronze", deep: "Deep", porcelain: "Porcelain", ocean: "Ocean", amber: "Amber", green: "Green" };
       const profile = window.LANTERN_PROFILE || null;
-      draftAppearance = { characterId: "sakura-street", outfitId: "petal-pop", hairColor: "rose", skinTone: "warm", eyeColor: "ocean", accessoryId: "signature", ...(profile?.appearance || {}) };
+      draftAppearance = { characterId: "boy-base", outfitId: "cloud-campus", topId: "none", bottomId: "none", shoesId: "none", hairColor: "midnight", skinTone: "warm", eyeColor: "ocean", accessoryId: "none", backGearId: "none", ...(profile?.appearance || {}) };
       const playerProfile = () => {
         try { return JSON.parse(localStorage.getItem("little-lantern-player-v1") || "{}"); } catch { return {}; }
       };
       draftAppearance = { ...draftAppearance, ...(playerProfile().appearance || {}) };
+      if (!allCharacters().some(c => c.id === draftAppearance.characterId)) {
+        draftAppearance.characterId = draftAppearance.characterId?.includes("sakura") || draftAppearance.characterId?.includes("violet") || draftAppearance.characterId?.includes("mei") || draftAppearance.characterId?.includes("yuki") ? "girl-base" : "boy-base";
+      }
+      if (draftAppearance.topId === "default") draftAppearance.topId = "none";
+      if (draftAppearance.bottomId === "default") draftAppearance.bottomId = "none";
+      if (draftAppearance.shoesId === "default") draftAppearance.shoesId = "none";
+      if (draftAppearance.accessoryId === "signature") draftAppearance.accessoryId = "none";
 
-      function currentCharacter() { return characters.find(item => item.id === draftAppearance.characterId) || characters[0]; }
-      function colorFor(kind, value) { return ({ hair: hairColors, skin: skinTones, eyes: eyeColors }[kind] || {})[value] || "#bbb"; }
+      function currentCharacter() { const list = allCharacters(); return list.find(item => item.id === draftAppearance.characterId) || list[0]; }
+      function stripEmoji(label) { return String(label || "").replace(/^[\p{Emoji}\uFE0F\u200D]+\s*/u, "").trim(); }
+      function splitIconLabel(label, fallbackIcon = "✦") {
+        const m = String(label || "").match(/^([\p{Emoji}\uFE0F\u200D]+)\s*(.*)$/u);
+        return m ? { icon: m[1], text: m[2] } : { icon: fallbackIcon, text: String(label || "") };
+      }
       function renderCards() {
-        cards.innerHTML = characters.map(character => `<button class="character-card ${character.id === draftAppearance.characterId ? "selected" : ""}" type="button" data-character-id="${character.id}"><span class="character-card-swatch" style="--card-hair:${character.palette.hair};--card-cloth:${character.palette.top}"><i></i></span><span class="character-card-name">${character.name}</span><span class="character-card-meta">${character.presentation} · FREE</span></button>`).join("");
+        cards.innerHTML = allCharacters().map(character => `<button class="character-card ${character.id === draftAppearance.characterId ? "selected" : ""} ${character.isCustomVrm ? "is-custom-vrm" : ""}" type="button" data-character-id="${escapeHtml(character.id)}">${character.isCustomVrm ? `<span class="vrm-delete-chip" data-delete-vrm="${escapeHtml(character.id)}" title="Remove custom VRM">×</span>` : ""}<span class="character-card-swatch" style="--card-hair:${character.palette.hair};--card-cloth:${character.palette.top}"><i></i></span><span class="character-card-name">${escapeHtml(character.name)}</span><span class="character-card-meta">${escapeHtml(character.presentation)}${character.isCustomVrm ? "" : " · FREE"}</span></button>`).join("");
+      }
+      function renderItemCard(slot, item, selectedId) {
+        const owned = isItemOwned(slot, item);
+        const isSelected = item.id === selectedId;
+        const pillClass = item.priceType === "free" ? "is-free" : owned ? "is-owned" : item.priceType === "coins" ? "is-coins" : "is-paid";
+        const pillText = item.priceType === "free" ? "FREE" : owned ? "OWNED ✓" : item.priceType === "coins" ? item.priceLabel : `🔒 ${item.priceLabel}`;
+        const removeTag = isSelected && item.id !== "none" ? `<span class="fit-remove-x" title="Tap again to take off">×</span>` : "";
+        return `<button type="button" class="fit-tile is-roblox-card ${isSelected ? "is-selected" : ""} ${owned ? "" : "is-locked"}" data-fit-slot="${slot}" data-fit-value="${escapeHtml(item.id)}" title="${isSelected && item.id !== "none" ? "Tap again to take off" : escapeHtml(item.name)}">${removeTag}<span class="fit-card-art">${renderWardrobeThumbSvg(slot, item)}</span><span class="fit-tile-name">${escapeHtml(item.name)}</span><span class="fit-price-pill ${pillClass}">${escapeHtml(pillText)}</span></button>`;
+      }
+      function renderBuyBar() {
+        if (!buyBar) return;
+        const locked = getLockedEquippedItems();
+        if (!locked.length) {
+          buyBar.hidden = true;
+          buyBar.innerHTML = "";
+          return;
+        }
+        const first = locked[0];
+        const { slot, item } = first;
+        const coins = getProfile().coins || 0;
+        const extraCount = locked.length > 1 ? ` (${locked.length} locked items on)` : "";
+        buyBar.hidden = false;
+        const removeBtnHtml = locked.length > 1
+          ? `<button type="button" class="studio-buy-btn is-cancel" data-remove-all-locked>✕ Remove All (${locked.length})</button>`
+          : `<button type="button" class="studio-buy-btn is-cancel" data-remove-tryon-slot="${slot}">✕ Cancel / Take Off</button>`;
+        if (item.priceType === "coins") {
+          buyBar.innerHTML = `
+            <div><b>🔒 Trying on: ${escapeHtml(item.name)} (${item.priceLabel})${extraCount}</b><small>You have ◉ ${coins} study coins. Unlock permanently to wear in Social World!</small></div>
+            <div class="studio-buy-actions">
+              <button type="button" class="studio-buy-btn is-coins" data-unlock-coin-slot="${slot}" data-unlock-coin-id="${escapeHtml(item.id)}">◉ Unlock (${item.coins} Coins)</button>
+              ${removeBtnHtml}
+            </div>`;
+        } else {
+          buyBar.innerHTML = `
+            <div><b>🔒 Premium Item: ${escapeHtml(item.name)} (${item.usd})${extraCount}</b><small>Try-on preview active! Purchase once to unlock permanently on your account.</small></div>
+            <div class="studio-buy-actions">
+              <button type="button" class="studio-buy-btn" data-buy-item-key="${escapeHtml(item.productKey)}" data-buy-item-name="${escapeHtml(item.name)}" data-buy-item-price="${escapeHtml(item.usd)}">💳 Buy ${escapeHtml(item.usd)}</button>
+              ${isLocalHost ? `<button type="button" class="studio-buy-btn is-test" data-test-unlock-key="${escapeHtml(item.productKey)}" data-test-unlock-name="${escapeHtml(item.name)}">🧪 Localhost Unlock</button>` : ""}
+              ${removeBtnHtml}
+            </div>`;
+        }
       }
       function renderOutfits() {
         const character = currentCharacter();
-        outfitSelect.innerHTML = character.outfitOptions.map(outfit => `<option value="${outfit.id}" ${outfit.id === draftAppearance.outfitId ? "selected" : ""}>${outfit.name} · Free</option>`).join("");
-        document.querySelector("#hair-style-caption").textContent = character.hairStyle;
+        if (topGrid) topGrid.innerHTML = wardrobeTops.map(item => renderItemCard("topId", item, draftAppearance.topId || "none")).join("");
+        if (presetRow) {
+          presetRow.innerHTML = character.outfitOptions.map(outfit => `<button type="button" class="fit-chip ${outfit.id === draftAppearance.outfitId && (draftAppearance.topId || "none") === "none" ? "is-selected" : ""}" data-fit-preset="${escapeHtml(outfit.id)}">${escapeHtml(outfit.name)}</button>`).join("");
+        }
+        if (bottomGrid) bottomGrid.innerHTML = wardrobeBottoms.map(item => renderItemCard("bottomId", item, draftAppearance.bottomId || "none")).join("");
+        if (shoesGrid) shoesGrid.innerHTML = wardrobeShoes.map(item => renderItemCard("shoesId", item, draftAppearance.shoesId || "none")).join("");
+        if (headwearGrid) headwearGrid.innerHTML = wardrobeHeadwear.map(item => renderItemCard("accessoryId", item, draftAppearance.accessoryId || "none")).join("");
+        if (backGearGrid) backGearGrid.innerHTML = wardrobeBackGear.map(item => renderItemCard("backGearId", item, draftAppearance.backGearId || "none")).join("");
+        const caption = document.querySelector("#hair-style-caption");
+        if (caption) caption.textContent = character.hairStyle;
+        renderBuyBar();
       }
       function renderSwatches(container, kind, values, selected) {
         container.innerHTML = Object.entries(values).map(([key, color]) => `<button type="button" class="studio-swatch ${key === selected ? "selected" : ""}" style="--swatch:${color}" data-appearance-kind="${kind}" data-appearance-value="${key}" aria-label="${nameMap[key]}" title="${nameMap[key]}"></button>`).join("");
@@ -334,8 +500,22 @@ import "./hsk.css";
         renderSwatches(hairStyles, "hairColor", hairColors, draftAppearance.hairColor);
         renderSwatches(skinStyles, "skinTone", skinTones, draftAppearance.skinTone);
         renderSwatches(eyeStyles, "eyeColor", eyeColors, draftAppearance.eyeColor);
-        accessorySelect.value = draftAppearance.accessoryId || "signature";
       }
+      studioTabs?.addEventListener("click", event => {
+        const tabBtn = event.target.closest("[data-studio-tab]");
+        if (!tabBtn) return;
+        const nextTab = tabBtn.dataset.studioTab;
+        studioTabs.querySelectorAll("[data-studio-tab]").forEach(btn => {
+          const active = btn === tabBtn;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-selected", String(active));
+        });
+        studioPanes.forEach(pane => {
+          const active = pane.dataset.studioPane === nextTab;
+          pane.hidden = !active;
+          pane.classList.toggle("is-active", active);
+        });
+      });
       function showStatus(message, error = false) { status.hidden = false; status.innerHTML = error ? `<span>⚠ ${escapeHtml(message)}</span><button type="button" id="retry-character-load">Retry</button>` : `<span class="loader"></span><span>${escapeHtml(message)}</span>`; }
       studioPreview = createCharacterPreview(document.querySelector("#character-preview-canvas"), {
         characterId: draftAppearance.characterId,
@@ -347,29 +527,276 @@ import "./hsk.css";
         },
       });
       renderOptions();
-      cards.addEventListener("click", event => {
+      cards.addEventListener("click", async event => {
+        const delBtn = event.target.closest("[data-delete-vrm]");
+        if (delBtn) {
+          event.stopPropagation();
+          const delId = delBtn.dataset.deleteVrm;
+          await vrmStore.deleteCustomVrm(delId).catch(() => {});
+          customVrms = await vrmStore.listCustomVrms();
+          if (draftAppearance.characterId === delId) {
+            const fallback = builtInCharacters[0];
+            draftAppearance = { ...draftAppearance, characterId: fallback.id, outfitId: fallback.outfitId, customVrmName: undefined };
+            studioPreview.setCharacter(fallback.id, draftAppearance);
+          }
+          renderOptions();
+          if (vrmUploadStatus) vrmUploadStatus.textContent = "Custom .VRM avatar removed.";
+          showToast("Custom .VRM avatar removed.", "info");
+          return;
+        }
         const button = event.target.closest("[data-character-id]"); if (!button) return;
-        const character = characters.find(item => item.id === button.dataset.characterId); if (!character) return;
-        draftAppearance = { ...draftAppearance, characterId: character.id, outfitId: character.outfitId, hairColor: ({"sakura-street":"rose","kai-blue":"midnight","violet-atelier":"espresso","juniper-tech":"espresso"})[character.id], accessoryId: "signature" };
+        const character = allCharacters().find(item => item.id === button.dataset.characterId); if (!character) return;
+        draftAppearance = { ...draftAppearance, characterId: character.id, outfitId: character.outfitId, topId: "none", bottomId: "none", shoesId: "none", hairColor: character.defaultHair || "midnight", eyeColor: character.defaultEye || "ocean", accessoryId: "none", backGearId: "none", customVrmName: character.isCustomVrm ? character.name : undefined };
         renderOptions(); studioPreview.setCharacter(character.id, draftAppearance);
+        showToast(`Switched base avatar to ${character.name}. Tap Save Fit to keep!`, "info", 2000);
+      });
+      vrmFileInput?.addEventListener("change", async () => {
+        const file = vrmFileInput.files?.[0];
+        vrmFileInput.value = "";
+        if (!file) return;
+        if (vrmUploadStatus) vrmUploadStatus.textContent = `Importing ${file.name}…`;
+        try {
+          const saved = await vrmStore.saveCustomVrm(file);
+          customVrms = await vrmStore.listCustomVrms();
+          draftAppearance = { ...draftAppearance, characterId: saved.id, outfitId: "skyline-bomber", customVrmName: saved.name };
+          renderOptions();
+          studioPreview.setCharacter(saved.id, draftAppearance);
+          if (vrmUploadStatus) vrmUploadStatus.textContent = `✨ Imported "${saved.name}"! Click Save Fit to explore Shanghai with this VRM!`;
+          showToast(`✨ Imported "${saved.name}"! Click Save Fit to wear it.`, "success");
+        } catch (err) {
+          if (vrmUploadStatus) vrmUploadStatus.textContent = `⚠ ${err.message || "Could not import .VRM file."}`;
+          showToast(`⚠ ${err.message || "Could not import .VRM file."}`, "error");
+        }
       });
       document.querySelector("#character-view").addEventListener("click", event => {
+        const fitTile = event.target.closest("[data-fit-slot]");
+        if (fitTile) {
+          const slot = fitTile.dataset.fitSlot;
+          const val = fitTile.dataset.fitValue;
+          // Roblox-style toggle: tapping an already-equipped item removes it ("none")
+          if ((draftAppearance[slot] || "none") === val && val !== "none") {
+            draftAppearance[slot] = "none";
+            if (saveStatusEl) saveStatusEl.textContent = "Removed item. Tap Save Fit or Play → when ready.";
+          } else {
+            draftAppearance[slot] = val;
+          }
+          renderOutfits();
+          studioPreview.setAppearance(draftAppearance);
+          return;
+        }
+        const presetChip = event.target.closest("[data-fit-preset]");
+        if (presetChip) {
+          const pid = presetChip.dataset.fitPreset;
+          draftAppearance.outfitId = pid;
+          if (pid === "cloud-campus" || pid === "maid-pink") {
+            draftAppearance.topId = "none";
+            draftAppearance.bottomId = "none";
+            draftAppearance.shoesId = "none";
+          } else {
+            const presetMap = {
+              "skyline-bomber": { topId: "sky-varsity", bottomId: "dark-denim", shoesId: "white-kicks" },
+              "neon-dj":        { topId: "shanghai-cyber", bottomId: "charcoal-cargo", shoesId: "cyber-cyan" },
+              "wukang-trench":  { topId: "sunset-coral", bottomId: "cream-chino", shoesId: "tan-loafers" },
+              "petal-pop":      { topId: "sakura-street", bottomId: "cream-chino", shoesId: "sakura-kicks" },
+              "shanghai-qipao": { topId: "crimson-guochao", bottomId: "charcoal-cargo", shoesId: "crimson-high" },
+              "jade-scholar":   { topId: "matcha-lofi", bottomId: "cream-chino", shoesId: "white-kicks" },
+            };
+            Object.assign(draftAppearance, presetMap[pid] || { topId: "cream-minimal", bottomId: "dark-denim", shoesId: "white-kicks" });
+          }
+          renderOutfits();
+          studioPreview.setAppearance(draftAppearance);
+          return;
+        }
         const swatch = event.target.closest("[data-appearance-kind]");
         if (swatch) { draftAppearance[swatch.dataset.appearanceKind] = swatch.dataset.appearanceValue; renderOptions(); studioPreview.setAppearance(draftAppearance); }
-        const emote = event.target.closest("[data-preview-animation]"); if (emote) studioPreview.setAnimation(emote.dataset.previewAnimation);
+        const emote = event.target.closest("[data-preview-animation]");
+        if (emote) {
+          document.querySelectorAll("[data-preview-animation]").forEach(b => b.classList.toggle("is-active", b === emote));
+          studioPreview.setAnimation(emote.dataset.previewAnimation);
+        }
         if (event.target.closest("#retry-character-load")) studioPreview.setCharacter(draftAppearance.characterId, draftAppearance);
       });
-      outfitSelect.addEventListener("change", () => { draftAppearance.outfitId = outfitSelect.value; studioPreview.setAppearance(draftAppearance); });
-      accessorySelect.addEventListener("change", () => { draftAppearance.accessoryId = accessorySelect.value; studioPreview.setAppearance(draftAppearance); });
-      document.querySelector("#save-appearance").addEventListener("click", () => {
+      buyBar?.addEventListener("click", async event => {
+        if (event.target.closest("[data-remove-all-locked]")) {
+          draftAppearance = sanitizeAppearanceForPlay(draftAppearance);
+          renderOutfits();
+          studioPreview.setAppearance(draftAppearance);
+          if (saveStatusEl) saveStatusEl.textContent = "Removed all locked try-on items.";
+          showToast("✕ Removed all locked try-on items.", "info", 2000);
+          return;
+        }
+        const cancelTryOnBtn = event.target.closest("[data-remove-tryon-slot]");
+        if (cancelTryOnBtn) {
+          const slot = cancelTryOnBtn.dataset.removeTryonSlot;
+          const savedApp = getProfile().appearance || {};
+          const prevId = savedApp[slot] || "none";
+          const prevItem = getWardrobeItem(slot, prevId);
+          draftAppearance[slot] = prevItem && isItemOwned(slot, prevItem) ? prevId : "none";
+          renderOutfits();
+          studioPreview.setAppearance(draftAppearance);
+          if (saveStatusEl) saveStatusEl.textContent = "Removed try-on item.";
+          showToast("✕ Removed try-on item.", "info", 2000);
+          return;
+        }
+        const coinBtn = event.target.closest("[data-unlock-coin-id]");
+        if (coinBtn) {
+          const slot = coinBtn.dataset.unlockCoinSlot;
+          const item = getWardrobeItem(slot, coinBtn.dataset.unlockCoinId);
+          const p = getProfile();
+          if ((p.coins || 0) < (item.coins || 0)) {
+            const msg = `Need ◉ ${item.coins} coins (you have ◉ ${p.coins || 0}). Study Chinese or collect plaza stars!`;
+            if (saveStatusEl) saveStatusEl.textContent = msg;
+            showToast(`🔒 ${msg}`, "warning", 3200);
+            return;
+          }
+          const nextOwned = [...new Set([...(p.ownedItems || []), itemKey(slot, item)])];
+          updateProfile({ coins: (p.coins || 0) - item.coins, ownedItems: nextOwned });
+          renderOutfits();
+          const okMsg = `✓ Unlocked ${item.name} with ◉ ${item.coins} Coins! Tap Save Fit to wear it.`;
+          if (saveStatusEl) saveStatusEl.textContent = okMsg;
+          showToast(okMsg, "success", 3200);
+          return;
+        }
+        const testBtn = event.target.closest("[data-test-unlock-key]");
+        if (testBtn && isLocalHost) {
+          const p = getProfile();
+          const nextOwned = [...new Set([...(p.ownedItems || []), testBtn.dataset.testUnlockKey])];
+          updateProfile({ ownedItems: nextOwned });
+          renderOutfits();
+          const msg = `🧪 Localhost Preview Unlocked: ${testBtn.dataset.testUnlockName}!`;
+          if (saveStatusEl) saveStatusEl.textContent = msg;
+          showToast(msg, "success", 2800);
+          return;
+        }
+        const paidBtn = event.target.closest("[data-buy-item-key]");
+        if (paidBtn) {
+          const key = paidBtn.dataset.buyItemKey;
+          const name = paidBtn.dataset.buyItemName;
+          const price = paidBtn.dataset.buyItemPrice;
+          if (!paymentsEnabled || !supabaseClient) {
+            const msg = `Stripe checkout ready for ${name} (${price}). Enable VITE_PAYMENTS_ENABLED=true & Stripe keys for live cards.`;
+            if (saveStatusEl) saveStatusEl.textContent = msg;
+            showToast(`💳 ${msg}`, "info", 3800);
+            return;
+          }
+          const { data: sess } = await supabaseClient.auth.getSession();
+          if (!sess?.session) {
+            const msg = "Sign in through your Player Profile first so your purchase saves to your account.";
+            if (saveStatusEl) saveStatusEl.textContent = msg;
+            showToast(`🔒 ${msg}`, "warning", 3600);
+            return;
+          }
+          paidBtn.disabled = true;
+          paidBtn.textContent = "Opening Stripe…";
+          try {
+            const { data, error } = await supabaseClient.functions.invoke("create-checkout", { body: { product_key: key } });
+            if (error) throw error;
+            if (data?.url?.startsWith("https://checkout.stripe.com/")) { window.location.assign(data.url); return; }
+            throw new Error("Stripe checkout URL missing.");
+          } catch (err) {
+            const msg = `Checkout error: ${err.message || "Stripe not deployed yet."}`;
+            if (saveStatusEl) saveStatusEl.textContent = msg;
+            showToast(`⚠ ${msg}`, "error", 3600);
+            renderBuyBar();
+          }
+        }
+      });
+      document.querySelector("#randomize-appearance")?.addEventListener("click", () => {
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+        const ownedOrFree = (slot, list) => {
+          const avail = list.filter(i => isItemOwned(slot, i));
+          return avail.length ? avail : list.slice(0, 1);
+        };
+        draftAppearance = {
+          ...draftAppearance,
+          topId: pick(ownedOrFree("topId", wardrobeTops)).id,
+          bottomId: pick(ownedOrFree("bottomId", wardrobeBottoms)).id,
+          shoesId: pick(ownedOrFree("shoesId", wardrobeShoes)).id,
+          hairColor: pick(Object.keys(hairColors)),
+          eyeColor: pick(Object.keys(eyeColors)),
+          accessoryId: pick(ownedOrFree("accessoryId", wardrobeHeadwear)).id,
+          backGearId: pick(ownedOrFree("backGearId", wardrobeBackGear)).id,
+        };
+        renderOptions();
+        studioPreview.setAppearance(draftAppearance);
+        if (saveStatusEl) saveStatusEl.textContent = "🎲 Random owned fit generated! Tap Save Fit or Play →";
+        showToast("🎲 Random owned fit generated! Tap Save Fit to keep it.", "info", 2200);
+      });
+      function sanitizeAppearanceForPlay(appearance) {
+        const savedApp = getProfile().appearance || {};
+        const clean = { ...appearance };
+        for (const slot of ["topId", "bottomId", "shoesId", "accessoryId", "backGearId"]) {
+          const curItem = getWardrobeItem(slot, clean[slot] || "none");
+          if (curItem && !isItemOwned(slot, curItem)) {
+            const prevId = savedApp[slot] || "none";
+            const prevItem = getWardrobeItem(slot, prevId);
+            clean[slot] = prevItem && isItemOwned(slot, prevItem) ? prevId : "none";
+          }
+        }
+        return clean;
+      }
+      const saveBtnEl = document.querySelector("#save-appearance");
+      function commitSaveFit(goWorld = false) {
+        const locked = getLockedEquippedItems();
+        if (locked.length) {
+          if (goWorld) {
+            const cleanFit = sanitizeAppearanceForPlay(draftAppearance);
+            draftAppearance = { ...cleanFit };
+            updateProfile({ appearance: cleanFit, color: currentCharacter().palette.top });
+            renderOptions();
+            studioPreview?.setAppearance(draftAppearance);
+            if (saveStatusEl) saveStatusEl.textContent = "Entered Social World with your owned/free items (unowned try-on items were skipped).";
+            showToast("Entering Social World with your owned outfit (locked try-on items skipped).", "info", 2800);
+            history.replaceState(null, "", "#world");
+            navigate("world");
+            return true;
+          }
+          const names = locked.map(x => `${x.item.name} (${x.item.priceLabel})`).join(", ");
+          const msg = `🔒 Purchase or unlock first before saving: ${names}`;
+          if (saveStatusEl) saveStatusEl.textContent = msg;
+          showToast(msg, "warning", 3600);
+          renderBuyBar();
+          buyBar?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          return false;
+        }
         updateProfile({ appearance: { ...draftAppearance }, color: currentCharacter().palette.top });
-        document.querySelector("#studio-save-status").textContent = "Saved! This look is now shared with your profile and Social World.";
+        if (saveStatusEl) saveStatusEl.textContent = "✓ Saved successfully! Your custom fit is ready in Social World.";
+        flashButton(saveBtnEl, "✓ Saved!");
+        if (goWorld) {
+          showToast("✓ Fit saved! Entering Social World…", "success", 2200);
+          history.replaceState(null, "", "#world");
+          navigate("world");
+        } else {
+          showToast("✓ Fit saved successfully! Ready to wear in Social World.", "success", 2800);
+        }
+        return true;
+      }
+      saveBtnEl.addEventListener("click", () => commitSaveFit(false));
+      document.querySelector("#save-and-play")?.addEventListener("click", () => commitSaveFit(true));
+      document.querySelector("#studio-back-to-game")?.addEventListener("click", () => commitSaveFit(true));
+      studioRefresh = () => { renderOutfits(); syncCloudOwned(); };
+      window.addEventListener("lantern:profile", () => renderOutfits());
+      window.addEventListener("worldmates:entitlements-refresh", () => syncCloudOwned());
+      supabaseClient?.auth.onAuthStateChange(() => { cloudOwnedKeys = new Set(); syncCloudOwned(); });
+      syncCloudOwned();
+      document.querySelector("#cancel-appearance")?.addEventListener("click", () => {
+        const saved = getProfile().appearance || {};
+        draftAppearance = sanitizeAppearanceForPlay({
+          characterId: "boy-base", outfitId: "cloud-campus", topId: "none", bottomId: "none", shoesId: "none",
+          hairColor: "midnight", skinTone: "warm", eyeColor: "ocean", accessoryId: "none", backGearId: "none",
+          ...saved
+        });
+        renderOptions();
+        studioPreview.setCharacter(draftAppearance.characterId, draftAppearance);
+        if (saveStatusEl) saveStatusEl.textContent = "✕ Cancelled — reverted to your last saved fit.";
+        showToast("✕ Cancelled — restored your last saved fit.", "info", 2200);
       });
       document.querySelector("#reset-appearance").addEventListener("click", () => {
         const character = currentCharacter();
-        draftAppearance = { characterId: character.id, outfitId: character.outfitId, hairColor: ({"sakura-street":"rose","kai-blue":"midnight","violet-atelier":"espresso","juniper-tech":"espresso"})[character.id], skinTone: "warm", eyeColor: "ocean", accessoryId: "signature" };
+        draftAppearance = { characterId: character.id, outfitId: character.outfitId, topId: "none", bottomId: "none", shoesId: "none", hairColor: character.defaultHair || "midnight", skinTone: "warm", eyeColor: character.defaultEye || "ocean", accessoryId: "none", backGearId: "none" };
         renderOptions(); studioPreview.setCharacter(character.id, draftAppearance);
-        document.querySelector("#studio-save-status").textContent = "Look reset. Save appearance to keep it.";
+        document.querySelector("#studio-save-status").textContent = "All clothes taken off — back to clean base avatar.";
+        showToast("↺ Took off all clothes — tap Save Fit to keep.", "info", 2400);
       });
       document.querySelector("#studio-save-status").textContent = "Your appearance is saved on this device.";
     }).catch(error => {
@@ -381,12 +808,10 @@ import "./hsk.css";
 
   function welcomeAppearance(characterId) {
     const defaults = {
-      "sakura-street": { outfitId: "petal-pop", hairColor: "rose", eyeColor: "ocean" },
-      "kai-blue": { outfitId: "skyline-bomber", hairColor: "midnight", eyeColor: "ocean" },
-      "violet-atelier": { outfitId: "maid-pink", hairColor: "espresso", eyeColor: "green" },
-      "juniper-tech": { outfitId: "pumpkin-classic", hairColor: "espresso", eyeColor: "amber" },
+      "boy-base": { outfitId: "cloud-campus", hairColor: "midnight", eyeColor: "ocean" },
+      "girl-base": { outfitId: "cloud-campus", hairColor: "espresso", eyeColor: "ocean" },
     };
-    return { characterId, ...(defaults[characterId] || defaults["sakura-street"]), skinTone: "warm", accessoryId: "signature" };
+    return { characterId, ...(defaults[characterId] || defaults["boy-base"]), topId: "none", bottomId: "none", shoesId: "none", skinTone: "warm", accessoryId: "none", backGearId: "none" };
   }
 
   function ensureWelcomeFlow() {
@@ -445,7 +870,7 @@ import "./hsk.css";
     welcomePreview?.dispose(); welcomePreview = null;
     const steps = { setup: 1, controls: 2, explore: 3 };
     const step = steps[welcomeFlowStep] || 1;
-    const names = { "sakura-street": "Mira", "kai-blue": "Kai", "violet-atelier": "Maid", "juniper-tech": "Jack" };
+    const names = { "boy-base": "Boy", "girl-base": "Girl" };
     const content = welcomeFlowStep === "setup" ? `<p class="welcome-flow-kicker">YOUR WORLDMATES JOURNEY</p><h2>First, create your explorer</h2><p class="welcome-flow-copy">Pick a name and a starter avatar. You can change your look later in Character Studio.</p><label class="welcome-name-label" for="welcome-player-name">Player name</label><input id="welcome-player-name" maxlength="18" minlength="2" autocomplete="nickname" placeholder="At least 2 letters" value="${escapeHtml(welcomeDraftName)}" /><div class="welcome-avatar-layout"><div><p class="welcome-avatar-label">Choose your avatar</p><div class="welcome-avatar-grid">${characterData.freeCharacters.map(character => `<button type="button" class="welcome-avatar-choice ${character.id === welcomeAvatarId ? "selected" : ""}" data-welcome-avatar="${escapeHtml(character.id)}" style="--avatar-hair:${escapeHtml(character.palette.hair)};--avatar-clothes:${escapeHtml(character.palette.top)}"><span class="welcome-avatar-art" aria-hidden="true"><i></i></span><b>${names[character.id] || escapeHtml(character.name)}</b><small>${escapeHtml(character.presentation)} · free</small></button>`).join("")}</div></div><div class="welcome-avatar-preview"><canvas id="welcome-avatar-canvas" aria-label="Selected 3D avatar preview"></canvas><span id="welcome-avatar-loading" role="status">Loading your 3D avatar…</span></div></div><p class="welcome-flow-status" data-welcome-status role="status"></p><button class="welcome-flow-primary" data-welcome-next>Save and learn how to play <span>→</span></button>` : welcomeFlowStep === "controls" ? `<p class="welcome-flow-kicker">QUICK GUIDE · ${step}/3</p><h2>Move around the world</h2><p class="welcome-flow-copy">On a computer, use <b>W A S D</b> to walk, <b>Shift</b> to run, and <b>Space</b> to jump. On a phone, drag the left joystick; drag the world to look around.</p><div class="welcome-tip-card"><span>🎮</span><b>Easy to take over</b><small>Use the map or school quest button to get a walking route. Touch the joystick any time to stop auto-walking.</small></div><button class="welcome-flow-back" data-welcome-back>← Back to avatar</button><button class="welcome-flow-primary" data-welcome-next>Next: explore and interact <span>→</span></button>` : `<p class="welcome-flow-kicker">QUICK GUIDE · ${step}/3</p><h2>Explore, learn, and earn</h2><p class="welcome-flow-copy">Walk near a glowing place and tap <b>Explore</b> (or press <b>E</b>). At a house, choose <b>Open door &amp; enter</b>.</p><div class="welcome-tip-card"><span>🎒</span><b>Your first school day</b><small>Follow the mission card: register for class, study 8 words, pass the exam, then order lunch in Chinese. Earn XP, coins, a badge, and the Campus Library.</small></div><button class="welcome-flow-back" data-welcome-back>← Back to controls</button><button class="welcome-flow-primary" data-welcome-next>${welcomeFlowReplay ? "Done" : "Enter Worldmates"} <span>→</span></button>`;
     root.innerHTML = `<section class="welcome-flow-dialog" role="dialog" aria-modal="true" aria-labelledby="welcome-flow-title"><button class="welcome-flow-skip" type="button" data-welcome-skip>${welcomeFlowReplay ? "Close" : "Skip"}</button><div class="welcome-flow-progress" aria-label="Step ${step} of 3">${[1, 2, 3].map(value => `<i class="${value <= step ? "active" : ""}"></i>`).join("")}</div><span class="welcome-flow-mark">友</span><h1 class="welcome-flow-title" id="welcome-flow-title">Welcome to Worldmates</h1>${content}</section>`;
     root.hidden = false;
@@ -465,12 +890,13 @@ import "./hsk.css";
   function startWelcomeFlow(step = "setup", replay = false) {
     welcomeFlowStep = step; welcomeFlowReplay = replay;
     const profile = getProfile();
-    welcomeAvatarId = profile.appearance?.characterId || "sakura-street";
+    welcomeAvatarId = profile.appearance?.characterId || "boy-base";
     welcomeDraftName = profile.name === "Little learner" ? "" : profile.name;
     renderWelcomeFlow();
   }
 
   function maybeStartWelcomeFlow() {
+    if (location.hash.startsWith("#verify")) return;
     const profile = getProfile();
     const freshPlayer = profile.name === "Little learner" && profile.xp === 0 && profile.lessons === 0 && !profile.classroomEnrollment;
     if (!profile.onboardingComplete && freshPlayer) startWelcomeFlow("setup", false);
@@ -483,6 +909,19 @@ import "./hsk.css";
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
       .catch(error => console.warn("Little Lantern offline support could not start.", error));
+  }
+
+  // Handle Stripe Checkout return query params (?checkout=success or ?checkout=cancelled)
+  const searchParams = new URLSearchParams(window.location.search);
+  const checkoutState = searchParams.get("checkout");
+  if (checkoutState === "success") {
+    showToast("✓ Payment successful! Syncing your new unlock to your account…", "success", 4200);
+    window.dispatchEvent(new CustomEvent("worldmates:entitlements-refresh"));
+    setTimeout(() => window.dispatchEvent(new CustomEvent("worldmates:entitlements-refresh")), 2500);
+    history.replaceState(null, "", `${window.location.pathname}${window.location.hash || "#home"}`);
+  } else if (checkoutState === "cancelled") {
+    showToast("Checkout was cancelled. No payment was taken.", "info", 3200);
+    history.replaceState(null, "", `${window.location.pathname}${window.location.hash || "#home"}`);
   }
 
   navigate(location.hash.slice(1) || "home");

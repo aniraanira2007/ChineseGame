@@ -13,8 +13,10 @@
   "dependencies": {
     "@capacitor/core": "^8.5.3",
     "@capacitor/ios": "^8.5.3",
+    "@pixiv/three-vrm": "^3.6.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
+    "qrcode": "^1.5.4",
     "three": "^0.180.0"
   },
   "devDependencies": {

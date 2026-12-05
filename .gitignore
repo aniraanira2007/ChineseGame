@@ -1,5 +1,7 @@
 node_modules/
 dist/
+scratch/
+output/
 .env
 .env.*
 !.env.example

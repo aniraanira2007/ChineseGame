@@ -1,7 +1,7 @@
 import vocabulary from "./data/hsk1-vocabulary.json";
 
 const STORAGE_KEY = "little-lantern-player-v1";
-const DEFAULTS = { name: "Little learner", color: "#e878a1", country: "", preferredLanguage: "English", bio: "", interests: [], appearance: { characterId: "sakura-street", outfitId: "teal-traveler", hairColor: "espresso", skinTone: "warm", eyeColor: "green", accessoryId: "signature" }, onboardingComplete: false, worldTutorialComplete: false, xp: 0, coins: 0, lessons: 0, studyStreak: 0, currentStudyStreak: 0, bestStudyStreak: 0, lastStudyDate: null, restDayCredits: 1, restDayUsedWeek: null, restDayDate: null, streakRewards: [], achievements: [], wordCollection: [], dailyQuest: { date: null, studiedWords: [], orderComplete: false, claimed: false }, npcRewards: {}, weeklyClaimed: null, classroomEnrollment: null, classroomLessonComplete: false, classroomExamHistory: [], examRegistration: null, examHistory: [], firstSchoolDayStep: 0, firstSchoolDayComplete: false, wordHuntFound: [], timedFoodBest: 0, timedFoodRewardDate: null, timedFoodLastScore: null };
+const DEFAULTS = { name: "Little learner", color: "#3d7784", country: "", preferredLanguage: "English", bio: "", interests: [], appearance: { characterId: "boy-base", outfitId: "cloud-campus", topId: "none", bottomId: "none", shoesId: "none", hairColor: "midnight", skinTone: "warm", eyeColor: "ocean", accessoryId: "none", backGearId: "none" }, onboardingComplete: false, worldTutorialComplete: false, xp: 0, coins: 0, lessons: 0, studyStreak: 0, currentStudyStreak: 0, bestStudyStreak: 0, lastStudyDate: null, restDayCredits: 1, restDayUsedWeek: null, restDayDate: null, streakRewards: [], achievements: [], wordCollection: [], dailyQuest: { date: null, studiedWords: [], orderComplete: false, claimed: false }, shanghaiQuest: { skybridge: false, npc: false, apartment: false, completed: false }, dailyFortune: null, apartmentLease: null, bobaMasterScore: 0, luckyWheelLastDate: null, npcRewards: {}, weeklyClaimed: null, classroomEnrollment: null, classroomLessonComplete: false, classroomExamHistory: [], examRegistration: null, examHistory: [], examPracticeProgress: {}, examPurchases: [], ownedItems: [], firstSchoolDayStep: 0, firstSchoolDayComplete: false, wordHuntFound: [], timedFoodBest: 0, timedFoodRewardDate: null, timedFoodLastScore: null };
 const localDate = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const weekKey = value => { const date = new Date(`${value}T12:00:00`); if (Number.isNaN(date.getTime())) return ""; date.setDate(date.getDate() - ((date.getDay() + 6) % 7)); return localDate(date); };
 const DAILY_FOOD_WORDS = new Set(["包子", "茶", "鸡蛋", "米饭", "苹果"]);
@@ -16,7 +16,7 @@ function read() {
   const currentStudyStreak = Number.isFinite(saved.currentStudyStreak) ? saved.currentStudyStreak : daysSinceStudy <= 1 && saved.lastStudyDate ? 1 : 0;
   const examHistory = Array.isArray(saved.classroomExamHistory) ? saved.classroomExamHistory : [];
   const legacyStage = examHistory.some(exam => exam.passed) ? 4 : saved.classroomLessonComplete ? 3 : saved.classroomEnrollment ? 2 : 0;
-  return { ...DEFAULTS, ...saved, appearance, currentStudyStreak, examRegistration: saved.examRegistration && typeof saved.examRegistration === "object" ? saved.examRegistration : null, examHistory: Array.isArray(saved.examHistory) ? saved.examHistory.slice(0, 100) : [], classroomEnrollment: saved.classroomEnrollment && typeof saved.classroomEnrollment === "object" ? saved.classroomEnrollment : null, classroomLessonComplete: Boolean(saved.classroomLessonComplete), classroomExamHistory: examHistory, firstSchoolDayStep: saved.firstSchoolDayComplete ? 5 : Number.isInteger(saved.firstSchoolDayStep) ? Math.max(0, Math.min(5, saved.firstSchoolDayStep)) : legacyStage, firstSchoolDayComplete: Boolean(saved.firstSchoolDayComplete), wordHuntFound: Array.isArray(saved.wordHuntFound) ? saved.wordHuntFound : [], timedFoodBest: Number(saved.timedFoodBest) || 0, interests: Array.isArray(saved.interests) ? saved.interests : [], wordCollection: Array.isArray(saved.wordCollection) ? saved.wordCollection : [], streakRewards: Array.isArray(saved.streakRewards) ? saved.streakRewards : [], dailyQuest: { ...DEFAULTS.dailyQuest, ...(saved.dailyQuest || {}), studiedWords: Array.isArray(saved.dailyQuest?.studiedWords) ? saved.dailyQuest.studiedWords : [] }, npcRewards: saved.npcRewards && typeof saved.npcRewards === "object" ? saved.npcRewards : {} };
+  return { ...DEFAULTS, ...saved, appearance, currentStudyStreak, shanghaiQuest: { ...DEFAULTS.shanghaiQuest, ...(saved.shanghaiQuest || {}) }, dailyFortune: saved.dailyFortune && typeof saved.dailyFortune === "object" ? saved.dailyFortune : null, apartmentLease: saved.apartmentLease && typeof saved.apartmentLease === "object" ? saved.apartmentLease : null, bobaMasterScore: Number(saved.bobaMasterScore) || 0, luckyWheelLastDate: saved.luckyWheelLastDate || null, examRegistration: saved.examRegistration && typeof saved.examRegistration === "object" ? saved.examRegistration : null, examHistory: Array.isArray(saved.examHistory) ? saved.examHistory.slice(0, 100) : [], examPracticeProgress: saved.examPracticeProgress && typeof saved.examPracticeProgress === "object" ? saved.examPracticeProgress : {}, examPurchases: Array.isArray(saved.examPurchases) ? saved.examPurchases : [], ownedItems: Array.isArray(saved.ownedItems) ? saved.ownedItems : [], classroomEnrollment: saved.classroomEnrollment && typeof saved.classroomEnrollment === "object" ? saved.classroomEnrollment : null, classroomLessonComplete: Boolean(saved.classroomLessonComplete), classroomExamHistory: examHistory, firstSchoolDayStep: saved.firstSchoolDayComplete ? 5 : Number.isInteger(saved.firstSchoolDayStep) ? Math.max(0, Math.min(5, saved.firstSchoolDayStep)) : legacyStage, firstSchoolDayComplete: Boolean(saved.firstSchoolDayComplete), wordHuntFound: Array.isArray(saved.wordHuntFound) ? saved.wordHuntFound : [], timedFoodBest: Number(saved.timedFoodBest) || 0, interests: Array.isArray(saved.interests) ? saved.interests : [], wordCollection: Array.isArray(saved.wordCollection) ? saved.wordCollection : [], streakRewards: Array.isArray(saved.streakRewards) ? saved.streakRewards : [], dailyQuest: { ...DEFAULTS.dailyQuest, ...(saved.dailyQuest || {}), studiedWords: Array.isArray(saved.dailyQuest?.studiedWords) ? saved.dailyQuest.studiedWords : [] }, npcRewards: saved.npcRewards && typeof saved.npcRewards === "object" ? saved.npcRewards : {} };
   } catch { return { ...DEFAULTS }; }
 }
 
@@ -167,6 +167,37 @@ export function rewardWorldVisit(location) {
   return true;
 }
 
+export function rewardShanghaiQuest(step) {
+  if (!profile.shanghaiQuest) {
+    profile.shanghaiQuest = { skybridge: false, npc: false, apartment: false, completed: false };
+  }
+  if (profile.shanghaiQuest[step]) return null;
+
+  let xpReward = 15;
+  let coinsReward = 0;
+  if (step === "apartment") {
+    xpReward = 30;
+    coinsReward = 20;
+  }
+
+  profile.shanghaiQuest[step] = true;
+  profile.xp += xpReward;
+  profile.coins += coinsReward;
+
+  const allDone = profile.shanghaiQuest.skybridge && profile.shanghaiQuest.npc && profile.shanghaiQuest.apartment;
+  let justCompleted = false;
+  if (allDone && !profile.shanghaiQuest.completed) {
+    profile.shanghaiQuest.completed = true;
+    justCompleted = true;
+    if (!profile.achievements.includes("shanghai-explorer")) {
+      profile.achievements.push("shanghai-explorer");
+    }
+  }
+
+  save();
+  return { step, xpReward, coinsReward, justCompleted, quest: { ...profile.shanghaiQuest } };
+}
+
 export function updateProfile(patch) {
   profile = { ...profile, ...patch };
   save();
@@ -191,10 +222,105 @@ export function completeFirstSchoolDay() {
 }
 
 export function replaceProfile(nextProfile = {}) {
-  profile = { ...DEFAULTS, ...nextProfile, appearance: { ...DEFAULTS.appearance, ...(nextProfile.appearance || {}) }, examRegistration: nextProfile.examRegistration && typeof nextProfile.examRegistration === "object" ? nextProfile.examRegistration : null, examHistory: Array.isArray(nextProfile.examHistory) ? nextProfile.examHistory.slice(0, 100) : [], classroomEnrollment: nextProfile.classroomEnrollment && typeof nextProfile.classroomEnrollment === "object" ? nextProfile.classroomEnrollment : null, classroomLessonComplete: Boolean(nextProfile.classroomLessonComplete), classroomExamHistory: Array.isArray(nextProfile.classroomExamHistory) ? nextProfile.classroomExamHistory : [], wordHuntFound: Array.isArray(nextProfile.wordHuntFound) ? nextProfile.wordHuntFound : [], timedFoodBest: Number(nextProfile.timedFoodBest) || 0, interests: Array.isArray(nextProfile.interests) ? nextProfile.interests : [], wordCollection: Array.isArray(nextProfile.wordCollection) ? nextProfile.wordCollection : [], streakRewards: Array.isArray(nextProfile.streakRewards) ? nextProfile.streakRewards : [], dailyQuest: { ...DEFAULTS.dailyQuest, ...(nextProfile.dailyQuest || {}), studiedWords: Array.isArray(nextProfile.dailyQuest?.studiedWords) ? nextProfile.dailyQuest.studiedWords : [] }, npcRewards: nextProfile.npcRewards && typeof nextProfile.npcRewards === "object" ? nextProfile.npcRewards : {} };
+  profile = { ...DEFAULTS, ...nextProfile, appearance: { ...DEFAULTS.appearance, ...(nextProfile.appearance || {}) }, dailyFortune: nextProfile.dailyFortune && typeof nextProfile.dailyFortune === "object" ? nextProfile.dailyFortune : null, examRegistration: nextProfile.examRegistration && typeof nextProfile.examRegistration === "object" ? nextProfile.examRegistration : null, examHistory: Array.isArray(nextProfile.examHistory) ? nextProfile.examHistory.slice(0, 100) : [], classroomEnrollment: nextProfile.classroomEnrollment && typeof nextProfile.classroomEnrollment === "object" ? nextProfile.classroomEnrollment : null, classroomLessonComplete: Boolean(nextProfile.classroomLessonComplete), classroomExamHistory: Array.isArray(nextProfile.classroomExamHistory) ? nextProfile.classroomExamHistory : [], wordHuntFound: Array.isArray(nextProfile.wordHuntFound) ? nextProfile.wordHuntFound : [], timedFoodBest: Number(nextProfile.timedFoodBest) || 0, interests: Array.isArray(nextProfile.interests) ? nextProfile.interests : [], wordCollection: Array.isArray(nextProfile.wordCollection) ? nextProfile.wordCollection : [], streakRewards: Array.isArray(nextProfile.streakRewards) ? nextProfile.streakRewards : [], dailyQuest: { ...DEFAULTS.dailyQuest, ...(nextProfile.dailyQuest || {}), studiedWords: Array.isArray(nextProfile.dailyQuest?.studiedWords) ? nextProfile.dailyQuest.studiedWords : [] }, npcRewards: nextProfile.npcRewards && typeof nextProfile.npcRewards === "object" ? nextProfile.npcRewards : {} };
   save();
 }
 
 export function resetProfile() { replaceProfile(DEFAULTS); }
+
+export const FORTUNES = [
+  { idiom: "一帆风顺", pinyin: "yī fān fēng shùn", meaning: "Smooth sailing in all endeavors", wisdom: "Like a ship catching favorable winds, your day ahead will move smoothly forward.", luckyColor: "Golden Yellow", luckyNumber: 8, advice: "Trust your preparation and move forward with calm confidence." },
+  { idiom: "脚踏实地", pinyin: "jiǎo tà shí dì", meaning: "Down to earth; step by step", wisdom: "Great mastery of language and life comes from patient daily practice with grounded feet.", luckyColor: "Jade Green", luckyNumber: 6, advice: "Focus on today's single lesson; consistency builds mountains." },
+  { idiom: "熟能生巧", pinyin: "shú néng shēng qiǎo", meaning: "Practice makes perfect", wisdom: "What feels difficult today becomes effortless second nature through cheerful repetition.", luckyColor: "Sky Blue", luckyNumber: 9, advice: "Repeat a new Chinese phrase 3 times aloud today." },
+  { idiom: "迎难而上", pinyin: "yíng nán ér shàng", meaning: "Rise to meet challenges with courage", wisdom: "The brightest lanterns shine brightest against dark skies. Face obstacles with a smile.", luckyColor: "Crimson Red", luckyNumber: 7, advice: "Try one practice challenge outside your comfort zone." },
+  { idiom: "温故知新", pinyin: "wēn gù zhī xīn", meaning: "Review the past to discover the new", wisdom: "When you revisit words you learned yesterday, unexpected new insights blossom.", luckyColor: "Lotus Pink", luckyNumber: 3, advice: "Review 5 words from your word collection today." },
+  { idiom: "海纳百川", pinyin: "hǎi nà bǎi chuān", meaning: "The sea welcomes all rivers; open-mindedness", wisdom: "When you welcome friends from different cultures, your own world grows infinitely vast.", luckyColor: "Deep Ocean", luckyNumber: 2, advice: "Say hello to an international friend or classmate today." },
+  { idiom: "饮水思源", pinyin: "yǐn shuǐ sī yuán", meaning: "When drinking water, remember the spring", wisdom: "Gratitude keeps our roots strong and joyful. Appreciate today's quiet blessings.", luckyColor: "Amber Honey", luckyNumber: 5, advice: "Share a sincere “谢谢” (thank you) with someone today." },
+  { idiom: "千里之行", pinyin: "qiān lǐ zhī xíng", meaning: "A journey of a thousand miles begins with a single step", wisdom: "Every great traveler begins with one footstep. Enjoy every moment of today's path.", luckyColor: "Sunrise Coral", luckyNumber: 1, advice: "Celebrate the small progress you made today." }
+];
+
+export function drawDailyFortune() {
+  const today = localDate();
+  if (profile.dailyFortune && profile.dailyFortune.date === today) {
+    return { alreadyDrawn: true, fortune: profile.dailyFortune };
+  }
+  const picked = { ...FORTUNES[Math.floor(Math.random() * FORTUNES.length)], date: today };
+  profile.dailyFortune = picked;
+  profile.xp += 15;
+  profile.coins += 5;
+  if (!profile.achievements.includes("daily-fortune")) {
+    profile.achievements.push("daily-fortune");
+  }
+  save();
+  return { alreadyDrawn: false, fortune: picked };
+}
+
+export function applyForApartment(residentName, style = "Lujiazui Skyline Penthouse") {
+  const lease = {
+    residentName: residentName || profile.name || "Shanghai Resident",
+    style,
+    unit: "808",
+    building: "Shanghai Sky Apartment · 天际江景公寓",
+    moveInDate: localDate(),
+  };
+  const isFirstTime = !profile.apartmentLease;
+  profile.apartmentLease = lease;
+  if (isFirstTime) {
+    profile.xp += 50;
+    profile.coins += 20;
+    if (!profile.achievements.includes("shanghai-resident")) {
+      profile.achievements.push("shanghai-resident");
+    }
+  }
+  save();
+  return { success: true, lease, isFirstTime };
+}
+
+export function submitBobaDrink(isMatch, drinkName = "波霸奶茶") {
+  const xpAwarded = isMatch ? 20 : 8;
+  const coinsAwarded = isMatch ? 8 : 2;
+  profile.xp += xpAwarded;
+  profile.coins += coinsAwarded;
+  if (isMatch) {
+    profile.bobaMasterScore = (profile.bobaMasterScore || 0) + 1;
+    if (profile.bobaMasterScore >= 3 && !profile.achievements.includes("boba-master")) {
+      profile.achievements.push("boba-master");
+    }
+  }
+  save();
+  return { isMatch, xpAwarded, coinsAwarded, totalScore: profile.bobaMasterScore || 0 };
+}
+
+export const LUCKY_WHEEL_PRIZES = [
+  { name: "+25 XP 奖学金", type: "xp", value: 25, icon: "✨" },
+  { name: "+10 金币", type: "coins", value: 10, icon: "🪙" },
+  { name: "大熊猫玩偶 Panda Plush", type: "item", value: "Panda Plush", icon: "🐼" },
+  { name: "+50 XP 锦鲤大奖!", type: "xp", value: 50, icon: "🎉" },
+  { name: "老北京冰糖葫芦 Tanghulu", type: "food", value: "Tanghulu", icon: "🍡" },
+  { name: "喜茶免单券 Boba Voucher", type: "item", value: "Boba Voucher", icon: "🧋" },
+  { name: "南翔生煎包 Pan-Fried Bun", type: "food", value: "Shengjianbao", icon: "🥟" },
+  { name: "+15 金币", type: "coins", value: 15, icon: "💰" },
+];
+
+export function spinLuckyWheel() {
+  const today = localDate();
+  const isFree = profile.luckyWheelLastDate !== today;
+  if (!isFree && profile.coins < 2) {
+    return { success: false, reason: "Need 2 coins to spin again today." };
+  }
+  if (!isFree) {
+    profile.coins -= 2;
+  }
+  profile.luckyWheelLastDate = today;
+  const prizeIndex = Math.floor(Math.random() * LUCKY_WHEEL_PRIZES.length);
+  const prize = LUCKY_WHEEL_PRIZES[prizeIndex];
+  if (prize.type === "xp") profile.xp += prize.value;
+  if (prize.type === "coins") profile.coins += prize.value;
+  if (!profile.achievements.includes("lucky-spinner")) {
+    profile.achievements.push("lucky-spinner");
+  }
+  save();
+  return { success: true, prize, prizeIndex, isFree };
+}
 
 render();

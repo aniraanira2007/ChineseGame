@@ -29,3 +29,9 @@
 - The source provides a rigged FBX with shape keys and textures but no animation clips. The Social World uses the existing procedural humanoid movement for this character.
 
 
+
+## VRoid Studio Official CC0 Male & Female Base Models (`boy-base.vrm` & `girl-base.vrm`)
+
+- Source: Pixiv VRoid Studio official CC0 beta sample models (`HairSample_Male.vrm` & `HairSample_Female.vrm`), mirrored via `madjin/vrm-samples`.
+- License: **CC0 1.0 Universal (Public Domain)** — embedded VRM metadata explicitly specifies `"licenseName": "CC0"`, `"commercialUssageName": "Allow"`, `"allowedUserName": "Everyone"`.
+- Imported files: `src/assets/models/characters/boy-base.vrm` and `src/assets/models/characters/girl-base.vrm`.

@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { supabaseClient } from "./supabaseClient.js";
 import { getProfile } from "./profile.js";
-import { createCharacter, freeOutfits, hairColors, skinTones, eyeColors } from "./utils/characterLoader.js";
+import { createCharacter, freeOutfits, hairColors, skinTones, eyeColors, wardrobeTops, wardrobeBottoms, wardrobeShoes, wardrobeHeadwear, wardrobeBackGear } from "./utils/characterLoader.js";
+import { createFaceCamBubble } from "./faceCamBubble.js";
+import { createPortraitNameplate } from "./utils/portraitNameplate.js";
+import { showToast } from "./utils/toast.js";
 import characterCatalog from "./data/characters.json";
 
 const BLOCK_KEY = "worldmates-chat-blocked-v1";
@@ -9,7 +12,12 @@ const MUTE_KEY = "worldmates-chat-muted-v1";
 const MAX_MESSAGE_LENGTH = 280;
 const allowedCharacterIds = new Set(characterCatalog.freeCharacters.map(character => character.id));
 const allowedOutfits = new Set(Object.keys(freeOutfits));
-const allowedRooms = new Set(["plaza", "classroom", "teahouse", "library", "home", "food", "dumpling", "cafe", "museum", "studio", "garden", "culture-house", "gym", "restaurant", "math-house", "coffee-house"]);
+const allowedTops = new Set(wardrobeTops.map(t => t.id));
+const allowedBottoms = new Set(wardrobeBottoms.map(b => b.id));
+const allowedShoes = new Set(wardrobeShoes.map(s => s.id));
+const allowedHeadwear = new Set(wardrobeHeadwear.map(h => h.id));
+const allowedBackGear = new Set(wardrobeBackGear.map(b => b.id));
+const allowedRooms = new Set(["plaza", "classroom", "teahouse", "library", "home", "food", "dumpling", "cafe", "museum", "studio", "garden", "garden-hall", "culture-house", "gym", "restaurant", "math-house", "coffee-house", "apartment", "milktea", "mall", "tourist-center", "wukang-cafe", "night-market", "nightclub", "study-loft", "future-hub"]);
 const voiceEnabledByConfig = import.meta.env.VITE_VOICE_ENABLED === "true";
 const h = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
@@ -19,7 +27,7 @@ function readSet(key) {
 }
 
 /** Mounts signed-in, real-time plaza chat. Presence is opt-in; it never creates sample players. */
-export function mountSocialRoom(root, { scene = null, getPlayerState = () => null } = {}) {
+export function mountSocialRoom(root, { scene = null, camera = null, localPlayer = null, getPlayerState = () => null } = {}) {
   if (!root || root.dataset.socialMounted) return () => {};
   root.dataset.socialMounted = "true";
   const status = root.querySelector("[data-social-status]");
@@ -48,9 +56,134 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
   const voiceRetryAfter = new Map();
   let localStream = null;
   let voiceEnabled = false;
+  let callActive = false;
+  let cameraActive = true;
+  let micActive = true;
   const voicePeers = new Map();
 
+  const videoDock = document.querySelector("#world-video-dock");
+  const videoToggleBtn = document.querySelector("#world-video-call-toggle");
+  const videoMiniPill = document.querySelector("#video-dock-minimized-pill");
+  const videoCountEl = document.querySelector("#video-call-peer-count");
+  const videoMiniCountEl = document.querySelector("#video-mini-count");
+  const localVideo = document.querySelector("#video-elem-local");
+  const localCamOff = document.querySelector("#video-local-off");
+  const remotesGrid = document.querySelector("#video-remotes-grid");
+  const toggleCamBtn = document.querySelector("#video-toggle-cam");
+  const toggleMicBtn = document.querySelector("#video-toggle-mic");
+  const minimizeBtn = document.querySelector("#video-dock-minimize");
+  const leaveBtn = document.querySelector("#video-dock-leave");
+
   function voiceMessage(message) { if (voiceStatus) voiceStatus.textContent = message; }
+
+  function updateVideoCount() {
+    const total = 1 + voicePeers.size;
+    if (videoCountEl) videoCountEl.textContent = String(total);
+    if (videoMiniCountEl) videoMiniCountEl.textContent = String(total);
+  }
+
+  let localFaceBubble = null;
+
+  function setNameplateVisible(rootObj, visible) {
+    if (!rootObj) return;
+    rootObj.children.forEach(child => {
+      if (child.userData?.nameplate) child.visible = Boolean(visible);
+    });
+  }
+
+  function syncLocalFaceBubble() {
+    if (!localPlayer || !localVideo) return;
+    const hasLiveVideo = Boolean(callActive && cameraActive && localStream?.getVideoTracks()?.some(t => t.enabled && t.readyState === "live"));
+    // Hide the static portrait nameplate whenever Face Cam is live so it NEVER overlaps the user's face!
+    setNameplateVisible(localPlayer, !hasLiveVideo);
+    window.dispatchEvent(new CustomEvent("world:local-facecam", { detail: { active: hasLiveVideo } }));
+    if (hasLiveVideo) {
+      if (!localFaceBubble) {
+        localFaceBubble = createFaceCamBubble({
+          videoEl: localVideo,
+          isLocal: true,
+          label: getProfile().name || "You",
+          accentColor: "#facc15",
+          baseY: 2.58,
+          radius: 0.44,
+        });
+        localPlayer.add(localFaceBubble.group);
+      } else {
+        localFaceBubble.setLabel(getProfile().name || "You");
+      }
+      localFaceBubble.setVisible(true);
+    } else if (localFaceBubble) {
+      localFaceBubble.setVisible(false);
+    }
+  }
+
+  function attachRemoteFaceBubble(userId, videoEl, stream) {
+    const remote = remotePlayers.get(userId);
+    if (!remote || !videoEl || !stream) return;
+    const videoTracks = stream.getVideoTracks();
+    const hasVideo = videoTracks.length > 0 && videoTracks.some(t => t.readyState === "live" && !t.muted);
+    if (remote.faceBubble) {
+      remote.faceBubble.dispose();
+      remote.faceBubble = null;
+    }
+    if (videoTracks.length > 0) {
+      const bubble = createFaceCamBubble({
+        videoEl,
+        isLocal: false,
+        label: remote.name || "Worldmate",
+        accentColor: "#34d399",
+        baseY: 2.68,
+        radius: 0.42,
+      });
+      remote.wrapper.add(bubble.group);
+      bubble.setVisible(hasVideo);
+      setNameplateVisible(remote.wrapper, !hasVideo);
+      remote.faceBubble = bubble;
+      const track = videoTracks[0];
+      track.onmute = () => { bubble.setVisible(false); setNameplateVisible(remote.wrapper, true); };
+      track.onunmute = () => { bubble.setVisible(true); setNameplateVisible(remote.wrapper, false); };
+      track.onended = () => { bubble.setVisible(false); setNameplateVisible(remote.wrapper, true); };
+    }
+  }
+
+  function renderRemoteVideo(userId, stream) {
+    if (!remotesGrid) return;
+    let card = remotesGrid.querySelector(`[data-remote-card="${userId}"]`);
+    const remoteName = remotePlayers.get(userId)?.name || "Worldmate";
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "video-stream-card remote-stream";
+      card.dataset.remoteCard = userId;
+      card.innerHTML = `
+        <video autoplay playsinline data-remote-video="${userId}"></video>
+        <div class="video-cam-off-placeholder" data-remote-off="${userId}" hidden>
+          <span class="video-cam-off-avatar">${h(remoteName[0] || "W")}</span>
+          <small>Cam off</small>
+        </div>
+        <span class="video-stream-tag">${h(remoteName)}</span>
+      `;
+      remotesGrid.appendChild(card);
+    }
+    const video = card.querySelector(`[data-remote-video="${userId}"]`);
+    if (video) {
+      video.srcObject = stream;
+      video.muted = muted.has(userId) || blocked.has(userId);
+      video.play().catch(() => {});
+      attachRemoteFaceBubble(userId, video, stream);
+    }
+    updateVideoCount();
+  }
+
+  function removeRemoteVideo(userId) {
+    const card = remotesGrid?.querySelector(`[data-remote-card="${userId}"]`);
+    if (card) card.remove();
+    const remote = remotePlayers.get(userId);
+    if (remote?.faceBubble) {
+      remote.faceBubble.dispose();
+      remote.faceBubble = null;
+    }
+    updateVideoCount();
+  }
 
   function sendSignal(targetId, signal) {
     if (!channel || !session) return;
@@ -71,7 +204,9 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
     peer.connection.ontrack = null;
     peer.connection.close();
     peer.audio?.remove();
+    removeRemoteVideo(userId);
     voicePeers.delete(userId);
+    updateVideoCount();
   }
 
   function makeVoicePeer(userId) {
@@ -79,7 +214,7 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
     const connection = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
     const peer = { connection, audio: null, pendingIce: [], offerSent: false };
     voicePeers.set(userId, peer);
-    localStream.getAudioTracks().forEach(track => connection.addTrack(track, localStream));
+    localStream.getTracks().forEach(track => connection.addTrack(track, localStream));
     connection.onicecandidate = event => { if (event.candidate) sendSignal(userId, { kind: "ice", candidate: event.candidate }); };
     connection.ontrack = event => {
       let audio = peer.audio;
@@ -87,12 +222,14 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
       audio.srcObject = event.streams[0];
       audio.muted = muted.has(userId) || blocked.has(userId);
       audio.play().catch(() => voiceMessage("Tap the page once to allow audio playback."));
+      renderRemoteVideo(userId, event.streams[0]);
     };
     connection.onconnectionstatechange = () => {
       if (connection.connectionState === "failed") { voiceRetryAfter.set(userId, Date.now() + 5000); closeVoicePeer(userId); }
       else if (connection.connectionState === "closed") closeVoicePeer(userId);
       else if (connection.connectionState === "connected") voiceMessage("Nearby voice is connected. Move away or press Stop to leave.");
     };
+    updateVideoCount();
     return peer;
   }
 
@@ -125,34 +262,142 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
 
   async function stopVoice(message = "Voice is off.") {
     voiceEnabled = false;
+    callActive = false;
     for (const userId of [...voicePeers.keys()]) closeVoicePeer(userId);
     voiceRetryAfter.clear();
     localStream?.getTracks().forEach(track => track.stop());
     localStream = null;
+    if (localFaceBubble) {
+      localFaceBubble.dispose();
+      localFaceBubble = null;
+    }
+    setNameplateVisible(localPlayer, true);
+    window.dispatchEvent(new CustomEvent("world:local-facecam", { detail: { active: false } }));
+    if (localVideo) localVideo.srcObject = null;
+    if (remotesGrid) remotesGrid.innerHTML = "";
+    if (videoDock) videoDock.hidden = true;
+    if (videoMiniPill) videoMiniPill.hidden = true;
+    if (videoToggleBtn) {
+      videoToggleBtn.textContent = "📹 Face Cam";
+      videoToggleBtn.classList.remove("is-active");
+    }
     if (voiceToggle) voiceToggle.textContent = "Start nearby voice";
     voiceMessage(message);
+    updateVideoCount();
+  }
+
+  async function startVideoCall() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      say("Camera is not supported in this browser.", "error");
+      showToast("📹 Camera is not supported in this browser.", "warning", 3000);
+      return;
+    }
+    if (callActive) {
+      stopVoice("Face Cam turned off.");
+      return;
+    }
+    if (videoToggleBtn) videoToggleBtn.textContent = "Starting…";
+    try {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: { width: { ideal: 360 }, height: { ideal: 360 }, facingMode: "user", frameRate: { max: 24 } }
+        });
+        cameraActive = localStream.getVideoTracks().length > 0;
+        micActive = localStream.getAudioTracks().length > 0;
+      } catch {
+        try {
+          // Fallback: camera-only so users without a mic still get 3D Face Cam above their head!
+          localStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { width: { ideal: 360 }, height: { ideal: 360 }, facingMode: "user", frameRate: { max: 24 } }
+          });
+          cameraActive = localStream.getVideoTracks().length > 0;
+          micActive = false;
+        } catch {
+          localStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
+          cameraActive = false;
+          micActive = true;
+        }
+      }
+      callActive = true;
+      voiceEnabled = true;
+
+      if (localVideo) {
+        localVideo.srcObject = localStream;
+        localVideo.play().catch(() => {});
+      }
+      if (localCamOff) localCamOff.hidden = cameraActive;
+      // Show compact minimized pill when 3D Face Cam bubble is active so the 3D view stays unobstructed!
+      if (videoDock) videoDock.hidden = cameraActive;
+      if (videoMiniPill) videoMiniPill.hidden = !cameraActive;
+      if (videoToggleBtn) {
+        videoToggleBtn.textContent = cameraActive ? "📹 Face Cam ON" : "🎙️ Voice ON";
+        videoToggleBtn.classList.add("is-active");
+      }
+      syncLocalFaceBubble();
+      if (joinToggle && !joinToggle.checked) {
+        joinToggle.checked = true;
+        await trackPresence().catch(() => {});
+      }
+      if (voiceToggle) voiceToggle.textContent = "Stop Face Cam";
+      voiceMessage(cameraActive ? "3D Face Cam is live above your head! Nearby players can see you." : "Voice active. Nearby players can hear you.");
+      updateVideoCount();
+      updateVoicePeers();
+    } catch (err) {
+      console.warn("Face Cam error:", err);
+      const errMsg = "Camera or microphone permission unavailable. Allow camera access in your browser to use Face Cam.";
+      say(errMsg, "error");
+      showToast(`📹 ${errMsg}`, "warning", 3400);
+      if (videoToggleBtn) videoToggleBtn.textContent = "📹 Face Cam";
+    }
+  }
+
+  function toggleCamera() {
+    const videoTracks = localStream?.getVideoTracks() || [];
+    if (!videoTracks.length) return;
+    cameraActive = !cameraActive;
+    videoTracks.forEach(t => { t.enabled = cameraActive; });
+    if (localVideo) localVideo.style.opacity = cameraActive ? "1" : "0";
+    if (localCamOff) localCamOff.hidden = cameraActive;
+    if (toggleCamBtn) {
+      toggleCamBtn.classList.toggle("is-muted", !cameraActive);
+      toggleCamBtn.querySelector(".video-btn-label").textContent = cameraActive ? "Cam" : "Off";
+    }
+    if (videoToggleBtn) videoToggleBtn.textContent = cameraActive ? "📹 Face Cam ON" : "📷 Cam Paused";
+    syncLocalFaceBubble();
+  }
+
+  function toggleMic() {
+    const audioTracks = localStream?.getAudioTracks() || [];
+    if (!audioTracks.length) return;
+    micActive = !micActive;
+    audioTracks.forEach(t => { t.enabled = micActive; });
+    if (toggleMicBtn) {
+      toggleMicBtn.classList.toggle("is-muted", !micActive);
+      toggleMicBtn.querySelector(".video-btn-label").textContent = micActive ? "Mic" : "Muted";
+    }
+  }
+
+  function minimizeVideoDock() {
+    if (videoDock) videoDock.hidden = true;
+    if (videoMiniPill) videoMiniPill.hidden = false;
+  }
+
+  function restoreVideoDock() {
+    if (videoDock) videoDock.hidden = false;
+    if (videoMiniPill) videoMiniPill.hidden = true;
   }
 
   async function startVoice() {
-    if (!voiceEnabledByConfig) {
-      voiceMessage("Voice is disabled until the project has a secure TURN service and has passed a voice safety test."); return;
+    if (callActive) {
+      stopVoice();
+      return;
     }
-    if (!session || !channel || !navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") {
-      voiceMessage("This browser or connection does not support voice here."); return;
-    }
-    if (!isVisible) { voiceMessage("Open the Social World before joining voice."); return; }
-    voiceToggle.disabled = true;
-    voiceMessage("Waiting for microphone permission…");
-    try {
-      localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      voiceEnabled = true;
-      if (joinToggle && !joinToggle.checked) { joinToggle.checked = true; await trackPresence(); }
-      voiceToggle.textContent = "Stop nearby voice";
-      voiceMessage("Mic on. Nearby opted-in players within 9 world units can hear you.");
-      updateVoicePeers();
-    } catch (error) {
-      await stopVoice(error?.name === "NotAllowedError" ? "Microphone access was denied. Voice stays off." : "Could not start the microphone. Check browser permission and try again.");
-    } finally { if (voiceToggle) voiceToggle.disabled = false; }
+    await startVideoCall();
   }
 
   function updateVoicePeers() {
@@ -208,7 +453,7 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
     list.innerHTML = messages.slice(-40).map(message => {
       const own = message.userId === session?.user?.id;
       const hiddenByChoice = !own && (muted.has(message.userId) || blocked.has(message.userId));
-      return `<article class="social-message"><b>${h(message.name)}${own ? " <small>(you)</small>" : ""}</b><time>${h(new Date(message.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}</time><p>${hiddenByChoice ? "Message hidden by your mute or block setting." : h(message.text)}</p>${own ? "" : `<div class="social-message-tools"><button type="button" data-player-action="mute" data-player-id="${h(message.userId)}">${muted.has(message.userId) ? "Show chat" : "Mute chat"}</button><button type="button" data-player-action="block" data-player-id="${h(message.userId)}">${blocked.has(message.userId) ? "Unblock" : "Block"}</button><button type="button" data-player-action="report" data-player-id="${h(message.userId)}">Report</button></div>`}</article>`;
+      return `<article class="social-message"><b>${h(message.name)}${own ? " <small>(you)</small>" : ""}</b><time>${h(new Date(message.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))}</time><p>${hiddenByChoice ? "Message hidden by your mute or block setting." : h(message.text)}</p>${own ? "" : `<div class="social-message-tools"><button type="button" data-player-action="dm" data-player-id="${h(message.userId)}" data-player-name="${h(message.name)}">✉️ Private</button><button type="button" data-player-action="mute" data-player-id="${h(message.userId)}">${muted.has(message.userId) ? "Show chat" : "Mute chat"}</button><button type="button" data-player-action="block" data-player-id="${h(message.userId)}">${blocked.has(message.userId) ? "Unblock" : "Block"}</button><button type="button" data-player-action="report" data-player-id="${h(message.userId)}">Report</button></div>`}</article>`;
     }).join("");
     list.scrollTop = list.scrollHeight;
   }
@@ -222,41 +467,43 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
     });
     const rows = [...uniqueRows.values()];
     syncRemotePlayers(rows);
-    players.innerHTML = rows.length ? rows.map(row => `<div class="social-player"><span class="social-player-dot"></span><b>${h(row.name || "Worldmate")}</b><div><button type="button" data-player-action="mute" data-player-id="${h(row.userId)}">${muted.has(row.userId) ? "Show chat" : "Mute chat"}</button><button type="button" data-player-action="block" data-player-id="${h(row.userId)}">${blocked.has(row.userId) ? "Unblock" : "Block"}</button><button type="button" data-player-action="report" data-player-id="${h(row.userId)}">Report</button></div></div>`).join("") : '<p class="social-empty">No other signed-in players have chosen to appear here.</p>';
+    window.dispatchEvent(new CustomEvent("world:online-players", { detail: { players: rows, selfId: session.user.id } }));
+    players.innerHTML = rows.length ? rows.map(row => `<div class="social-player"><span class="social-player-dot"></span><b>${h(row.name || "Worldmate")}</b><div><button type="button" data-player-action="dm" data-player-id="${h(row.userId)}" data-player-name="${h(row.name || "Worldmate")}">✉️ DM</button><button type="button" data-player-action="mute" data-player-id="${h(row.userId)}">${muted.has(row.userId) ? "Show chat" : "Mute chat"}</button><button type="button" data-player-action="block" data-player-id="${h(row.userId)}">${blocked.has(row.userId) ? "Unblock" : "Block"}</button><button type="button" data-player-action="report" data-player-id="${h(row.userId)}">Report</button></div></div>`).join("") : '<p class="social-empty">No other signed-in players have chosen to appear here.</p>';
   }
 
   function safeAppearance(value) {
     const candidate = value && typeof value === "object" ? value : {};
     return {
-      characterId: allowedCharacterIds.has(candidate.characterId) ? candidate.characterId : "sakura-street",
-      outfitId: typeof candidate.outfitId === "string" && allowedOutfits.has(candidate.outfitId) ? candidate.outfitId : "teal-traveler",
-      hairColor: typeof candidate.hairColor === "string" && candidate.hairColor in hairColors ? candidate.hairColor : "espresso",
+      characterId: allowedCharacterIds.has(candidate.characterId) ? candidate.characterId : "boy-base",
+      outfitId: typeof candidate.outfitId === "string" && allowedOutfits.has(candidate.outfitId) ? candidate.outfitId : "cloud-campus",
+      hairColor: typeof candidate.hairColor === "string" && candidate.hairColor in hairColors ? candidate.hairColor : "midnight",
       skinTone: typeof candidate.skinTone === "string" && candidate.skinTone in skinTones ? candidate.skinTone : "warm",
-      eyeColor: typeof candidate.eyeColor === "string" && candidate.eyeColor in eyeColors ? candidate.eyeColor : "green",
-      accessoryId: candidate.accessoryId === "none" ? "none" : "signature",
+      eyeColor: typeof candidate.eyeColor === "string" && candidate.eyeColor in eyeColors ? candidate.eyeColor : "ocean",
+      topId: typeof candidate.topId === "string" && allowedTops.has(candidate.topId) ? candidate.topId : "none",
+      bottomId: typeof candidate.bottomId === "string" && allowedBottoms.has(candidate.bottomId) ? candidate.bottomId : "none",
+      shoesId: typeof candidate.shoesId === "string" && allowedShoes.has(candidate.shoesId) ? candidate.shoesId : "none",
+      accessoryId: typeof candidate.accessoryId === "string" && allowedHeadwear.has(candidate.accessoryId) ? candidate.accessoryId : "none",
+      backGearId: typeof candidate.backGearId === "string" && allowedBackGear.has(candidate.backGearId) ? candidate.backGearId : "none",
     };
   }
 
-  function makeNameplate(name) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 384; canvas.height = 96;
-    const context = canvas.getContext("2d");
-    context.fillStyle = "rgba(31, 48, 40, .82)";
-    context.beginPath();
-    if (context.roundRect) context.roundRect(8, 8, 368, 80, 30); else context.rect(8, 8, 368, 80);
-    context.fill();
-    context.fillStyle = "#ffffff"; context.font = "bold 38px system-ui, sans-serif"; context.textAlign = "center"; context.textBaseline = "middle";
-    context.fillText(String(name || "Worldmate").slice(0, 18), 192, 49, 330);
-    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-    sprite.userData.nameplate = true;
-    sprite.scale.set(2.3, 0.58, 1); sprite.position.set(0, 2.58, 0);
-    return sprite;
+  function makeNameplate(name, characterId = "boy-base") {
+    return createPortraitNameplate({
+      name: String(name || "Worldmate").slice(0, 18),
+      characterId,
+      yOffset: 2.52,
+      scale: 0.96,
+      isOnline: true,
+    });
   }
 
   function destroyRemote(userId) {
     const remote = remotePlayers.get(userId);
     if (!remote) return;
+    if (remote.faceBubble) {
+      remote.faceBubble.dispose();
+      remote.faceBubble = null;
+    }
     if (remote.avatar) {
       const root = remote.avatar.root;
       remote.avatar.dispose();
@@ -282,16 +529,20 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
         const wrapper = new THREE.Group();
         const avatar = createCharacter({ characterId: appearance.characterId, appearance, playerIdentity: row.name || "Worldmate" });
         avatar.root.scale.setScalar(0.92 * (avatar.root.userData.renderScale || 1));
-        wrapper.add(avatar.root, makeNameplate(row.name)); scene.add(wrapper);
-        wrapper.traverse(object => { for (let layer = 1; layer <= 15; layer++) object.layers.enable(layer); });
-        remote = { wrapper, avatar, characterId: appearance.characterId, target: new THREE.Vector3(), yaw: Number(row.yaw) || 0, room: row.room || "plaza", animation: "idle", name: row.name || "Worldmate" };
+        wrapper.add(avatar.root, makeNameplate(row.name, appearance.characterId)); scene.add(wrapper);
+        wrapper.traverse(object => { for (let layer = 1; layer <= 28; layer++) object.layers.enable(layer); });
+        remote = { wrapper, avatar, faceBubble: null, characterId: appearance.characterId, target: new THREE.Vector3(), yaw: Number(row.yaw) || 0, room: row.room || "plaza", animation: "idle", name: row.name || "Worldmate" };
         remotePlayers.set(row.userId, remote);
+        // If their WebRTC video stream already arrived, attach their 3D Face Cam bubble now
+        const existingVid = remotesGrid?.querySelector(`[data-remote-video="${row.userId}"]`);
+        if (existingVid?.srcObject) attachRemoteFaceBubble(row.userId, existingVid, existingVid.srcObject);
       } else {
         const nextName = String(row.name || "Worldmate").slice(0, 18);
         if (nextName !== remote.name) {
           const oldLabel = remote.wrapper.children.find(item => item.userData.nameplate);
           if (oldLabel) { remote.wrapper.remove(oldLabel); oldLabel.material.map?.dispose(); oldLabel.material.dispose(); }
           remote.wrapper.add(makeNameplate(nextName));
+          remote.faceBubble?.setLabel(nextName);
         }
         remote.name = nextName;
         remote.avatar.updateAppearance(appearance);
@@ -305,8 +556,11 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
     for (const id of remotePlayers.keys()) if (!activeIds.has(id)) destroyRemote(id);
   }
 
-  function updateRemotePlayers(delta) {
+  function updateRemotePlayers(delta, time = performance.now()) {
     const local = getPlayerState();
+    if (localFaceBubble) {
+      localFaceBubble.update(camera, time, { seated: local?.animation === "sit" });
+    }
     for (const remote of remotePlayers.values()) {
       const sameRoom = local && remote.room === (local.room || "plaza");
       remote.wrapper.visible = Boolean(isVisible && sameRoom);
@@ -316,6 +570,9 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
       remote.wrapper.rotation.y += difference * (1 - Math.exp(-12 * Math.min(delta, 0.05)));
       if (remote.avatar.animation !== remote.animation) remote.avatar.setAnimation(remote.animation);
       remote.avatar.update(Math.min(delta, 0.05));
+      if (remote.faceBubble) {
+        remote.faceBubble.update(camera, time, { seated: remote.animation === "sit" });
+      }
     }
     updateVoicePeers();
   }
@@ -376,6 +633,18 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
         if (!payload || payload.userId === session?.user?.id || typeof payload.text !== "string" || payload.text.length > MAX_MESSAGE_LENGTH) return;
         messages.push({ userId: payload.userId, name: String(payload.name || "Worldmate").slice(0, 18), text: payload.text, sentAt: payload.sentAt || new Date().toISOString() });
         renderMessages();
+      })
+      .on("broadcast", { event: "dm" }, ({ payload }) => {
+        if (!payload || payload.to !== session?.user?.id || !payload.from || payload.from === session?.user?.id || blocked.has(payload.from)) return;
+        if (typeof payload.text !== "string" || payload.text.length > MAX_MESSAGE_LENGTH) return;
+        window.dispatchEvent(new CustomEvent("world:dm-receive", {
+          detail: {
+            from: payload.from,
+            fromName: String(payload.fromName || "Worldmate").slice(0, 18),
+            text: payload.text,
+            sentAt: payload.sentAt || new Date().toISOString()
+          }
+        }));
       })
       .subscribe(async state => {
         if (disposed || !channel) return;
@@ -451,8 +720,37 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
     else startVoice();
   });
 
+  videoToggleBtn?.addEventListener("click", () => {
+    if (callActive) stopVoice("Call ended.");
+    else startVideoCall();
+  });
+  toggleCamBtn?.addEventListener("click", toggleCamera);
+  toggleMicBtn?.addEventListener("click", toggleMic);
+  minimizeBtn?.addEventListener("click", minimizeVideoDock);
+  leaveBtn?.addEventListener("click", () => stopVoice("Call ended."));
+  videoMiniPill?.addEventListener("click", restoreVideoDock);
+
   function onProfileUpdated() { if (joinToggle?.checked) trackPresence().catch(() => say("Your updated avatar could not sync yet.", "error")); }
   window.addEventListener("lantern:profile", onProfileUpdated);
+
+  async function onDmSend(event) {
+    const detail = event.detail || {};
+    const text = String(detail.text || "").trim().slice(0, MAX_MESSAGE_LENGTH);
+    if (!text || !detail.to || !channel || !subscribed || !session) return;
+    const profile = getProfile();
+    await channel.send({
+      type: "broadcast",
+      event: "dm",
+      payload: {
+        from: session.user.id,
+        fromName: String(profile.name || "Worldmate").slice(0, 18),
+        to: detail.to,
+        text,
+        sentAt: detail.sentAt || new Date().toISOString()
+      }
+    }).catch(() => {});
+  }
+  window.addEventListener("world:dm-send", onDmSend);
 
   root.addEventListener("click", async event => {
     const button = event.target.closest("[data-player-action]");
@@ -460,6 +758,10 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
     const userId = button.dataset.playerId;
     if (!userId || userId === session.user.id) return;
     const action = button.dataset.playerAction;
+    if (action === "dm") {
+      window.dispatchEvent(new CustomEvent("world:dm-open", { detail: { userId, name: button.dataset.playerName || "Worldmate" } }));
+      return;
+    }
     if (action === "mute") {
       muted.has(userId) ? muted.delete(userId) : muted.add(userId);
       const voicePeer = voicePeers.get(userId);
@@ -498,11 +800,14 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
   }
 
   return {
-    update: delta => updateRemotePlayers(delta),
+    update: (delta, time) => updateRemotePlayers(delta, time),
     publish,
     setVisible(next) {
       isVisible = Boolean(next);
-      if (!isVisible) { if (channel && subscribed) channel.untrack(); stopVoice("Voice stopped because you left the Social World."); }
+      if (!isVisible) {
+        if (channel && subscribed) channel.untrack();
+        if (voiceEnabled || callActive) stopVoice("Voice stopped because you left the Social World.");
+      }
       else if (isVisible && joinToggle?.checked) trackPresence();
       renderWorldStatus();
     },
@@ -510,6 +815,7 @@ export function mountSocialRoom(root, { scene = null, getPlayerState = () => nul
     disposed = true;
     stopVoice("Voice is off.");
     window.removeEventListener("lantern:profile", onProfileUpdated);
+    window.removeEventListener("world:dm-send", onDmSend);
     authSubscription?.unsubscribe();
     disposeRemotes();
     leaveChannel();

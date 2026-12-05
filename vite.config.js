@@ -9,7 +9,7 @@ export default defineConfig({
   server: { watch: { ignored: ["**/src/assets/models/characters/*.glb", "**/src/assets/models/characters/*.vrm", "**/public/assets/models/characters/maid/**"] } },
   optimizeDeps: {
     noDiscovery: true,
-    include: [],
+    include: ["qrcode"],
   },
   build: {
     rollupOptions: {

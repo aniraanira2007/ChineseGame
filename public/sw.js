@@ -1,4 +1,4 @@
-const CACHE_NAME = "little-lantern-worldmates-v3";
+const CACHE_NAME = "little-lantern-worldmates-v7";
 const MAX_CACHED_FILE_BYTES = 20 * 1024 * 1024;
 
 self.addEventListener("install", event => {
@@ -22,13 +22,15 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Never intercept Vite dev server / localhost requests so live edits always show immediately
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return;
 
-  if (request.mode === "navigate") {
+  if (request.mode === "navigate" || /\.(css|js|html)$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
-        if (response.ok) await cache.put("./", response.clone());
+        if (response.ok) await cache.put(request, response.clone());
         return response;
       } catch {
         return (await cache.match(request)) || (await cache.match("./"));
