@@ -27,6 +27,7 @@ export function mountAccount() {
   const directoryResults = document.querySelector("#student-directory-results");
   const directorySearch = document.querySelector("#student-search");
   const directoryButton = document.querySelector("#student-directory-open");
+  const receiptsList = document.querySelector("#profile-receipts-list");
   const country = document.querySelector("#public-country");
   const language = document.querySelector("#public-language");
   const username = document.querySelector("#public-username");
@@ -115,10 +116,51 @@ export function mountAccount() {
     writeOwner(user.id);
   }
 
+  async function loadPurchaseReceipts(sessionUser) {
+    if (!receiptsList) return;
+    if (!client || !sessionUser) {
+      receiptsList.innerHTML = '<p class="account-feedback">Sign in to view your completed Coin &amp; item purchases.</p>';
+      return;
+    }
+    try {
+      const [{ data: qrRows }, { data: entRows }] = await Promise.all([
+        client.from("vietqr_orders").select("order_code,product_key,amount_vnd,coins_grant,status,paid_at,created_at").eq("user_id", sessionUser.id).eq("status", "paid").order("paid_at", { ascending: false }).limit(15),
+        client.from("store_entitlements").select("product_key,source,stripe_session_id,granted_at,expires_at").eq("user_id", sessionUser.id).eq("active", true).order("granted_at", { ascending: false }).limit(20),
+      ]);
+      const items = [];
+      (qrRows || []).forEach(r => {
+        items.push({
+          title: r.coins_grant > 0 ? `+◉ ${r.coins_grant} Coins (${r.product_key})` : r.product_key,
+          sub: `VietQR · ${Number(r.amount_vnd || 0).toLocaleString("vi-VN")}đ · Order ${r.order_code}`,
+          date: r.paid_at || r.created_at,
+          badge: "Paid ✓",
+        });
+      });
+      (entRows || []).forEach(r => {
+        items.push({
+          title: r.product_key,
+          sub: `${String(r.source || "store").toUpperCase()}${r.stripe_session_id ? ` · ${String(r.stripe_session_id).slice(0, 18)}` : ""}${r.expires_at ? ` · until ${new Date(r.expires_at).toLocaleDateString()}` : ""}`,
+          date: r.granted_at,
+          badge: "Active ✓",
+        });
+      });
+      if (!items.length) {
+        receiptsList.innerHTML = '<p class="account-feedback">No completed purchases yet. Visit the Fashion Shop &amp; Coin Bank to top up!</p>';
+        return;
+      }
+      receiptsList.innerHTML = items.map(it =>
+        `<div class="receipt-row"><div><b>${escapeHtml(it.title)}</b><small>${escapeHtml(it.sub)}${it.date ? ` · ${escapeHtml(new Date(it.date).toLocaleDateString())}` : ""}</small></div><span class="receipt-badge">${escapeHtml(it.badge)}</span></div>`
+      ).join("");
+    } catch {
+      receiptsList.innerHTML = '<p class="account-feedback">Could not load purchase history right now.</p>';
+    }
+  }
+
   async function connectUser(sessionUser) {
     if (!client || !sessionUser || activeUserId === sessionUser.id) return;
     activeUserId = sessionUser.id;
     setSessionUi(sessionUser);
+    loadPurchaseReceipts(sessionUser);
     say(accountStatus, "Loading your saved Worldmates profile…");
     const [{ data: publicRow, error: publicError }, { data: saveRow, error: saveError }] = await Promise.all([
       client.from("player_profiles").select("username,country,preferred_language,bio,interests,avatar").eq("user_id", sessionUser.id).maybeSingle(),
@@ -252,9 +294,13 @@ export function mountAccount() {
     return;
   }
 
+  window.addEventListener("worldmates:entitlements-refresh", () => {
+    if (user) loadPurchaseReceipts(user);
+  });
+
   client.auth.onAuthStateChange((event, session) => {
     if (session?.user) { connectUser(session.user).catch(error => { console.warn("Worldmates profile could not load.", error); say(accountStatus, "Signed in, but your saved profile could not load. Check the database setup.", "error"); }); }
-    else if (event === "SIGNED_OUT") { activeUserId = null; setSessionUi(null); }
+    else if (event === "SIGNED_OUT") { activeUserId = null; setSessionUi(null); loadPurchaseReceipts(null); }
   });
   client.auth.getSession().then(({ data, error }) => {
     if (error) { say(accountStatus, "Could not check your account session. Your local save is still available.", "error"); return; }

@@ -152,7 +152,28 @@ Deno.serve(async request => {
     let coinsAdded = 0;
     let totalCoins: number | null = null;
 
-    if (COIN_PACK_GRANTS[productKey]) {
+    if (productKey === "starter-pack") {
+      coinsAdded = 50;
+      const { data: saveRow } = await admin.from("player_saves").select("profile").eq("user_id", user.id).maybeSingle();
+      const prevProfile = saveRow?.profile && typeof saveRow.profile === "object" ? saveRow.profile : {};
+      totalCoins = (Number(prevProfile.coins) || 0) + coinsAdded;
+      const prevOwned = Array.isArray(prevProfile.ownedItems) ? prevProfile.ownedItems : [];
+      const nextOwned = [...new Set([...prevOwned, "starter-pack", "gear-angel-wings", "backGearId:angel-wings", "gear-crown", "accessoryId:crown"])];
+      const { error: coinError } = await admin.from("player_saves").upsert({
+        user_id: user.id,
+        profile: { ...prevProfile, coins: totalCoins, ownedItems: nextOwned },
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (coinError) throw coinError;
+
+      const nowIso = new Date().toISOString();
+      const { error: entError } = await admin.from("store_entitlements").upsert([
+        { user_id: user.id, product_key: "starter-pack",     active: true, source: "paypal", expires_at: null, stripe_session_id: orderId, updated_at: nowIso },
+        { user_id: user.id, product_key: "gear-angel-wings", active: true, source: "paypal", expires_at: null, stripe_session_id: orderId, updated_at: nowIso },
+        { user_id: user.id, product_key: "gear-crown",       active: true, source: "paypal", expires_at: null, stripe_session_id: orderId, updated_at: nowIso },
+      ], { onConflict: "user_id,product_key" });
+      if (entError) throw entError;
+    } else if (COIN_PACK_GRANTS[productKey]) {
       coinsAdded = COIN_PACK_GRANTS[productKey];
       const { data: saveRow } = await admin.from("player_saves").select("profile").eq("user_id", user.id).maybeSingle();
       const prevProfile = saveRow?.profile && typeof saveRow.profile === "object" ? saveRow.profile : {};

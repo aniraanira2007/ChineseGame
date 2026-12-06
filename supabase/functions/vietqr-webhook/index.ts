@@ -93,7 +93,27 @@ Deno.serve(async request => {
     const userId = order.user_id;
     const productKey = order.product_key;
 
-    if (Number(order.coins_grant) > 0) {
+    if (productKey === "starter-pack") {
+      const grant = Number(order.coins_grant) || 50;
+      const { data: saveRow } = await admin.from("player_saves").select("profile").eq("user_id", userId).maybeSingle();
+      const prevProfile = saveRow?.profile && typeof saveRow.profile === "object" ? saveRow.profile : {};
+      const nextCoins = (Number(prevProfile.coins) || 0) + grant;
+      const prevOwned = Array.isArray(prevProfile.ownedItems) ? prevProfile.ownedItems : [];
+      const nextOwned = [...new Set([...prevOwned, "starter-pack", "gear-angel-wings", "backGearId:angel-wings", "gear-crown", "accessoryId:crown"])];
+      const { error: coinError } = await admin.from("player_saves").upsert({
+        user_id: userId,
+        profile: { ...prevProfile, coins: nextCoins, ownedItems: nextOwned },
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (coinError) throw coinError;
+
+      const nowIso = new Date().toISOString();
+      await admin.from("store_entitlements").upsert([
+        { user_id: userId, product_key: "starter-pack",     active: true, source: "vietqr", expires_at: null, stripe_session_id: orderCode, updated_at: nowIso },
+        { user_id: userId, product_key: "gear-angel-wings", active: true, source: "vietqr", expires_at: null, stripe_session_id: orderCode, updated_at: nowIso },
+        { user_id: userId, product_key: "gear-crown",       active: true, source: "vietqr", expires_at: null, stripe_session_id: orderCode, updated_at: nowIso },
+      ], { onConflict: "user_id,product_key" });
+    } else if (Number(order.coins_grant) > 0) {
       const { data: saveRow } = await admin.from("player_saves").select("profile").eq("user_id", userId).maybeSingle();
       const prevProfile = saveRow?.profile && typeof saveRow.profile === "object" ? saveRow.profile : {};
       const nextCoins = (Number(prevProfile.coins) || 0) + Number(order.coins_grant);

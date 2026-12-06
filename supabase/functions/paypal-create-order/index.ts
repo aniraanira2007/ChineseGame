@@ -14,6 +14,8 @@ interface ProductSpec {
 }
 
 const PRODUCTS: Record<string, ProductSpec> = {
+  // First-Time Welcome Starter Bundle (50 Coins + Angel Wings 3D + Golden Star Crown 3D)
+  "starter-pack":       { amountUsd: "1.99",  name: "Worldmates VIP Starter Bundle (50 Coins + 3D Wings + Crown)", returnHash: "#club" },
   // In-Game Worldmates Coin Top-Up Packs ($1 = 20 Coins base + bonus)
   "coins-20":           { amountUsd: "1.00",  name: "Worldmates 20 Coins (Starter Pouch)", returnHash: "#club" },
   "coins-70":           { amountUsd: "2.99",  name: "Worldmates 70 Coins (+17% Bonus)",    returnHash: "#club" },

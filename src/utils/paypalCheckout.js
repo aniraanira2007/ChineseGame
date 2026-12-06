@@ -77,7 +77,13 @@ export async function capturePayPalOrder(orderId) {
     throw new Error(await extractFunctionError(error, data?.error || "Could not confirm payment."));
   }
 
-  if (data.coinsAdded > 0) {
+  if (data.productKey === "starter-pack") {
+    const p = getProfile();
+    const nextCoins = Number.isFinite(data.totalCoins) ? data.totalCoins : (Number(p.coins) || 0) + 50;
+    const nextOwned = [...new Set([...(p.ownedItems || []), "starter-pack", "gear-angel-wings", "backGearId:angel-wings", "gear-crown", "accessoryId:crown"])];
+    updateProfile({ coins: nextCoins, ownedItems: nextOwned });
+    showToast("👑 VIP Starter Bundle unlocked! +◉ 50 Coins + 3D Angel Wings + 3D Star Crown!", "success", 5600);
+  } else if (data.coinsAdded > 0) {
     const nextCoins = Number.isFinite(data.totalCoins)
       ? data.totalCoins
       : (Number(getProfile().coins) || 0) + data.coinsAdded;
@@ -287,13 +293,19 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
 
       if (row?.status === "paid") {
         stopVietQrPolling();
-        if (Number(row.coins_grant) > 0) {
-          const { data: saveRow } = await supabaseClient
-            .from("player_saves")
-            .select("profile")
-            .eq("user_id", sess.session.user.id)
-            .maybeSingle();
-          const cloudCoins = Number(saveRow?.profile?.coins);
+        const { data: saveRow } = await supabaseClient
+          .from("player_saves")
+          .select("profile")
+          .eq("user_id", sess.session.user.id)
+          .maybeSingle();
+        const cloudCoins = Number(saveRow?.profile?.coins);
+        if (productKey === "starter-pack") {
+          const p = getProfile();
+          const nextCoins = Number.isFinite(cloudCoins) ? cloudCoins : (Number(p.coins) || 0) + 50;
+          const nextOwned = [...new Set([...(p.ownedItems || []), "starter-pack", "gear-angel-wings", "backGearId:angel-wings", "gear-crown", "accessoryId:crown"])];
+          updateProfile({ coins: nextCoins, ownedItems: nextOwned });
+          showToast("👑 VIP Starter Bundle unlocked! +◉ 50 Coins + 3D Angel Wings + 3D Star Crown!", "success", 5600);
+        } else if (Number(row.coins_grant) > 0) {
           const nextCoins = Number.isFinite(cloudCoins)
             ? cloudCoins
             : (Number(getProfile().coins) || 0) + Number(row.coins_grant);

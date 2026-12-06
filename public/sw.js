@@ -1,4 +1,4 @@
-const CACHE_NAME = "little-lantern-worldmates-v29";
+const CACHE_NAME = "little-lantern-worldmates-v30";
 const MAX_CACHED_FILE_BYTES = 20 * 1024 * 1024;
 
 self.addEventListener("install", event => {

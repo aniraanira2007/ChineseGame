@@ -14,6 +14,7 @@ interface VietQrProduct {
 }
 
 const PRODUCTS: Record<string, VietQrProduct> = {
+  "starter-pack":       { amountVnd: 49000,  coinsGrant: 50,  name: "Worldmates VIP Starter Bundle (50 Coins + 3D Wings + Crown)" },
   "coins-20":           { amountVnd: 25000,  coinsGrant: 20,  name: "Worldmates 20 Coins (Starter Pouch)" },
   "coins-70":           { amountVnd: 75000,  coinsGrant: 70,  name: "Worldmates 70 Coins (+17% Bonus)" },
   "coins-130":          { amountVnd: 125000, coinsGrant: 130, name: "Worldmates 130 Coins (+30% Bonus)" },

@@ -215,6 +215,7 @@ export function mountClubStore(root) {
 
     const coinBankHost = root.querySelector("#boutique-coinbank-host");
     if (coinBankHost) {
+      const hasStarterPack = cloudOwned.has("starter-pack") || (profile.ownedItems || []).includes("starter-pack");
       coinBankHost.innerHTML = `
         <section class="boutique-coinbank-strip" id="coin-bank" aria-labelledby="coin-bank-title">
           <div class="boutique-coinbank-top">
@@ -226,6 +227,19 @@ export function mountClubStore(root) {
                 : "Pay securely by <b>💳 Debit/Credit Card</b> or <b>PayPal</b> — up to <b>+50% bonus Coins</b>!"}</p>
             </div>
             <span class="boutique-paypal-pill">${vnMode ? "🔒 VietQR · Card &amp; PayPal" : "🔒 Debit/Credit Card &amp; PayPal"}</span>
+          </div>
+          <div class="boutique-starter-banner">
+            <div class="boutique-starter-copy">
+              <span class="boutique-starter-icon">👑</span>
+              <div>
+                <span class="boutique-starter-tag">FIRST-TIME WELCOME DEAL · 60% OFF</span>
+                <b>VIP Starter Bundle · ◉ 50 Coins + 3D Angel Wings + 3D Star Crown</b>
+                <small>Worth over $7.50 — instant delivery straight into your Wardrobe &amp; Coin balance!</small>
+              </div>
+            </div>
+            ${hasStarterPack
+              ? `<span class="boutique-starter-cta is-claimed">✓ VIP Starter Claimed</span>`
+              : `<button type="button" class="boutique-starter-cta" data-shop-buy-key="starter-pack" data-shop-name="VIP Starter Bundle (50 Coins + 3D Wings + Crown)" data-shop-price="${vnMode ? "49.000đ / $1.99" : "$1.99"}">${vnMode ? "🎁 Get Bundle · 49k đ / $1.99" : "🎁 Get Bundle · $1.99"}</button>`}
           </div>
           <div class="boutique-coinbank-grid">${coinPacksHtml}</div>
         </section>`;
@@ -316,7 +330,17 @@ export function mountClubStore(root) {
             <button class="club-listen" type="button" data-speak="我可以试穿这件吗？" aria-label="Listen to the Chinese sentence">🔊 Listen</button>
           </div>
           <div class="club-phrase"><b lang="zh">我可以试穿这件吗？</b><span>Wǒ kěyǐ shìchuān zhè jiàn ma?</span><small>Can I try this on?</small></div>
-        </section>`;
+        </section>
+
+        <footer class="boutique-trust-footer">
+          <span>🔒 Protected Checkout · Instant Digital Delivery</span>
+          <span>
+            <button type="button" class="footer-legal-link" data-open-legal="refund">Refund Policy</button> ·
+            <button type="button" class="footer-legal-link" data-open-legal="terms">Terms</button> ·
+            <button type="button" class="footer-legal-link" data-open-legal="privacy">Privacy</button> ·
+            <button type="button" class="footer-legal-link" data-open-legal="support">💬 Billing Support</button>
+          </span>
+        </footer>`;
     }
   }
 
