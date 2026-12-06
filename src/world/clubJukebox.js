@@ -2,6 +2,7 @@ import { audio, CLUB_TRACKS } from "../audioEngine.js";
 import { getProfile, updateProfile } from "../profile.js";
 import { speakMandarin } from "../utils/mandarinVoice.js";
 import { showToast } from "../utils/toast.js";
+import { openBuyCoinsModal } from "../utils/coinUpsellModal.js";
 
 const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -100,7 +101,7 @@ export function createClubJukebox(container, { onCelebrate } = {}) {
         if (!isClubTrackOwned(track)) {
           const res = unlockClubTrack(track);
           if (!res.ok) {
-            showToast(`🔒 ${res.reason}`, "warning", 3200);
+            openBuyCoinsModal({ itemName: `DJ Track: ${track.title}`, neededCoins: track.coins, currentCoins: res.haveCoins });
             render();
             return;
           }

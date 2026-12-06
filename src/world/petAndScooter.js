@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { getProfile, updateProfile } from "../profile.js";
 import { speakMandarin } from "../utils/mandarinVoice.js";
 import { showToast } from "../utils/toast.js";
+import { openBuyCoinsModal } from "../utils/coinUpsellModal.js";
 import { audio } from "../audioEngine.js";
 
 const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -321,7 +322,7 @@ export function createPetCompanion(scene, container) {
         const info = PET_CATALOG.find(x => x.id === (petState.activeId || "baby-panda")) || PET_CATALOG[0];
         if ((petState.treats || 0) <= 0) {
           if ((p.coins || 0) < 15) {
-            showToast("🔒 Out of treats! Claim your Daily Chest or earn ◉ 15 Coins for 3 Baozi Treats.", "warning", 2600);
+            openBuyCoinsModal({ itemName: "3 Baozi Pet Treats", neededCoins: 15, currentCoins: p.coins || 0 });
             return;
           }
           petState.treats = 3;
@@ -352,7 +353,7 @@ export function createPetCompanion(scene, container) {
         const owned = info.coins === 0 || petState.owned.includes(id);
         if (!owned) {
           if ((p.coins || 0) < info.coins) {
-            showToast(`🔒 Need ◉ ${info.coins} Coins to adopt ${info.name}!`, "warning", 2400);
+            openBuyCoinsModal({ itemName: `${info.name} (${info.species})`, neededCoins: info.coins, currentCoins: p.coins || 0 });
             return;
           }
           petState.owned.push(id);

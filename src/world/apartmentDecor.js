@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { getProfile, updateProfile } from "../profile.js";
 import { showToast } from "../utils/toast.js";
+import { openBuyCoinsModal } from "../utils/coinUpsellModal.js";
 import { audio } from "../audioEngine.js";
 
 const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -236,7 +237,7 @@ export function createApartmentDecorController(apartmentRoom, container) {
         const themeKey = `theme:${tid}`;
         if (theme.coins > 0 && !decor.owned.includes(themeKey)) {
           if ((p.coins || 0) < theme.coins) {
-            showToast(`🔒 Need ◉ ${theme.coins} Coins for ${theme.name}!`, "warning", 2400);
+            openBuyCoinsModal({ itemName: theme.name, neededCoins: theme.coins, currentCoins: p.coins || 0 });
             return;
           }
           decor.owned.push(themeKey);
@@ -264,7 +265,7 @@ export function createApartmentDecorController(apartmentRoom, container) {
         const isOwned = item.coins === 0 || decor.owned.includes(id);
         if (!isOwned) {
           if ((p.coins || 0) < item.coins) {
-            showToast(`🔒 Need ◉ ${item.coins} Coins (you have ◉ ${p.coins || 0}). Play Boba Rush or study Chinese!`, "warning", 2800);
+            openBuyCoinsModal({ itemName: item.name, neededCoins: item.coins, currentCoins: p.coins || 0 });
             return;
           }
           decor.owned.push(id);

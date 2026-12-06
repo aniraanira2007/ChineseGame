@@ -6,6 +6,7 @@ import { mountAccount } from "./account.js";
 import { mountPlayerStats } from "./analytics/playerStats.js";
 import { showToast, flashButton } from "./utils/toast.js";
 import { startPayPalCheckout, handlePayPalReturn } from "./utils/paypalCheckout.js";
+import { openBuyCoinsModal } from "./utils/coinUpsellModal.js";
 import { mountFloatingRewards } from "./world/visualJuice.js";
 import "./analytics/playerStats.css";
 import "./socialRoom.css";
@@ -1012,9 +1013,7 @@ import "./hsk.css";
           const item = getWardrobeItem(slot, coinBtn.dataset.unlockCoinId);
           const p = getProfile();
           if ((p.coins || 0) < (item.coins || 0)) {
-            const msg = `Need ◉ ${item.coins} coins (you have ◉ ${p.coins || 0}). Study Chinese or collect plaza stars!`;
-            if (saveStatusEl) saveStatusEl.textContent = msg;
-            showToast(`🔒 ${msg}`, "warning", 3200);
+            openBuyCoinsModal({ itemName: item.name, neededCoins: item.coins, currentCoins: p.coins || 0 });
             return;
           }
           const nextOwned = [...new Set([...(p.ownedItems || []), itemKey(slot, item)])];

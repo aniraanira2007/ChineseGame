@@ -1,5 +1,6 @@
 import { supabaseClient, paymentsEnabled } from "./supabaseClient.js";
 import { startPayPalCheckout } from "./utils/paypalCheckout.js";
+import { openBuyCoinsModal, COIN_PACKS } from "./utils/coinUpsellModal.js";
 import { speakMandarin } from "./utils/mandarinVoice.js";
 import { getProfile, updateProfile } from "./profile.js";
 import { getAllWardrobeItems, renderWardrobeThumbSvg } from "./utils/modularWardrobe.js";
@@ -8,15 +9,10 @@ import { createCharacterPreview } from "./components/Character/characterPreview.
 import { showToast } from "./utils/toast.js";
 import "./clubShop.css";
 
+export { COIN_PACKS };
+
 const h = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const isLocalHost = () => ["localhost", "127.0.0.1"].includes(window.location.hostname);
-
-export const COIN_PACKS = [
-  { key: "coins-20",  coins: 20,  usd: "$1.00", name: "Starter Pouch",  icon: "✨", tag: "BASE RATE · 20 / $1" },
-  { key: "coins-70",  coins: 70,  usd: "$2.99", name: "Street Bag",     icon: "💰", tag: "+17% BONUS" },
-  { key: "coins-130", coins: 130, usd: "$4.99", name: "Bund Chest",     icon: "🎁", tag: "+30% BONUS · POPULAR", featured: true },
-  { key: "coins-300", coins: 300, usd: "$9.99", name: "Shanghai Vault", icon: "👑", tag: "+50% BONUS · BEST VALUE" },
-];
 
 const SHOP_CATEGORIES = [
   { id: "all",         label: "All Styles",     icon: "✨" },
@@ -101,6 +97,7 @@ export function mountClubStore(root) {
     root.innerHTML = `
       <div id="boutique-header-host"></div>
       <div id="boutique-status-host"></div>
+      <div id="boutique-coinbank-host"></div>
 
       <section class="boutique-layout" aria-label="3D Fitting Room and Fashion Boutique">
         <aside class="boutique-mirror-panel" aria-label="3D Try-On Fitting Mirror">
@@ -188,12 +185,13 @@ export function mountClubStore(root) {
       headerHost.innerHTML = `
         <header class="boutique-header">
           <div>
-            <p class="eyebrow"><span class="eyebrow-dot"></span> WORLDMATES 3D BOUTIQUE · FREE LIVE TRY-ON</p>
+            <p class="eyebrow"><span class="eyebrow-dot"></span> WORLDMATES 3D BOUTIQUE · PAYPAL &amp; FREE LIVE TRY-ON</p>
             <h1 id="club-title">Fashion <em>Shop</em> &amp; Coin Bank</h1>
-            <p>Click any 3D Avatar, shirt, pants, shoes, or wings card to <b>try it on live in 3D</b> — click another item to swap automatically!</p>
+            <p>Top up Coins with PayPal below, or tap any 3D Avatar, shirt, pants, shoes, or wings card to <b>try it on live in 3D</b>!</p>
           </div>
           <div class="boutique-header-actions">
             <span class="boutique-balance-pill">◉ ${profile.coins || 0} Coins</span>
+            <button type="button" class="boutique-topup-btn" data-open-buy-coins>💳 + Buy Coins</button>
             <button type="button" class="shop-wardrobe-btn" data-route="character">👕 My Wardrobe</button>
             <button type="button" class="studio-back-game-btn" data-route="world">← Back to Game</button>
           </div>
@@ -203,6 +201,31 @@ export function mountClubStore(root) {
     const statusHost = root.querySelector("#boutique-status-host");
     if (statusHost) {
       statusHost.innerHTML = status ? `<p class="store-message ${statusKind === "error" ? "is-error" : ""}" role="status">${h(status)}</p>` : "";
+    }
+
+    const coinPacksHtml = COIN_PACKS.map(pack => `
+      <article class="boutique-coin-card ${pack.featured ? "is-featured" : ""}">
+        <span class="boutique-coin-tag">${h(pack.tag)}</span>
+        <div class="boutique-coin-row"><span>${pack.icon}</span><b>◉ ${pack.coins} Coins</b></div>
+        <small>${h(pack.name)}</small>
+        <button class="boutique-paypal-btn" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${h(pack.usd)}">💳 PayPal · ${h(pack.usd)}</button>
+        ${isLocalHost() ? `<button class="boutique-local-btn" type="button" data-shop-test-coins="${pack.coins}" data-shop-name="${h(pack.name)}">🧪 Localhost +${pack.coins} Coins</button>` : ""}
+      </article>`).join("");
+
+    const coinBankHost = root.querySelector("#boutique-coinbank-host");
+    if (coinBankHost) {
+      coinBankHost.innerHTML = `
+        <section class="boutique-coinbank-strip" id="coin-bank" aria-labelledby="coin-bank-title">
+          <div class="boutique-coinbank-top">
+            <div>
+              <p class="club-kicker" style="margin:0">WORLDMATES COIN BANK · $1 = ◉ 20 COINS BASE RATE</p>
+              <h2 id="coin-bank-title">💰 Top Up Coins Instantly</h2>
+              <p>Use Coins on 3D Avatars, Outfits, 3D Pets, Unit 808 Decor &amp; Club Bar DJ tracks — up to <b>+50% bonus Coins</b>!</p>
+            </div>
+            <span class="boutique-paypal-pill">🔒 PayPal &amp; Card · Instant Delivery</span>
+          </div>
+          <div class="boutique-coinbank-grid">${coinPacksHtml}</div>
+        </section>`;
     }
 
     const catTabsHtml = SHOP_CATEGORIES.map(cat => {
@@ -263,30 +286,9 @@ export function mountClubStore(root) {
 
     renderTryOnTray();
 
-    const coinPacksHtml = COIN_PACKS.map(pack => `
-      <article class="coin-pack-card ${pack.featured ? "is-featured" : ""}">
-        <span class="coin-pack-tag">${h(pack.tag)}</span>
-        <div class="coin-pack-icon">${pack.icon}</div>
-        <h3>◉ ${pack.coins} Coins</h3>
-        <p>${h(pack.name)}</p>
-        <button class="club-button club-button-primary" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${h(pack.usd)}">💳 PayPal · ${h(pack.usd)}</button>
-        ${isLocalHost() ? `<button class="club-button club-button-soft" style="margin-top:5px" type="button" data-shop-test-coins="${pack.coins}" data-shop-name="${h(pack.name)}">🧪 Localhost +${pack.coins} Coins</button>` : ""}
-      </article>`).join("");
-
     const extraHost = root.querySelector("#boutique-extra-host");
     if (extraHost) {
       extraHost.innerHTML = `
-        <section class="coin-bank-section" id="coin-bank" aria-labelledby="coin-bank-title">
-          <div class="club-section-heading">
-            <div>
-              <p class="club-kicker">WORLDMATES COIN BANK · $1 = ◉ 20 COINS BASE RATE</p>
-              <h2 id="coin-bank-title">💰 Top Up In-Game Coins</h2>
-              <p>Bigger packs include up to <b>+50% bonus Coins</b>! Use Coins on 3D Avatars, Fashion, Pets, Unit 808 Decor, and Club Bar DJ tracks.</p>
-            </div>
-          </div>
-          <div class="coin-pack-grid">${coinPacksHtml}</div>
-        </section>
-
         <section class="club-plan-card" aria-labelledby="club-plan-title">
           <div class="club-plan-main">
             <span class="club-plan-mark">✦</span>
@@ -461,15 +463,17 @@ export function mountClubStore(root) {
       return;
     }
 
+    if (event.target.closest("[data-open-buy-coins]")) {
+      openBuyCoinsModal({ currentCoins: getProfile().coins || 0 });
+      return;
+    }
+
     const coinBtn = event.target.closest("[data-shop-coin-id]");
     if (coinBtn) {
       const cost = Number(coinBtn.dataset.shopCoinCost) || 0;
       const p = getProfile();
       if ((p.coins || 0) < cost) {
-        status = `Need ◉ ${cost} Coins (you have ◉ ${p.coins || 0}). Top up in the Coin Bank below ($1 = ◉ 20 Coins) or play Boba Rush!`;
-        statusKind = "error";
-        showToast(`🔒 ${status}`, "warning", 3200);
-        render();
+        openBuyCoinsModal({ itemName: coinBtn.dataset.shopName || "this item", neededCoins: cost, currentCoins: p.coins || 0 });
         return;
       }
       const key = coinBtn.dataset.shopCoinKey || `${coinBtn.dataset.shopCoinSlot}:${coinBtn.dataset.shopCoinId}`;
