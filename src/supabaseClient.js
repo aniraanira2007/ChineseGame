@@ -9,4 +9,4 @@ export const supabaseClient = projectUrl && publicKey
   ? createClient(projectUrl, publicKey)
   : null;
 
-export const paymentsEnabled = import.meta.env.VITE_PAYMENTS_ENABLED === "true";
+export const paymentsEnabled = Boolean(supabaseClient) && import.meta.env.VITE_PAYMENTS_ENABLED !== "false";

@@ -5,6 +5,7 @@ import characterData from "./data/characters.json";
 import { mountAccount } from "./account.js";
 import { mountPlayerStats } from "./analytics/playerStats.js";
 import { showToast, flashButton } from "./utils/toast.js";
+import { startPayPalCheckout, handlePayPalReturn } from "./utils/paypalCheckout.js";
 import { mountFloatingRewards } from "./world/visualJuice.js";
 import "./analytics/playerStats.css";
 import "./socialRoom.css";
@@ -1040,30 +1041,12 @@ import "./hsk.css";
           const key = paidBtn.dataset.buyItemKey;
           const name = paidBtn.dataset.buyItemName;
           const price = paidBtn.dataset.buyItemPrice;
-          if (!paymentsEnabled || !supabaseClient) {
-            const msg = `Stripe checkout ready for ${name} (${price}). Enable VITE_PAYMENTS_ENABLED=true & Stripe keys for live cards.`;
-            if (saveStatusEl) saveStatusEl.textContent = msg;
-            showToast(`💳 ${msg}`, "info", 3800);
-            return;
-          }
-          const { data: sess } = await supabaseClient.auth.getSession();
-          if (!sess?.session) {
-            const msg = "Sign in through your Player Profile first so your purchase saves to your account.";
-            if (saveStatusEl) saveStatusEl.textContent = msg;
-            showToast(`🔒 ${msg}`, "warning", 3600);
-            return;
-          }
           paidBtn.disabled = true;
-          paidBtn.textContent = "Opening Stripe…";
-          try {
-            const { data, error } = await supabaseClient.functions.invoke("create-checkout", { body: { product_key: key } });
-            if (error) throw error;
-            if (data?.url?.startsWith("https://checkout.stripe.com/")) { window.location.assign(data.url); return; }
-            throw new Error("Stripe checkout URL missing.");
-          } catch (err) {
-            const msg = `Checkout error: ${err.message || "Stripe not deployed yet."}`;
-            if (saveStatusEl) saveStatusEl.textContent = msg;
-            showToast(`⚠ ${msg}`, "error", 3600);
+          paidBtn.textContent = "Opening PayPal…";
+          const res = await startPayPalCheckout(key, { label: name, price });
+          if (!res.ok) {
+            if (saveStatusEl) saveStatusEl.textContent = res.message;
+            showToast(res.needsAuth ? `🔒 ${res.message}` : `⚠ ${res.message}`, res.needsAuth ? "warning" : "error", 3800);
             renderBuyBar();
           }
         }
@@ -1378,7 +1361,10 @@ import "./hsk.css";
     openInstallGuideModal();
   });
 
-  // Handle Stripe Checkout return query params (?checkout=success or ?checkout=cancelled)
+  // Handle PayPal Checkout return (?paypal=return&token=... or ?paypal=cancelled)
+  handlePayPalReturn();
+
+  // Handle legacy Stripe Checkout return query params (?checkout=success or ?checkout=cancelled)
   const searchParams = new URLSearchParams(window.location.search);
   const checkoutState = searchParams.get("checkout");
   if (checkoutState === "success") {

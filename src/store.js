@@ -1,4 +1,5 @@
 import { supabaseClient, paymentsEnabled } from "./supabaseClient.js";
+import { startPayPalCheckout } from "./utils/paypalCheckout.js";
 import { speakMandarin } from "./utils/mandarinVoice.js";
 import { getProfile, updateProfile } from "./profile.js";
 import { getAllWardrobeItems, renderWardrobeThumbSvg } from "./utils/modularWardrobe.js";
@@ -268,7 +269,7 @@ export function mountClubStore(root) {
         <div class="coin-pack-icon">${pack.icon}</div>
         <h3>◉ ${pack.coins} Coins</h3>
         <p>${h(pack.name)}</p>
-        <button class="club-button club-button-primary" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${h(pack.usd)}">💳 Buy · ${h(pack.usd)}</button>
+        <button class="club-button club-button-primary" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${h(pack.usd)}">💳 PayPal · ${h(pack.usd)}</button>
         ${isLocalHost() ? `<button class="club-button club-button-soft" style="margin-top:5px" type="button" data-shop-test-coins="${pack.coins}" data-shop-name="${h(pack.name)}">🧪 Localhost +${pack.coins} Coins</button>` : ""}
       </article>`).join("");
 
@@ -292,13 +293,13 @@ export function mountClubStore(root) {
             <div class="club-plan-intro">
               <p class="club-kicker">WORLD BUILDING MEMBERSHIP</p>
               <h2 id="club-plan-title">Worldmates Club</h2>
-              <p>Support Worldmates &amp; get monthly culture quests, mini-lessons, and member perks. Cancel anytime via Stripe.</p>
+              <p>Support Worldmates &amp; get 30 days of culture quests, mini-lessons, and member perks. Pay securely with PayPal or Card.</p>
             </div>
-            <div class="club-price"><b>US$5</b><span>per month</span></div>
+            <div class="club-price"><b>US$5</b><span>30-day pass</span></div>
           </div>
           ${isMember
             ? `<div class="club-member-state" role="status">✦ Your membership is ${h(membership.status)}${membership.current_period_end ? ` through ${h(new Date(membership.current_period_end).toLocaleDateString())}` : ""}.</div>`
-            : `<button class="club-button club-button-primary" type="button" data-shop-buy-key="club-monthly" data-shop-name="Worldmates Club" data-shop-price="$5/month">${session ? "Join Worldmates Club · US$5/month" : "Sign in to join · US$5/month"}</button>`}
+            : `<button class="club-button club-button-primary" type="button" data-shop-buy-key="club-monthly" data-shop-name="Worldmates Club (30-Day Pass)" data-shop-price="$5.00">${session ? "💳 Join Worldmates Club · US$5" : "Sign in to join · US$5"}</button>`}
         </section>
 
         <section class="club-preview" aria-labelledby="club-preview-title">
@@ -493,33 +494,13 @@ export function mountClubStore(root) {
     const name = buyBtn.dataset.shopName || productKey;
     const price = buyBtn.dataset.shopPrice || "";
 
-    if (!paymentsEnabled || !supabaseClient) {
-      status = `Stripe checkout ready for ${name} (${price}). Set STRIPE_SECRET_KEY in Supabase & VITE_PAYMENTS_ENABLED=true in GitHub to accept live cards!`;
-      statusKind = "";
-      showToast(`💳 ${status}`, "info", 3800);
-      render();
-      return;
-    }
-    if (!session) {
-      status = "Sign in to your Worldmates account first so your Coins & purchases save permanently.";
-      statusKind = "error";
-      showToast(`🔒 ${status}`, "warning", 3600);
-      const profileModal = document.querySelector("#profile-modal");
-      if (profileModal) profileModal.hidden = false;
-      render();
-      return;
-    }
     buyBtn.disabled = true;
-    buyBtn.textContent = "Opening Stripe…";
-    try {
-      const { data, error } = await supabaseClient.functions.invoke("create-checkout", { body: { product_key: productKey } });
-      if (error) throw error;
-      if (!data?.url || !data.url.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe checkout URL was not returned.");
-      window.location.assign(data.url);
-    } catch (err) {
-      status = `Checkout could not start: ${err.message || "Check Stripe configuration."}`;
-      statusKind = "error";
-      showToast(`⚠ ${status}`, "error", 3600);
+    buyBtn.textContent = "Opening PayPal…";
+    const res = await startPayPalCheckout(productKey, { label: name, price });
+    if (!res.ok) {
+      status = res.message;
+      statusKind = res.needsAuth ? "error" : "error";
+      showToast(res.needsAuth ? `🔒 ${res.message}` : `⚠ ${res.message}`, res.needsAuth ? "warning" : "error", 4000);
       render();
     }
   });

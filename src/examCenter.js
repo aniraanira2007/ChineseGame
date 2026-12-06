@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import { getProfile, updateProfile } from "./profile.js";
 import { speakMandarin } from "./utils/mandarinVoice.js";
 import { supabaseClient, paymentsEnabled } from "./supabaseClient.js";
+import { startPayPalCheckout } from "./utils/paypalCheckout.js";
 import { showToast } from "./utils/toast.js";
 import { EXAM_LEVELS as RAW_LEVELS } from "./data/examLevels.js";
 import { STUDY_LESSONS } from "./data/studyLessons.js";
@@ -651,35 +652,15 @@ export function mountExamCenter(root) {
 
   async function startCheckout(productKey, label, price) {
     checkoutMessage = "";
-    if (paymentsEnabled && supabaseClient) {
-      try {
-        const { data: sess } = await supabaseClient.auth.getSession();
-        if (!sess?.session) {
-          checkoutMessage = "Sign in through your Player Profile first so your purchase syncs permanently to your account.";
-          showToast(`🔒 ${checkoutMessage}`, "warning", 3500);
-          render();
-          return;
-        }
-        checkoutMessage = `Opening secure Stripe checkout for ${label} (${price})…`;
-        showToast(`💳 ${checkoutMessage}`, "info", 2800);
-        render();
-        const { data, error } = await supabaseClient.functions.invoke("create-checkout", { body: { product_key: productKey } });
-        if (error) throw error;
-        if (data?.url && data.url.startsWith("https://checkout.stripe.com/")) {
-          window.location.assign(data.url);
-          return;
-        }
-        throw new Error("Stripe checkout URL was not returned.");
-      } catch (err) {
-        checkoutMessage = `Checkout not live yet: ${err.message || "Configure Stripe create-checkout function."}`;
-        showToast(`⚠ ${checkoutMessage}`, "error", 3600);
-        render();
-        return;
-      }
-    }
-    checkoutMessage = `Ready for Stripe checkout (${label} · ${price}). Enable VITE_PAYMENTS_ENABLED=true & deploy Supabase create-checkout to accept live payments.`;
-    showToast(`💳 ${checkoutMessage}`, "info", 3800);
+    checkoutMessage = `Opening PayPal Checkout for ${label} (${price})…`;
+    showToast(`💳 ${checkoutMessage}`, "info", 2800);
     render();
+    const res = await startPayPalCheckout(productKey, { label, price });
+    if (!res.ok) {
+      checkoutMessage = res.message;
+      showToast(res.needsAuth ? `🔒 ${res.message}` : `⚠ ${res.message}`, res.needsAuth ? "warning" : "error", 3800);
+      render();
+    }
   }
 
   function unlockLocalOwnerPreview(productKey, label) {
