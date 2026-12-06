@@ -108,6 +108,15 @@ Deno.serve(async request => {
     return respond(503, { error: "PayPal is not connected yet. Add PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in Supabase Secrets." });
   }
 
+  let payload: { product_key?: string; flow?: string; action?: string };
+  try { payload = await request.json(); }
+  catch { payload = {}; }
+
+  // Public client config so the browser can render embedded PayPal + Debit/Credit Card buttons
+  if (payload.action === "config") {
+    return respond(200, { clientId, mode: configuredMode || "live" });
+  }
+
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return respond(401, { error: "Sign in to your Worldmates account before opening PayPal checkout." });
@@ -118,16 +127,49 @@ Deno.serve(async request => {
   const { data: { user }, error: authError } = await supabase.auth.getUser(token);
   if (authError || !user) return respond(401, { error: "Your session expired. Sign in again." });
 
-  let payload: { product_key?: string };
-  try { payload = await request.json(); }
-  catch { return respond(400, { error: "A product selection is required." }); }
-
   const productKey = String(payload.product_key || "");
   const spec = PRODUCTS[productKey];
   if (!spec) return respond(400, { error: "That item is not available for checkout yet." });
 
+  const isSdkFlow = payload.flow === "sdk";
+
   try {
     const pp = await getPayPalAuth(clientId, clientSecret, configuredMode);
+    const orderBody: Record<string, unknown> = {
+      intent: "CAPTURE",
+      purchase_units: [{
+        reference_id: productKey,
+        custom_id: `${user.id}|${productKey}`,
+        description: spec.name,
+        amount: {
+          currency_code: "USD",
+          value: spec.amountUsd,
+        },
+      }],
+    };
+
+    if (isSdkFlow) {
+      // Clean order body so BOTH PayPal AND Debit/Credit Card buttons work inside the embedded SDK!
+      orderBody.application_context = {
+        brand_name: "Worldmates",
+        shipping_preference: "NO_SHIPPING",
+        user_action: "PAY_NOW",
+      };
+    } else {
+      orderBody.payment_source = {
+        paypal: {
+          experience_context: {
+            brand_name: "Worldmates",
+            landing_page: "NO_PREFERENCE",
+            shipping_preference: "NO_SHIPPING",
+            user_action: "PAY_NOW",
+            return_url: `${appBaseUrl}/?paypal=return&product=${encodeURIComponent(productKey)}${spec.returnHash}`,
+            cancel_url: `${appBaseUrl}/?paypal=cancelled${spec.returnHash}`,
+          },
+        },
+      };
+    }
+
     const orderRes = await fetch(`${pp.baseUrl}/v2/checkout/orders`, {
       method: "POST",
       headers: {
@@ -135,30 +177,7 @@ Deno.serve(async request => {
         "Content-Type": "application/json",
         Prefer: "return=representation",
       },
-      body: JSON.stringify({
-        intent: "CAPTURE",
-        purchase_units: [{
-          reference_id: productKey,
-          custom_id: `${user.id}|${productKey}`,
-          description: spec.name,
-          amount: {
-            currency_code: "USD",
-            value: spec.amountUsd,
-          },
-        }],
-        payment_source: {
-          paypal: {
-            experience_context: {
-              brand_name: "Worldmates",
-              landing_page: "NO_PREFERENCE",
-              shipping_preference: "NO_SHIPPING",
-              user_action: "PAY_NOW",
-              return_url: `${appBaseUrl}/?paypal=return&product=${encodeURIComponent(productKey)}${spec.returnHash}`,
-              cancel_url: `${appBaseUrl}/?paypal=cancelled${spec.returnHash}`,
-            },
-          },
-        },
-      }),
+      body: JSON.stringify(orderBody),
     });
 
     const orderData = await orderRes.json().catch(() => ({}));
@@ -166,7 +185,7 @@ Deno.serve(async request => {
       ? orderData.links.find((l: { rel?: string; href?: string }) => l.rel === "payer-action" || l.rel === "approve")?.href
       : null;
 
-    if (!orderRes.ok || typeof approveLink !== "string") {
+    if (!orderRes.ok || typeof orderData.id !== "string" || (!isSdkFlow && typeof approveLink !== "string")) {
       console.error("PayPal create order failed:", orderRes.status, orderData.name || orderData.message);
       return respond(502, { error: "PayPal could not start checkout. No payment was taken." });
     }

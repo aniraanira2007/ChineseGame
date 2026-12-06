@@ -42,12 +42,12 @@ function ensureModal() {
       if (!pack) return;
       const origText = buyBtn.textContent;
       buyBtn.disabled = true;
-      buyBtn.textContent = "Opening PayPal…";
+      buyBtn.textContent = "Opening Checkout…";
       const statusEl = modalEl.querySelector("#wm-upsell-status");
       const res = await startPayPalCheckout(pack.key, { label: `${pack.name} (${pack.coins} Coins)`, price: pack.usd });
+      buyBtn.disabled = false;
+      buyBtn.textContent = origText;
       if (!res.ok) {
-        buyBtn.disabled = false;
-        buyBtn.textContent = origText;
         if (statusEl) {
           statusEl.hidden = false;
           statusEl.className = "wm-coin-upsell-status is-error";
@@ -90,7 +90,7 @@ export function openBuyCoinsModal({ itemName = "", neededCoins = 0, currentCoins
         <div class="wm-coin-upsell-icon">${pack.icon}</div>
         <h3>◉ ${pack.coins} Coins</h3>
         <small>${esc(pack.name)}</small>
-        <button type="button" class="wm-coin-upsell-paypal-btn" data-upsell-pack="${esc(pack.key)}">💳 Buy with PayPal · ${esc(pack.usd)}</button>
+        <button type="button" class="wm-coin-upsell-paypal-btn" data-upsell-pack="${esc(pack.key)}">💳 Card or PayPal · ${esc(pack.usd)}</button>
       </article>`;
   }).join("");
 

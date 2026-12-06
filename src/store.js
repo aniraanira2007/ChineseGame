@@ -208,7 +208,7 @@ export function mountClubStore(root) {
         <span class="boutique-coin-tag">${h(pack.tag)}</span>
         <div class="boutique-coin-row"><span>${pack.icon}</span><b>◉ ${pack.coins} Coins</b></div>
         <small>${h(pack.name)}</small>
-        <button class="boutique-paypal-btn" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${h(pack.usd)}">💳 PayPal · ${h(pack.usd)}</button>
+        <button class="boutique-paypal-btn" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${h(pack.usd)}">💳 Buy · ${h(pack.usd)}</button>
         ${isLocalHost() ? `<button class="boutique-local-btn" type="button" data-shop-test-coins="${pack.coins}" data-shop-name="${h(pack.name)}">🧪 Localhost +${pack.coins} Coins</button>` : ""}
       </article>`).join("");
 
@@ -498,12 +498,15 @@ export function mountClubStore(root) {
     const name = buyBtn.dataset.shopName || productKey;
     const price = buyBtn.dataset.shopPrice || "";
 
+    const origText = buyBtn.textContent;
     buyBtn.disabled = true;
-    buyBtn.textContent = "Opening PayPal…";
+    buyBtn.textContent = "Opening Checkout…";
     const res = await startPayPalCheckout(productKey, { label: name, price });
+    buyBtn.disabled = false;
+    buyBtn.textContent = origText;
     if (!res.ok) {
       status = res.message;
-      statusKind = res.needsAuth ? "error" : "error";
+      statusKind = "error";
       showToast(res.needsAuth ? `🔒 ${res.message}` : `⚠ ${res.message}`, res.needsAuth ? "warning" : "error", 4000);
       render();
     }
