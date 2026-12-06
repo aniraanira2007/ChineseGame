@@ -1,6 +1,7 @@
 import { questions } from "./questions.js";
 import vocabulary from "./data/hsk1-vocabulary.json";
 import { audio, CLUB_TRACKS } from "./audioEngine.js";
+import { isClubTrackOwned, unlockClubTrack } from "./world/clubJukebox.js";
 import { speakMandarin } from "./utils/mandarinVoice.js";
 import { addLearnedWord, advanceFirstSchoolDay, completeFirstSchoolDay, completeDailyFoodOrder, getProfile, recordDailyFoodWord, rewardStudyAnswer, updateProfile, useRestDay, applyForApartment, submitBobaDrink, spinLuckyWheel, LUCKY_WHEEL_PRIZES } from "./profile.js";
 
@@ -681,6 +682,16 @@ export function mountSchool(root) {
     root.querySelectorAll("[data-club-track]").forEach(btn => {
       btn.addEventListener("click", () => {
         const trackId = btn.dataset.clubTrack;
+        const trackMeta = CLUB_TRACKS.find(t => t.id === trackId);
+        if (trackMeta && !isClubTrackOwned(trackMeta)) {
+          const res = unlockClubTrack(trackMeta);
+          if (!res.ok) {
+            clubLeoReply = `DJ Nova：这首 VIP 电音需要 ◉ ${trackMeta.coins} Coins 解锁！(Need ◉ ${trackMeta.coins} Coins — top up $1 = ◉ 20 Coins in Fashion Shop or play Boba Rush!)`;
+            render("clubbar", { kind: "error", text: `🔒 ${res.reason}` });
+            return;
+          }
+          audio.playCoinSound?.();
+        }
         const track = audio.playClubTrack(trackId);
         if (track?.zh) speak(`现在播放，${track.zh}`);
         const fresh = getProfile();
@@ -1016,9 +1027,11 @@ function clubBarPanel(profile, feedback, selectedDrinkHanzi, leoReply) {
         '<div class="shcafe-replies" style="margin-bottom:14px">' +
           CLUB_TRACKS.map(t => {
             const isActive = playing && activeTrack?.id === t.id;
-            return '<button type="button" data-club-track="' + safe(t.id) + '" style="' + (isActive ? 'border-color:#ff2e9a;background:rgba(255,46,154,0.18);box-shadow:0 0 14px rgba(255,46,154,0.28);' : '') + '">' +
-              '<b lang="zh">' + (isActive ? '▶ ' : '🎵 ') + t.emoji + ' ' + safe(t.title) + ' · ' + safe(t.zh) + '</b>' +
-              '<small>' + safe(t.vibe) + ' · ' + t.bpm + ' BPM' + (isActive ? ' · NOW SPINNING 🔥' : ' · Click to Play') + '</small>' +
+            const owned = isClubTrackOwned(t);
+            const priceTag = owned ? (isActive ? ' · NOW SPINNING 🔥' : ' · Owned ✓ Tap to Play') : ' · 🔒 Unlock for ◉ ' + (t.coins || 10) + ' Coins';
+            return '<button type="button" data-club-track="' + safe(t.id) + '" style="' + (isActive ? 'border-color:#ff2e9a;background:rgba(255,46,154,0.18);box-shadow:0 0 14px rgba(255,46,154,0.28);' : !owned ? 'border-style:dashed;opacity:0.92;' : '') + '">' +
+              '<b lang="zh">' + (isActive ? '▶ ' : owned ? '🎵 ' : '🔒 ') + t.emoji + ' ' + safe(t.title) + ' · ' + safe(t.zh) + '</b>' +
+              '<small>' + safe(t.vibe) + ' · ' + t.bpm + ' BPM' + priceTag + '</small>' +
             '</button>';
           }).join("") +
         '</div>' +

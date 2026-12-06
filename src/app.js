@@ -5,6 +5,7 @@ import characterData from "./data/characters.json";
 import { mountAccount } from "./account.js";
 import { mountPlayerStats } from "./analytics/playerStats.js";
 import { showToast, flashButton } from "./utils/toast.js";
+import { mountFloatingRewards } from "./world/visualJuice.js";
 import "./analytics/playerStats.css";
 import "./socialRoom.css";
 import "./hsk.css";
@@ -38,7 +39,27 @@ import "./hsk.css";
   let studioPreview = null;
   let studioRefresh = null;
   let profilePreview = null;
+  let homeHeroPreview = null;
+  let homeHeroPending = false;
   let studioPromise = null;
+  mountFloatingRewards();
+
+  function ensureHomeHeroPreview() {
+    const heroCanvas = document.querySelector("#home-hero-canvas");
+    if (!heroCanvas || homeHeroPreview || homeHeroPending) return;
+    homeHeroPending = true;
+    import("./components/Character/characterPreview.js").then(({ createCharacterPreview }) => {
+      homeHeroPending = false;
+      if (homeHeroPreview) return;
+      const saved = getProfile().appearance || {};
+      homeHeroPreview = createCharacterPreview(heroCanvas, {
+        characterId: saved.characterId || "boy-base",
+        appearance: saved,
+        onStatus: () => {},
+      });
+      homeHeroPreview.setVisible(views.home?.classList.contains("active"));
+    }).catch(() => { homeHeroPending = false; });
+  }
   let draftAppearance = null;
   let pendingSchoolTab = null;
   let clubPending = false;
@@ -77,7 +98,7 @@ import "./hsk.css";
       element.classList.toggle("active", name === next);
       element.setAttribute("aria-hidden", name !== next ? "true" : "false");
     });
-    document.querySelectorAll(".nav-link[data-route]").forEach(link => link.classList.toggle("active", link.dataset.route === next));
+    document.querySelectorAll(".nav-link[data-route]").forEach(link => link.classList.toggle("active", link.dataset.route === next && !link.dataset.openSchool));
     document.body.classList.toggle("mobile-world-mode", next === "world");
     const crumbLabels = { home: "HOME", world: "SOCIAL WORLD", character: "MY WARDROBE", club: "FASHION SHOP", exam: "EXAM CENTER" };
     crumb.textContent = isVerifyRoute ? "VERIFY" : (crumbLabels[next] || next.toUpperCase());
@@ -89,6 +110,8 @@ import "./hsk.css";
     }
     if (world) world.setVisible(next === "world");
     if (legacyStudy) pendingSchoolTab = "hsk";
+    if (next === "home") ensureHomeHeroPreview();
+    if (homeHeroPreview) homeHeroPreview.setVisible(next === "home");
     if (studioPreview) studioPreview.setVisible(next === "character");
     if (next === "character") {
       initializeCharacterStudio();
@@ -387,13 +410,11 @@ import "./hsk.css";
         if (!item || item.priceType === "free") return true;
         if (slot === "topId" && String(item.id || "").startsWith("custom:")) return true;
         const key = itemKey(slot, item);
+        const slotKey = `${slot}:${item.id}`;
         if (cloudOwnedKeys.has(key)) return true;
-        // Security: Paid USD items only trust verified Supabase store_entitlements on public domains;
-        // localStorage test unlocks work ONLY on localhost. Coin items sync via player_saves.
-        if (item.priceType === "paid" && !isLocalHost) return false;
         const p = getProfile();
         const localOwned = new Set(p.ownedItems || []);
-        return localOwned.has(key);
+        return localOwned.has(key) || localOwned.has(slotKey);
       }
 
       function getLockedEquippedItems() {

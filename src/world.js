@@ -17,6 +17,8 @@ import { createVoiceSpeakingStudio } from "./world/voiceSpeaking.js";
 import { createDailyAndFriendsHub, createBundFireworks, isDailyChestReady, addNpcFriendship, getNpcLevelInfo } from "./world/dailyAndEvents.js";
 import { createApartmentDecorController } from "./world/apartmentDecor.js";
 import { createScooterController, createPetCompanion } from "./world/petAndScooter.js";
+import { createClubJukebox } from "./world/clubJukebox.js";
+import { createShanghaiAtmosphere } from "./world/visualJuice.js";
 
 export function createWorld(canvas) {
   const scene = new THREE.Scene();
@@ -2501,7 +2503,7 @@ export function createWorld(canvas) {
     { id: "skybridge-lounge", name: "Skybridge Skyline Lookout · 天桥观景坐席", x: 6.68, z: -6.68, icon: "🏙️", detail: "Panoramic elevated viewing lounge on the Lujiazui circular skybridge. Sit high above the crossroads, enjoy the breeze, and gaze at the Oriental Pearl and Shanghai Tower with friends.", action: "Sit & Enjoy View · 俯瞰陆家嘴全景", route: "skybridge", color: "#00e5ff" },
     { id: "wukang-bakery", name: "Wukang Bakery & Café · 武康路烘焙咖啡馆", x: -25.5, z: 8.0, icon: "🥐", detail: "Step inside Shanghai's famous French Concession bakery & café! Order Coconut Latte, Butterfly Pastry, and Egg Tarts in Mandarin with Baker Amy.", action: "Enter Wukang Bakery", route: "room", roomId: "wukang-cafe", color: "#e67e22" },
     { id: "night-market", name: "Shanghai Night Market · 城隍庙小吃铺", x: 17, z: -27.5, icon: "🏮", detail: "Talk to Chef Uncle Zhang in Mandarin, bargain for a friendly discount, and taste Pan-Fried Buns, Xiaolongbao, and Scallion Noodles!", action: "Enter Night Market", route: "room", roomId: "night-market", color: "#e11d48" },
-    { id: "nightclub", name: "Shanghai Neon Club & Bar · 外滩电音酒吧", x: -48, z: 10.1, icon: "🪩", detail: "Step inside Shanghai's hottest neon club & cocktail bar! Choose live DJ songs, groove on the glowing LED dancefloor, and order drinks in Mandarin with Bartender Leo!", action: "Enter Neon Club & Bar", route: "room", roomId: "nightclub", color: "#ec4899" },
+    { id: "nightclub", name: "Shanghai Neon Club & Bar · 外滩电音酒吧", x: -48, z: 10.1, icon: "🎧", detail: "Step inside Shanghai's hottest neon club & cocktail bar! Choose live DJ songs, groove on the glowing LED dancefloor, and order drinks in Mandarin with Bartender Leo!", action: "Enter Neon Club & Bar", route: "room", roomId: "nightclub", color: "#ec4899" },
     { id: "yugarden-pavilion", name: "Yu Garden Lotus Pavilion · 豫园荷风亭", x: -19.2, z: 28.5, icon: "🪷", detail: "Traditional Chinese garden pavilion overlooking the lotus koi pond and weeping willows. Take a seat at the carved stone tea table and enjoy a peaceful chat with classmates.", action: "Rest at Lotus Pavilion · 漫步荷风亭", route: "school", schoolTab: "circle", color: "#68b88b" },
     { id: "heritage-tram", name: "Nanjing Road Heritage Tram · 观光铛铛车", x: -3.5, z: 12.0, icon: "🚋", detail: "Vintage 1930s Shanghai electric streetcar circling the scenic metropolis loop. Step aboard, take a wooden window seat, and enjoy the sights.", action: "Board Heritage Tram · 登上铛铛车", route: "tram", color: "#851422" },
     { id: "metro-station", name: "Shanghai Metro Lujiazui Stn · 地铁站", x: 11.5, z: -6.5, icon: "🚇", detail: "Modern curved glass subway entrance for Shanghai Metro Line 2 and Line 14 with illuminated red M pylon and train departure timetable.", action: "View Metro Station · 乘上海地铁", route: "school", schoolTab: "circle", color: "#d91424" },
@@ -3737,6 +3739,8 @@ export function createWorld(canvas) {
     }
     const decorToggleBtn = document.querySelector("#world-decor-toggle");
     if (decorToggleBtn) decorToggleBtn.hidden = id !== "apartment";
+    const jukeboxToggleBtn = document.querySelector("#world-jukebox-toggle");
+    if (jukeboxToggleBtn) jukeboxToggleBtn.hidden = id !== "nightclub";
     scooter?.setRiding(false, true);
     if (id === "nightclub") {
       const track = audio.playClubTrack();
@@ -3836,6 +3840,8 @@ export function createWorld(canvas) {
     if (worldExit) worldExit.style.removeProperty("display");
     const decorToggleBtn = document.querySelector("#world-decor-toggle");
     if (decorToggleBtn) decorToggleBtn.hidden = true;
+    const jukeboxToggleBtn = document.querySelector("#world-jukebox-toggle");
+    if (jukeboxToggleBtn) jukeboxToggleBtn.hidden = true;
     if (roomExit) { roomExit.hidden = true; roomExit.style.removeProperty("display"); roomExit.style.removeProperty("position"); roomExit.style.removeProperty("top"); roomExit.style.removeProperty("left"); roomExit.style.removeProperty("transform"); roomExit.style.removeProperty("z-index"); }
     const activeEmoteBar = canvas.parentElement.querySelector(".world-emotes");
     if (activeEmoteBar) { activeEmoteBar.style.removeProperty("top"); activeEmoteBar.style.removeProperty("bottom"); }
@@ -4889,6 +4895,19 @@ export function createWorld(canvas) {
     audio.playClick();
     apartmentDecor.open();
   });
+
+  // Worldmates v17: Neon Bar DJ Jukebox + Cozy 3D Blossom/Ember Atmosphere + Confetti Bursts
+  const shanghaiAtmosphere = createShanghaiAtmosphere(scene);
+  const clubJukebox = createClubJukebox(worldFrame, {
+    onCelebrate: () => shanghaiAtmosphere.triggerConfetti(player.position, insideRoom ? insideRoom.layer : 0),
+  });
+  document.querySelector("#world-jukebox-toggle")?.addEventListener("click", () => {
+    audio.playClick();
+    clubJukebox.open();
+  });
+  window.addEventListener("worldmates:celebrate-burst", () => {
+    shanghaiAtmosphere.triggerConfetti(player.position, insideRoom ? insideRoom.layer : 0);
+  });
   let cleanHudMode = false;
 
   function setQuestsOpen(open) {
@@ -5799,10 +5818,11 @@ export function createWorld(canvas) {
       if (!isRidingTram) tramHudBtn.hidden = true;
     }
 
-    // Worldmates v16 live 3D systems: E-Scooter wheels & lean, 3D Pet Companion follow, Bund Fireworks bursts
+    // Worldmates v16/v17 live 3D systems: E-Scooter, 3D Pet, Bund Fireworks & Blossom/Ember Atmosphere
     scooter.update(dt, horizontalVelocity.length(), side, Boolean(insideRoom));
     petCompanion.update(dt, time, player.position, player.position.y, insideRoom);
     bundFireworks.update(dt, Boolean(insideRoom));
+    shanghaiAtmosphere.update(dt, time, player.position, currentSkyMode, insideRoom);
 
     // 6. Contextual Action & Sit HUD Dock (Indoors in EVERY house + Outdoors near chairs/stalls)
     const sitEmoteBtn = emoteBar.querySelector('[data-world-emote="Sit"]');

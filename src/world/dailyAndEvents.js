@@ -10,7 +10,7 @@ const todayStr = () => {
 };
 
 export const DAILY_REWARDS = [
-  { day: 1, icon: "🪙", label: "+25 Coins",      coins: 25,  xp: 10, treats: 0 },
+  { day: 1, icon: "💰", label: "+25 Coins",      coins: 25,  xp: 10, treats: 0 },
   { day: 2, icon: "✨", label: "+40 XP · +15◉",  coins: 15,  xp: 40, treats: 0 },
   { day: 3, icon: "🧋", label: "+45 Coins",      coins: 45,  xp: 15, treats: 1 },
   { day: 4, icon: "📚", label: "+60 XP · +25◉",  coins: 25,  xp: 60, treats: 0 },

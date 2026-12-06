@@ -22,12 +22,20 @@ async function validStripeSignature(rawBody: string, signatureHeader: string, se
   return signatures.some(signature => constantTimeEqual(signature, expected));
 }
 
+const COIN_PACK_GRANTS: Record<string, number> = {
+  "coins-20": 20,
+  "coins-70": 70,
+  "coins-130": 130,
+  "coins-300": 300,
+};
+
 const ONE_TIME_PRODUCTS = new Set([
   "cert-a1", "cert-a2", "cert-b1",
   "pro-b2", "pro-c1", "pro-c2", "pro-b2-c2-bundle",
-  "fit-cyber-tech", "fit-crimson-dragon", "fit-hanfu-tang", "fit-academy-blazer",
-  "fit-crimson-pants", "fit-dragon-kicks", "fit-cyber-kicks",
-  "gear-halo", "gear-crown", "gear-cyber-wings", "gear-angel-wings",
+  "fit-cyber-tech", "fit-crimson-dragon", "fit-jade-qipao", "fit-hanfu-tang", "fit-academy-blazer", "fit-shanghai-ceo", "fit-imperial-hanfu",
+  "fit-crimson-pants", "fit-hanfu-trousers", "fit-cyber-cargo",
+  "fit-dragon-kicks", "fit-cyber-kicks", "fit-silk-slippers",
+  "gear-cyber-visor", "gear-bamboo-hat", "gear-halo", "gear-crown", "gear-cyber-wings", "gear-angel-wings", "gear-phoenix-wings",
 ]);
 
 function response(status: number, data: Record<string, unknown>) {
@@ -81,6 +89,17 @@ Deno.serve(async request => {
           stripe_session_id: checkout.id, updated_at: new Date().toISOString(),
         }, { onConflict: "user_id,product_key" });
         if (entitlementError) throw entitlementError;
+      } else if (checkout.mode === "payment" && checkout.payment_status === "paid" && userId && COIN_PACK_GRANTS[productKey]) {
+        const grantCoins = COIN_PACK_GRANTS[productKey];
+        const { data: saveRow } = await admin.from("player_saves").select("profile").eq("user_id", userId).maybeSingle();
+        const prevProfile = saveRow?.profile && typeof saveRow.profile === "object" ? saveRow.profile : {};
+        const nextCoins = (Number(prevProfile.coins) || 0) + grantCoins;
+        const { error: coinError } = await admin.from("player_saves").upsert({
+          user_id: userId,
+          profile: { ...prevProfile, coins: nextCoins },
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+        if (coinError) throw coinError;
       } else if (checkout.mode === "payment" && checkout.payment_status === "paid" && userId && ONE_TIME_PRODUCTS.has(productKey)) {
         const { error: entitlementError } = await admin.from("store_entitlements").upsert({
           user_id: userId,

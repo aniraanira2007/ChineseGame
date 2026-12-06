@@ -7,7 +7,7 @@
 .vrm-delete-chip:hover{background:#ef4444;color:#fff}
 .vrm-upload-box{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border-radius:10px;background:linear-gradient(135deg,#eef6ff,#f7f0ff);border:1px dashed #9b87f5}
 .vrm-upload-copy{flex:1;min-width:0}
-.vrm-upload-copy b{display:block;font-size:11px;color:#3b2e6e}
+.vrm-upload-copy > b{display:block;font-size:11px;color:#3b2e6e}
 .vrm-upload-copy small{display:block;font-size:10px;color:#665c8a;margin-top:2px;line-height:1.45}
 .vrm-upload-btn{flex-shrink:0;padding:8px 13px;border-radius:8px;background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;font-size:10.5px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(99,102,241,.28);white-space:nowrap}
 .vrm-upload-btn:hover{filter:brightness(1.08)}

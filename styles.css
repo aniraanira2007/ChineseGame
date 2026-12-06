@@ -38,3 +38,260 @@ html,body{max-width:100%;overflow-x:clip}
 .install-step-card b{display:block;font-size:13px;color:#0f172a;margin-bottom:6px}
 .install-step-card ol{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:#334155}
 .install-guide-done{width:100%}
+
+
+/* ==========================================================================
+   WORLDMATES v17: LIVE 3D HOME HERO, XP LEVEL BAR, TROPHY WALL & FLOAT JUICE
+   ========================================================================== */
+.topbar-level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fffefa;
+  border: 1px solid #e2e8e0;
+  cursor: pointer;
+  font-size: 11px;
+  color: #334155;
+}
+.topbar-level-pill:hover { border-color: #93c5fd; background: #f8fafc; }
+.topbar-lv-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+}
+.topbar-xp-bar {
+  width: 52px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  display: inline-block;
+}
+.topbar-xp-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #ec4899, #f59e0b);
+  transition: width 0.35s ease;
+}
+.coin-topup-pill {
+  cursor: pointer;
+  border: 1px solid #fde68a !important;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.coin-plus-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.hero-play-btn {
+  background: linear-gradient(135deg, #2563eb, #7c3aed) !important;
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.32) !important;
+}
+.hero-3d-stage {
+  position: relative;
+  height: 360px;
+  min-width: 280px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, #312e81 0%, #1e1b4b 48%, #0f172a 100%);
+  border: 1.5px solid rgba(196, 181, 253, 0.35);
+  box-shadow: 0 22px 50px rgba(30, 27, 75, 0.28);
+}
+.hero-3d-glow {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(circle at 50% 42%, rgba(244, 114, 182, 0.32), rgba(56, 189, 248, 0.16) 42%, transparent 70%);
+  pointer-events: none;
+}
+.hero-3d-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+  z-index: 1;
+  cursor: grab;
+}
+.hero-3d-top-badges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.hero-live-pill, .hero-lv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.hero-live-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+.hero-3d-bottom-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.hero-3d-features {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+.hero-3d-features span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.hero-3d-actions { display: flex; gap: 7px; }
+.hero-3d-btn {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hero-3d-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.hero-3d-btn.is-play {
+  border: 0;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
+}
+
+/* Trophy Wall in Profile Modal */
+.profile-trophies-box {
+  margin: 14px 0;
+  text-align: left;
+  padding: 13px;
+  border-radius: 12px;
+  background: #faf9f5;
+  border: 1px solid #e7e5dc;
+}
+.profile-trophies-box h3 { margin: 0 0 9px; font-size: 13px; color: #1e293b; }
+.profile-trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.trophy-badge {
+  padding: 8px 5px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  text-align: center;
+  opacity: 0.55;
+  filter: grayscale(0.8);
+}
+.trophy-badge.is-unlocked {
+  opacity: 1;
+  filter: none;
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, #fffbeb, #ffffff);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.18);
+}
+.trophy-badge span { display: block; font-size: 20px; line-height: 1.1; }
+.trophy-badge b { display: block; font-size: 9.5px; color: #0f172a; margin-top: 3px; }
+.trophy-badge small { display: block; font-size: 8.5px; color: #b45309; font-weight: 800; }
+
+/* Floating +Coins / +XP Reward Popups */
+.wm-float-rewards-host {
+  position: fixed;
+  top: 72px;
+  right: 22px;
+  z-index: 220;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.wm-float-pill {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.25);
+  animation: wmFloatUp 1.4s ease-out forwards;
+}
+.wm-float-pill.is-coins { background: linear-gradient(135deg, #d97706, #f59e0b); }
+.wm-float-pill.is-xp    { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+.wm-float-pill.is-level { background: linear-gradient(135deg, #ec4899, #f59e0b); font-size: 15px; }
+@keyframes wmFloatUp {
+  0%   { opacity: 0; transform: translateY(14px) scale(0.85); }
+  18%  { opacity: 1; transform: translateY(0) scale(1.04); }
+  75%  { opacity: 1; transform: translateY(-18px) scale(1); }
+  100% { opacity: 0; transform: translateY(-38px) scale(0.95); }
+}
+
+@media (max-width: 720px) {
+  .topbar-xp-bar { display: none; }
+  .hero-3d-stage { height: 320px; min-width: 0; width: 100%; }
+  .profile-trophy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
+/* v17 bug-fix polish: Home hero gap + Profile modal z-index above world toasts */
+.welcome-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr) !important;
+  gap: 28px !important;
+  align-items: center !important;
+}
+.welcome-row > div:first-child { min-width: 0; }
+.profile-modal-backdrop,
+.world-modal-backdrop { z-index: 260 !important; }
+@media (max-width: 900px) {
+  .welcome-row { grid-template-columns: 1fr !important; gap: 18px !important; }
+}

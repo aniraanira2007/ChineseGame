@@ -33,12 +33,29 @@ function save() {
 
 function render() {
   const level = levelFor(profile.xp);
+  const xpInLevel = (profile.xp || 0) % 100;
   document.querySelectorAll("[data-player-name]").forEach(el => { el.textContent = profile.name; });
   document.querySelectorAll("[data-player-level]").forEach(el => { el.textContent = level; });
   document.querySelectorAll("[data-player-title]").forEach(el => { el.textContent = titleFor(level); });
   document.querySelectorAll("[data-profile-xp]").forEach(el => { el.textContent = profile.xp; });
   document.querySelectorAll("[data-profile-coins]").forEach(el => { el.textContent = profile.coins; });
   document.querySelectorAll("[data-profile-lessons]").forEach(el => { el.textContent = profile.lessons; });
+  document.querySelectorAll("[data-xp-progress-fill]").forEach(el => { el.style.width = `${xpInLevel}%`; });
+  document.querySelectorAll("[data-xp-progress-label]").forEach(el => { el.textContent = `${xpInLevel}/100`; });
+  const trophyGrid = document.querySelector("#profile-trophy-grid");
+  if (trophyGrid) {
+    const trophies = [
+      { icon: "🌱", name: "First Word",      ok: profile.achievements.includes("first-answer") || (profile.wordCollection?.length || 0) > 0 },
+      { icon: "🍜", name: "Boba Master",     ok: (profile.bobaRushBest || 0) >= 200 || profile.achievements.includes("boba-master") },
+      { icon: "🎤", name: "Voice Speaker",   ok: (profile.voiceTotalSpoken || 0) >= 1 },
+      { icon: "🛋️", name: "Loft Designer",   ok: (profile.apartmentDecor?.placed?.length || 0) >= 4 },
+      { icon: "🐼", name: "Pet Bestie",      ok: (profile.pet?.bondXp || 0) >= 15 },
+      { icon: "🎧", name: "Shanghai DJ",     ok: profile.achievements.includes("shanghai-dj") || (profile.ownedItems || []).some(k => String(k).startsWith("track:")) },
+      { icon: "🛍️", name: "Fashionista",     ok: profile.achievements.includes("fashion-buyer") || (profile.ownedItems || []).some(k => !String(k).startsWith("track:")) },
+      { icon: "🔥", name: "Study Streak",    ok: (profile.studyStreak || 0) >= 3 || (profile.dailyChest?.streak || 0) >= 2 },
+    ];
+    trophyGrid.innerHTML = trophies.map(t => `<div class="trophy-badge ${t.ok ? "is-unlocked" : ""}"><span>${t.icon}</span><b>${t.name}</b><small>${t.ok ? "Unlocked ✓" : "Locked"}</small></div>`).join("");
+  }
   const streakTier = profile.studyStreak >= 500 ? "diamond" : profile.studyStreak >= 300 ? "ruby" : "gold";
   document.querySelectorAll("[data-study-streak]").forEach(el => {
     el.textContent = profile.studyStreak;

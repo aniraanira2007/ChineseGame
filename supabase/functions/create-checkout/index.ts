@@ -16,6 +16,11 @@ interface ProductSpec {
 }
 
 const PRODUCTS: Record<string, ProductSpec> = {
+  // In-Game Worldmates Coin Top-Up Packs ($1 = 20 Coins base + escalating bonus!)
+  "coins-20":           { mode: "payment",      envKey: "STRIPE_PRICE_COINS_20",       amountCents: 100,  name: "Worldmates 20 Coins (Starter Pouch)", returnHash: "#club" },
+  "coins-70":           { mode: "payment",      envKey: "STRIPE_PRICE_COINS_70",       amountCents: 299,  name: "Worldmates 70 Coins (+17% Bonus)",    returnHash: "#club" },
+  "coins-130":          { mode: "payment",      envKey: "STRIPE_PRICE_COINS_130",      amountCents: 499,  name: "Worldmates 130 Coins (+30% Bonus)",   returnHash: "#club" },
+  "coins-300":          { mode: "payment",      envKey: "STRIPE_PRICE_COINS_300",      amountCents: 999,  name: "Worldmates 300 Coins (+50% Bonus)",   returnHash: "#club" },
   // Club Subscription
   "club-monthly":       { mode: "subscription", envKey: "STRIPE_PRICE_CLUB_MONTHLY",   amountCents: 500,  name: "Worldmates Club Monthly",           returnHash: "#club" },
   // Chinese Certificates (A1-B1) & Pro Mastery (B2-C2)
