@@ -9,4 +9,5 @@ export const supabaseClient = projectUrl && publicKey
   ? createClient(projectUrl, publicKey)
   : null;
 
-export const paymentsEnabled = Boolean(supabaseClient) && import.meta.env.VITE_PAYMENTS_ENABLED !== "false";
+// PayPal checkout Edge Functions are live on Supabase; enable checkout whenever Supabase is connected.
+export const paymentsEnabled = Boolean(supabaseClient);
