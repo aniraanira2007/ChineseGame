@@ -1,6 +1,7 @@
 import { supabaseClient, paymentsEnabled } from "../supabaseClient.js";
 import { getProfile, updateProfile } from "../profile.js";
 import { showToast } from "./toast.js";
+import { openQuickAuthModal } from "./quickAuthModal.js";
 
 function isValidPayPalUrl(url) {
   return typeof url === "string" && (
@@ -31,12 +32,18 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
 
   const { data: sess } = await supabaseClient.auth.getSession();
   if (!sess?.session) {
-    const profileModal = document.querySelector("#profile-modal");
-    if (profileModal) profileModal.hidden = false;
+    openQuickAuthModal({
+      title: `Quick Sign-In for ${label}`,
+      subtitle: "Sign in 1 time (Email & Password only) — we'll open PayPal automatically right after and keep you logged in forever!",
+      onSuccess: () => {
+        showToast(`💳 Continuing to PayPal for ${label}…`, "info", 2600);
+        startPayPalCheckout(productKey, { label, price });
+      },
+    });
     return {
       ok: false,
       needsAuth: true,
-      message: "Sign in to your Worldmates account first so your Coins & unlocks save permanently.",
+      message: "Sign in once in the popup — your PayPal checkout will open automatically!",
     };
   }
 

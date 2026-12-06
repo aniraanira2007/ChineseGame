@@ -7,6 +7,7 @@ import { mountPlayerStats } from "./analytics/playerStats.js";
 import { showToast, flashButton } from "./utils/toast.js";
 import { startPayPalCheckout, handlePayPalReturn } from "./utils/paypalCheckout.js";
 import { openBuyCoinsModal } from "./utils/coinUpsellModal.js";
+import { mountOneTimeLoginExperience } from "./utils/quickAuthModal.js";
 import { mountFloatingRewards } from "./world/visualJuice.js";
 import "./analytics/playerStats.css";
 import "./socialRoom.css";
@@ -1379,4 +1380,5 @@ import "./hsk.css";
 
   navigate(location.hash.slice(1) || "home");
   maybeStartWelcomeFlow();
+  mountOneTimeLoginExperience();
 })();

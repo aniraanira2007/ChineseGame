@@ -65,8 +65,8 @@ Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return respond(405, { error: "Use POST." });
 
-  const clientId = Deno.env.get("PAYPAL_CLIENT_ID")?.trim();
-  const clientSecret = Deno.env.get("PAYPAL_CLIENT_SECRET")?.trim();
+  const clientId = Deno.env.get("PAYPAL_CLIENT_ID")?.replace(/\s+/g, "");
+  const clientSecret = Deno.env.get("PAYPAL_CLIENT_SECRET")?.replace(/\s+/g, "");
   const configuredMode = (Deno.env.get("PAYPAL_MODE") || "").trim().toLowerCase();
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");

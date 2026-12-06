@@ -77,25 +77,28 @@ async function getPayPalAuth(clientId: string, clientSecret: string, configuredM
   if (configuredMode === "sandbox") {
     const sb = await fetchPayPalToken(sandboxUrl, clientId, clientSecret);
     if (sb.ok && sb.token) return { baseUrl: sandboxUrl, token: sb.token, mode: "sandbox" };
-    throw new Error("PayPal Sandbox credentials were rejected.");
+    throw new Error(`PayPal Sandbox rejected keys (ID len ${clientId.length}, Secret len ${clientSecret.length}).`);
   }
 
   const live = await fetchPayPalToken(liveUrl, clientId, clientSecret);
   if (live.ok && live.token) return { baseUrl: liveUrl, token: live.token, mode: "live" };
 
-  if (configuredMode !== "live") {
-    const sb = await fetchPayPalToken(sandboxUrl, clientId, clientSecret);
-    if (sb.ok && sb.token) return { baseUrl: sandboxUrl, token: sb.token, mode: "sandbox" };
+  const sb = await fetchPayPalToken(sandboxUrl, clientId, clientSecret);
+  if (sb.ok && sb.token) {
+    if (configuredMode === "live") {
+      throw new Error("Those are PayPal SANDBOX keys! In PayPal Developer Dashboard, switch the top toggle from Sandbox to LIVE, create a Live App, and paste those Live keys into Supabase.");
+    }
+    return { baseUrl: sandboxUrl, token: sb.token, mode: "sandbox" };
   }
-  throw new Error("PayPal credentials were rejected. Check PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET.");
+  throw new Error(`PayPal rejected keys (ID: ${clientId.length} chars, Secret: ${clientSecret.length} chars). Make sure you used PayPal's Copy icon for both Client ID and Secret Key (and didn't swap them).`);
 }
 
 Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return respond(405, { error: "Use POST." });
 
-  const clientId = Deno.env.get("PAYPAL_CLIENT_ID")?.trim();
-  const clientSecret = Deno.env.get("PAYPAL_CLIENT_SECRET")?.trim();
+  const clientId = Deno.env.get("PAYPAL_CLIENT_ID")?.replace(/\s+/g, "");
+  const clientSecret = Deno.env.get("PAYPAL_CLIENT_SECRET")?.replace(/\s+/g, "");
   const configuredMode = (Deno.env.get("PAYPAL_MODE") || "").trim().toLowerCase();
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -147,7 +150,7 @@ Deno.serve(async request => {
           paypal: {
             experience_context: {
               brand_name: "Worldmates",
-              landing_page: "LOGIN",
+              landing_page: "NO_PREFERENCE",
               shipping_preference: "NO_SHIPPING",
               user_action: "PAY_NOW",
               return_url: `${appBaseUrl}/?paypal=return&product=${encodeURIComponent(productKey)}${spec.returnHash}`,

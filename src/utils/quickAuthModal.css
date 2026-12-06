@@ -1,0 +1,215 @@
+/* ==========================================================================
+   WORLDMATES v26: ULTRA-FAST 1-TIME QUICK SIGN-IN MODAL (2 FIELDS ONLY)
+   ========================================================================== */
+.wm-qauth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(8px);
+  isolation: isolate;
+}
+.wm-qauth-backdrop[hidden] { display: none !important; }
+
+.wm-qauth-card {
+  position: relative;
+  width: min(410px, 100%);
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.38);
+  padding: 24px 22px 20px;
+  color: #0f172a;
+}
+
+.wm-qauth-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.wm-qauth-close:hover { background: #e2e8f0; color: #0f172a; }
+
+.wm-qauth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.wm-qauth-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #f5e1c6;
+  color: #bc7e49;
+  display: grid;
+  place-items: center;
+  font-family: Georgia, serif;
+  font-weight: 900;
+  font-size: 19px;
+}
+.wm-qauth-brand span {
+  font: 900 13px 'Nunito', sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #43836e;
+}
+
+.wm-qauth-card h2 {
+  margin: 0 0 6px;
+  font: 900 22px/1.2 'Nunito', sans-serif;
+  color: #0f172a;
+}
+.wm-qauth-sub {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.wm-qauth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  margin-bottom: 14px;
+}
+.wm-qauth-tab {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #475569;
+  font: 800 12.5px 'Nunito', sans-serif;
+  cursor: pointer;
+}
+.wm-qauth-tab.is-active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.wm-qauth-form {
+  display: grid;
+  gap: 10px;
+}
+.wm-qauth-field {
+  display: grid;
+  gap: 4px;
+}
+.wm-qauth-field span {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #334155;
+}
+.wm-qauth-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border-radius: 11px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font: 600 13.5px 'DM Sans', sans-serif;
+  outline: none;
+}
+.wm-qauth-field input:focus {
+  border-color: #43836e;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(67, 131, 110, 0.16);
+}
+
+.wm-qauth-status {
+  margin: 2px 0 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #eef2ff;
+  color: #3730a3;
+}
+.wm-qauth-status.is-error {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.wm-qauth-status.is-success {
+  background: #ecfdf5;
+  color: #166534;
+}
+
+.wm-qauth-submit {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2f7d57, #15803d);
+  color: #ffffff;
+  font: 900 13.5px 'Nunito', sans-serif;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(21, 128, 61, 0.25);
+}
+.wm-qauth-submit:hover { filter: brightness(1.06); }
+.wm-qauth-submit:disabled { opacity: 0.7; cursor: wait; }
+
+.wm-qauth-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.wm-qauth-perks span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.wm-qauth-guest {
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #64748b;
+  font: 700 12px 'Nunito', sans-serif;
+  cursor: pointer;
+}
+.wm-qauth-guest:hover { background: #f1f5f9; color: #334155; }
+
+/* Topbar compact Sign In button (auto-hidden once signed in!) */
+.topbar-signin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1.5px solid #43836e;
+  border-radius: 999px;
+  background: #eff5ef;
+  color: #2f6b57;
+  font: 800 11.5px 'Nunito', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.topbar-signin-pill:hover { background: #43836e; color: #ffffff; }
+.topbar-signin-pill[hidden] { display: none !important; }
