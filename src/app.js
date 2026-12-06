@@ -109,6 +109,7 @@ import "./hsk.css";
       document.body.classList.remove("game-fullscreen");
     }
     if (world) world.setVisible(next === "world");
+    window.dispatchEvent(new CustomEvent("worldmates:route-change", { detail: { route: next } }));
     if (legacyStudy) pendingSchoolTab = "hsk";
     if (next === "home") ensureHomeHeroPreview();
     if (homeHeroPreview) homeHeroPreview.setVisible(next === "home");
