@@ -320,12 +320,20 @@ export function mountClubStore(root) {
     if (error) { render(); return; }
     session = data.session;
     if (session?.user) {
-      const [subResult, entResult] = await Promise.all([
+      const [subResult, entResult, saveResult] = await Promise.all([
         supabaseClient.from("store_subscriptions").select("status,current_period_end").eq("user_id", session.user.id).maybeSingle(),
         supabaseClient.from("store_entitlements").select("product_key").eq("user_id", session.user.id).eq("active", true),
+        supabaseClient.from("player_saves").select("profile").eq("user_id", session.user.id).maybeSingle(),
       ]);
       if (!subResult.error) membership = subResult.data;
       if (!entResult.error) cloudOwned = new Set((entResult.data || []).map(row => row.product_key));
+      const cloudCoins = Number(saveResult?.data?.profile?.coins);
+      const localCoins = Number(getProfile().coins) || 0;
+      if (!saveResult.error && Number.isFinite(cloudCoins) && cloudCoins > localCoins) {
+        const diff = cloudCoins - localCoins;
+        updateProfile({ coins: cloudCoins });
+        showToast(`💰 +◉ ${diff} Coins added to your balance!`, "success", 3600);
+      }
     }
     render();
   }
@@ -493,9 +501,11 @@ export function mountClubStore(root) {
       return;
     }
     if (!session) {
-      status = "Open your Player Profile and sign in first so your Coins/purchase save permanently to your account.";
+      status = "Sign in to your Worldmates account first so your Coins & purchases save permanently.";
       statusKind = "error";
       showToast(`🔒 ${status}`, "warning", 3600);
+      const profileModal = document.querySelector("#profile-modal");
+      if (profileModal) profileModal.hidden = false;
       render();
       return;
     }

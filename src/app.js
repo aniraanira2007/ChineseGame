@@ -1382,9 +1382,10 @@ import "./hsk.css";
   const searchParams = new URLSearchParams(window.location.search);
   const checkoutState = searchParams.get("checkout");
   if (checkoutState === "success") {
-    showToast("✓ Payment successful! Syncing your new unlock to your account…", "success", 4200);
+    showToast("✓ Payment successful! Syncing your Coins & unlocks…", "success", 4200);
     window.dispatchEvent(new CustomEvent("worldmates:entitlements-refresh"));
-    setTimeout(() => window.dispatchEvent(new CustomEvent("worldmates:entitlements-refresh")), 2500);
+    setTimeout(() => window.dispatchEvent(new CustomEvent("worldmates:entitlements-refresh")), 1500);
+    setTimeout(() => window.dispatchEvent(new CustomEvent("worldmates:entitlements-refresh")), 4500);
     history.replaceState(null, "", `${window.location.pathname}${window.location.hash || "#home"}`);
   } else if (checkoutState === "cancelled") {
     showToast("Checkout was cancelled. No payment was taken.", "info", 3200);

@@ -102,8 +102,14 @@ Deno.serve(async request => {
   });
 
   if (spec.mode === "subscription") {
-    if (!priceId) return respond(503, { error: "Club subscription price is not configured in Stripe yet." });
-    fields.set("line_items[0][price]", priceId);
+    if (priceId) {
+      fields.set("line_items[0][price]", priceId);
+    } else {
+      fields.set("line_items[0][price_data][currency]", "usd");
+      fields.set("line_items[0][price_data][unit_amount]", String(spec.amountCents));
+      fields.set("line_items[0][price_data][recurring][interval]", "month");
+      fields.set("line_items[0][price_data][product_data][name]", spec.name);
+    }
     fields.set("line_items[0][quantity]", "1");
     fields.set("subscription_data[metadata][user_id]", user.id);
     fields.set("subscription_data[metadata][product_key]", productKey);
