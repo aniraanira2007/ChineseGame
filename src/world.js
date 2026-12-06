@@ -5047,6 +5047,12 @@ export function createWorld(canvas) {
     speechBubbleTimer = 5.0;
   }
 
+  window.addEventListener("world:player-speech", event => {
+    const txt = String(event.detail?.text || "").trim();
+    if (!txt) return;
+    showPlayerSpeechBubble(txt.slice(0, 42), String(event.detail?.name || getProfile().name || "You"));
+  });
+
   function speakMandarinQuick(text) {
     speakMandarin(text);
   }
@@ -5142,6 +5148,15 @@ export function createWorld(canvas) {
     if (event.code === "KeyH" && !event.repeat) { setCleanHud(!cleanHudMode); return; }
     if (event.code === "KeyR" && !event.repeat) { toggleScooterRide(); return; }
     if (event.code === "KeyK" && !event.repeat) { toggleBundFireworks(); return; }
+    if (event.code === "KeyM" && !event.repeat) { document.querySelector("#world-mic-toggle")?.click(); return; }
+    if (event.code === "Enter" && !event.repeat) {
+      const inlineChat = document.querySelector("#world-inline-chat-input");
+      if (inlineChat && document.activeElement !== inlineChat) {
+        event.preventDefault();
+        inlineChat.focus();
+        return;
+      }
+    }
     const emotes = { Digit1: "Wave", Digit2: "Sit", Digit3: "Dance", Digit4: "Celebrate" };
     if (emotes[event.code] && !event.repeat) { playEmote(emotes[event.code]); return; }
     if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) { if (scenicMode) exitScenicMode(); autoWalkTarget = null; autoWalkWaypoints = []; if (mapRouteActive) worldMapStatus.textContent = "Walking stopped. Choose another destination or use the controls."; mapRouteActive = false; if (findSchool) findSchool.innerHTML = "🏫 Walk to the School Gate <span>along the road →</span>"; if (findCulture) findCulture.innerHTML = "🌏 Explore Culture Street <span>three stalls · three stories</span>"; }

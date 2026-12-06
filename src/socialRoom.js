@@ -18,7 +18,7 @@ const allowedShoes = new Set(wardrobeShoes.map(s => s.id));
 const allowedHeadwear = new Set(wardrobeHeadwear.map(h => h.id));
 const allowedBackGear = new Set(wardrobeBackGear.map(b => b.id));
 const allowedRooms = new Set(["plaza", "classroom", "teahouse", "library", "home", "food", "dumpling", "cafe", "museum", "studio", "garden", "garden-hall", "culture-house", "gym", "restaurant", "math-house", "coffee-house", "apartment", "milktea", "mall", "tourist-center", "wukang-cafe", "night-market", "nightclub", "study-loft", "future-hub"]);
-const voiceEnabledByConfig = import.meta.env.VITE_VOICE_ENABLED === "true";
+const voiceEnabledByConfig = import.meta.env.VITE_VOICE_ENABLED !== "false";
 const h = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
 function readSet(key) {
@@ -73,6 +73,114 @@ export function mountSocialRoom(root, { scene = null, camera = null, localPlayer
   const toggleMicBtn = document.querySelector("#video-toggle-mic");
   const minimizeBtn = document.querySelector("#video-dock-minimize");
   const leaveBtn = document.querySelector("#video-dock-leave");
+
+  // Always-visible 3D HUD Live Mic & Inline Room Chat Bar (v18)
+  const hudMicBtn = document.querySelector("#world-mic-toggle");
+  const hudChatForm = document.querySelector("#world-inline-chat-form");
+  const hudChatInput = document.querySelector("#world-inline-chat-input");
+  const hudLiveFeed = document.querySelector("#world-live-feed");
+  let micMeterCtx = null;
+  let micMeterRaf = 0;
+
+  function syncHudMicUi(isLive, speaking = false) {
+    if (!hudMicBtn) return;
+    hudMicBtn.classList.toggle("is-live", Boolean(isLive));
+    hudMicBtn.classList.toggle("is-speaking", Boolean(isLive && speaking));
+    const lbl = hudMicBtn.querySelector(".comms-mic-label");
+    if (lbl) lbl.textContent = isLive ? "Live" : "Mic";
+    hudMicBtn.title = isLive ? "Microphone is LIVE — Tap or press M to mute" : "Open Microphone to Talk Live with Friends (Key M)";
+  }
+
+  function stopMicMeter() {
+    if (micMeterRaf) { cancelAnimationFrame(micMeterRaf); micMeterRaf = 0; }
+    try { micMeterCtx?.close(); } catch {}
+    micMeterCtx = null;
+    syncHudMicUi(false, false);
+  }
+
+  function startMicMeter(stream) {
+    stopMicMeter();
+    syncHudMicUi(true, false);
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      micMeterCtx = new AC();
+      const src = micMeterCtx.createMediaStreamSource(stream);
+      const analyser = micMeterCtx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const loop = () => {
+        if (!voiceEnabled || !micActive || !micMeterCtx) { syncHudMicUi(Boolean(voiceEnabled && micActive), false); return; }
+        analyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) sum += data[i];
+        const avg = sum / data.length;
+        syncHudMicUi(true, avg > 14);
+        micMeterRaf = requestAnimationFrame(loop);
+      };
+      micMeterRaf = requestAnimationFrame(loop);
+    } catch {
+      syncHudMicUi(true, false);
+    }
+  }
+
+  function pushLiveFeed(sender, text, kind = "peer") {
+    if (!hudLiveFeed || !text) return;
+    const row = document.createElement("div");
+    row.className = `world-live-msg ${kind === "self" ? "is-self" : kind === "sys" ? "is-sys" : ""}`;
+    row.innerHTML = kind === "sys"
+      ? h(text)
+      : `<b>${h(sender)}:</b><span>${h(text)}</span>`;
+    hudLiveFeed.appendChild(row);
+    while (hudLiveFeed.children.length > 4) hudLiveFeed.firstElementChild?.remove();
+    setTimeout(() => {
+      row.style.transition = "opacity 0.4s ease";
+      row.style.opacity = "0";
+      setTimeout(() => row.remove(), 420);
+    }, 18000);
+  }
+
+  async function toggleAudioMicHud() {
+    if (voiceEnabled && localStream) {
+      await stopVoice("Microphone turned off.");
+      stopMicMeter();
+      showToast("🔇 Microphone muted.", "info", 1800);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      showToast("🎙️ Microphone is not supported in this browser — use the chat box beside it!", "warning", 3000);
+      return;
+    }
+    const lbl = hudMicBtn?.querySelector(".comms-mic-label");
+    if (lbl) lbl.textContent = "…";
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+      voiceEnabled = true;
+      micActive = true;
+      cameraActive = false;
+      callActive = false;
+      startMicMeter(localStream);
+      if (joinToggle && !joinToggle.checked && session) {
+        joinToggle.checked = true;
+        await trackPresence().catch(() => {});
+      }
+      updateVoicePeers();
+      if (session && subscribed) {
+        showToast("🎙️ Mic LIVE! Friends nearby can hear you now (press M to mute).", "success", 2800);
+        pushLiveFeed("", "🎙️ Your microphone is LIVE for nearby friends.", "sys");
+      } else {
+        showToast("🎙️ Mic ON! Sign in from your Profile so real friends in Shanghai can hear you live.", "info", 3400);
+        pushLiveFeed("", "🎙️ Mic ON (sign in from Profile so friends can hear you live).", "sys");
+      }
+    } catch (err) {
+      syncHudMicUi(false, false);
+      showToast("🎙️ Microphone permission denied — allow mic access or type in the chat box beside it!", "warning", 3400);
+    }
+  }
 
   function voiceMessage(message) { if (voiceStatus) voiceStatus.textContent = message; }
 
@@ -282,6 +390,7 @@ export function mountSocialRoom(root, { scene = null, camera = null, localPlayer
       videoToggleBtn.classList.remove("is-active");
     }
     if (voiceToggle) voiceToggle.textContent = "Start nearby voice";
+    stopMicMeter();
     voiceMessage(message);
     updateVideoCount();
   }
@@ -631,8 +740,12 @@ export function mountSocialRoom(root, { scene = null, camera = null, localPlayer
       .on("broadcast", { event: "rtc" }, ({ payload }) => { receiveSignal(payload); })
       .on("broadcast", { event: "chat" }, ({ payload }) => {
         if (!payload || payload.userId === session?.user?.id || typeof payload.text !== "string" || payload.text.length > MAX_MESSAGE_LENGTH) return;
-        messages.push({ userId: payload.userId, name: String(payload.name || "Worldmate").slice(0, 18), text: payload.text, sentAt: payload.sentAt || new Date().toISOString() });
+        const senderName = String(payload.name || "Worldmate").slice(0, 18);
+        messages.push({ userId: payload.userId, name: senderName, text: payload.text, sentAt: payload.sentAt || new Date().toISOString() });
         renderMessages();
+        if (!blocked.has(payload.userId) && !muted.has(payload.userId)) {
+          pushLiveFeed(senderName, payload.text, "peer");
+        }
       })
       .on("broadcast", { event: "dm" }, ({ payload }) => {
         if (!payload || payload.to !== session?.user?.id || !payload.from || payload.from === session?.user?.id || blocked.has(payload.from)) return;
@@ -718,6 +831,34 @@ export function mountSocialRoom(root, { scene = null, camera = null, localPlayer
   voiceToggle?.addEventListener("click", () => {
     if (voiceEnabled) stopVoice();
     else startVoice();
+  });
+
+  hudMicBtn?.addEventListener("click", () => {
+    hudMicBtn.blur();
+    toggleAudioMicHud();
+  });
+
+  hudChatForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const text = hudChatInput?.value.trim().slice(0, MAX_MESSAGE_LENGTH);
+    if (!text) { hudChatInput?.blur(); return; }
+    hudChatInput.value = "";
+    hudChatInput.blur();
+    const profile = getProfile();
+    const myName = String(profile.name || "You").slice(0, 18);
+    // Show instantly in live 3D feed + 3D speech bubble over your avatar!
+    pushLiveFeed(myName, text, "self");
+    window.dispatchEvent(new CustomEvent("world:player-speech", { detail: { text, name: myName } }));
+    if (channel && subscribed && session) {
+      const message = { userId: session.user.id, name: myName, text, sentAt: new Date().toISOString() };
+      const result = await channel.send({ type: "broadcast", event: "chat", payload: message }).catch(() => "error");
+      if (result === "ok") {
+        messages.push(message);
+        renderMessages();
+      }
+    } else if (!session) {
+      pushLiveFeed("", "Tip: Sign in from Profile so real friends in the room see your chat live!", "sys");
+    }
   });
 
   videoToggleBtn?.addEventListener("click", () => {
