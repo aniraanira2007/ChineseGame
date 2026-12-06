@@ -71,7 +71,7 @@ export function mountClubStore(root) {
   }
 
   function isTryingItem(item) {
-    return mirrorAppearance[item.slot] === item.id && activeTryOnItem && (activeTryOnItem.id === item.id || !isCurrentlyWearing(item));
+    return Boolean(activeTryOnItem && activeTryOnItem.slot === item.slot && activeTryOnItem.id === item.id);
   }
 
   function getAllShopCatalog() {
@@ -149,8 +149,8 @@ export function mountClubStore(root) {
       if (badgeEl) badgeEl.textContent = "Your Look";
       trayEl.className = "boutique-tryon-tray";
       trayEl.innerHTML = `
-        <b>👀 Tap “Try On” on any item!</b>
-        <small>Preview Violet Star Idol, outfits, sneakers &amp; 3D wings live on your avatar before buying.</small>`;
+        <b>✨ Tap any item to try it on!</b>
+        <small>Click any shirt, pants, shoes, avatar, or wings card — it fits right onto your 3D avatar automatically.</small>`;
       return;
     }
 
@@ -189,7 +189,7 @@ export function mountClubStore(root) {
           <div>
             <p class="eyebrow"><span class="eyebrow-dot"></span> WORLDMATES 3D BOUTIQUE · FREE LIVE TRY-ON</p>
             <h1 id="club-title">Fashion <em>Shop</em> &amp; Coin Bank</h1>
-            <p>Tap <b>👀 Try On</b> on any 3D Avatar, shirt, pants, or wings to preview it live in the 3D Fitting Room before spending a single Coin!</p>
+            <p>Click any 3D Avatar, shirt, pants, shoes, or wings card to <b>try it on live in 3D</b> — click another item to swap automatically!</p>
           </div>
           <div class="boutique-header-actions">
             <span class="boutique-balance-pill">◉ ${profile.coins || 0} Coins</span>
@@ -225,22 +225,22 @@ export function mountClubStore(root) {
       const isCoins = item.priceType === "coins";
       const coinCost = coinPriceForItem(item);
       return `
-        <article class="boutique-card ${item.slot === "characterId" ? "is-avatar-card" : ""} ${owned ? "is-owned" : ""} ${trying ? "is-trying" : ""}">
+        <article class="boutique-card ${item.slot === "characterId" ? "is-avatar-card" : ""} ${owned ? "is-owned" : ""} ${trying ? "is-trying" : ""}" data-shop-try-slot="${h(item.slot)}" data-shop-try-id="${h(item.id)}" title="Click to try ${h(item.name)} on in 3D">
           <div class="boutique-card-stage" aria-hidden="true">
             <span class="boutique-stage-cat">${h(item.category)}</span>
             <span class="boutique-stage-price ${owned ? "is-owned" : isCoins ? "is-coins" : "is-vip"}">${owned ? "OWNED ✓" : `◉ ${coinCost}`}</span>
+            ${trying ? `<span class="boutique-stage-trying">👀 Trying On</span>` : ""}
             ${item.thumb
               ? `<img class="boutique-avatar-img" src="${import.meta.env.BASE_URL}${h(item.thumb)}" alt="${h(item.name)}" />`
               : renderWardrobeThumbSvg(item.slot, item)}
           </div>
           <div class="boutique-card-body">
             <h3>${h(item.name)}</h3>
-            <p>${item.description ? h(item.description) : isCoins ? "Earn Coins from Boba Rush & quests, or top up below." : `Designer 3D piece · ◉ ${coinCost} Coins or ${h(item.usd)}.`}</p>
+            <p>${item.description ? h(item.description) : isCoins ? "Tap card to try in 3D · Earn Coins free or top up below." : `Tap card to try in 3D · ◉ ${coinCost} Coins or ${h(item.usd)}.`}</p>
             <div class="boutique-card-actions">
-              <button type="button" class="boutique-try-btn ${trying ? "is-active" : ""}" data-shop-try-slot="${h(item.slot)}" data-shop-try-id="${h(item.id)}">${trying ? "👀 Trying" : "👀 Try On"}</button>
               ${owned
-                ? `<button type="button" class="boutique-buy-btn ${wearing ? "is-wearing" : "is-wear"}" data-shop-wear-slot="${h(item.slot)}" data-shop-wear-id="${h(item.id)}" data-shop-name="${h(item.name)}">${wearing ? "✓ Wearing" : "✨ Wear"}</button>`
-                : `<button type="button" class="boutique-buy-btn" data-shop-coin-slot="${h(item.slot)}" data-shop-coin-id="${h(item.id)}" data-shop-coin-key="${h(itemKey(item))}" data-shop-coin-cost="${coinCost}" data-shop-name="${h(item.name)}">◉ ${coinCost}</button>`}
+                ? `<button type="button" class="boutique-buy-btn ${wearing ? "is-wearing" : "is-wear"}" data-shop-wear-slot="${h(item.slot)}" data-shop-wear-id="${h(item.id)}" data-shop-name="${h(item.name)}">${wearing ? "✓ Wearing Now" : "✨ Wear Now"}</button>`
+                : `<button type="button" class="boutique-buy-btn" data-shop-coin-slot="${h(item.slot)}" data-shop-coin-id="${h(item.id)}" data-shop-coin-key="${h(itemKey(item))}" data-shop-coin-cost="${coinCost}" data-shop-name="${h(item.name)}">◉ Buy · ${coinCost} Coins</button>`}
             </div>
           </div>
         </article>`;
@@ -355,23 +355,49 @@ export function mountClubStore(root) {
       return;
     }
 
-    // LIVE 3D TRY-ON BUTTON (Free preview before buying!)
-    const tryBtn = event.target.closest("[data-shop-try-id]");
-    if (tryBtn) {
-      const slot = tryBtn.dataset.shopTrySlot;
-      const id = tryBtn.dataset.shopTryId;
+    // 1-TAP CARD TRY-ON (Auto-removes previous try-on item cleanly! Ignore clicks on Buy/Wear buttons inside the card)
+    const tryCard = !event.target.closest("button") ? event.target.closest("[data-shop-try-id]") : null;
+    if (tryCard) {
+      const slot = tryCard.dataset.shopTrySlot;
+      const id = tryCard.dataset.shopTryId;
       const item = getAllShopCatalog().find(x => x.slot === slot && x.id === id);
       if (!item) return;
+
       const prevChar = mirrorAppearance.characterId;
-      mirrorAppearance[slot] = id;
+      const savedBase = {
+        characterId: "boy-base", topId: "none", bottomId: "none", shoesId: "none",
+        accessoryId: "none", backGearId: "none",
+        ...(getProfile().appearance || {}),
+      };
+
+      // Tapping the same card again takes it off cleanly!
+      if (activeTryOnItem && activeTryOnItem.slot === slot && activeTryOnItem.id === id) {
+        mirrorAppearance = { ...savedBase };
+        activeTryOnItem = null;
+        if (mirrorAppearance.characterId !== prevChar) shopPreview?.setCharacter(mirrorAppearance.characterId, mirrorAppearance);
+        else shopPreview?.setAppearance(mirrorAppearance);
+        render();
+        return;
+      }
+
+      // Reset to saved base first so the previous tried-on item is ALWAYS removed before putting on the new one!
+      mirrorAppearance = { ...savedBase, [slot]: id };
       if (slot === "topId") mirrorAppearance.customTop = null;
+
+      // If trying a Shirt / Pants / Shoes while wearing a full-dress authored VRoid avatar (e.g. Violet Star Idol),
+      // switch the fitting-room mannequin to Girl Base so the shirt/pants/shoes fit visibly!
+      const isClothingSlot = slot === "topId" || slot === "bottomId" || slot === "shoesId";
+      const curCharMeta = (characterCatalog.freeCharacters || []).find(c => c.id === mirrorAppearance.characterId);
+      if (isClothingSlot && curCharMeta?.preserveAuthored) {
+        mirrorAppearance.characterId = "girl-base";
+      }
+
       activeTryOnItem = item;
-      if (slot === "characterId" && id !== prevChar) {
-        shopPreview?.setCharacter(id, mirrorAppearance);
+      if (mirrorAppearance.characterId !== prevChar) {
+        shopPreview?.setCharacter(mirrorAppearance.characterId, mirrorAppearance);
       } else {
         shopPreview?.setAppearance(mirrorAppearance);
       }
-      showToast(`👀 Trying on ${item.name} in 3D! Spin the mirror to inspect.`, "info", 2200);
       render();
       if (window.innerWidth <= 820) {
         root.querySelector(".boutique-mirror-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
