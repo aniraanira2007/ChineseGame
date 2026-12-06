@@ -27,6 +27,7 @@ import {
 import mageModelUrl from "../assets/models/characters/anime-female-mage/anime_female_mage.glb?url";
 import boyBaseVrmUrl from "../assets/models/characters/boy-base.vrm?url";
 import girlBaseVrmUrl from "../assets/models/characters/girl-base.vrm?url";
+import violetStarVrmUrl from "../assets/models/characters/vroid-sakura-set.vrm?url";
 import headTextureUrl from "../assets/models/characters/anime-female-mage/textures/head_color.webp?url";
 import bodyTextureUrl from "../assets/models/characters/anime-female-mage/textures/body_color.webp?url";
 import eyesTextureUrl from "../assets/models/characters/anime-female-mage/textures/eyes_color.webp?url";
@@ -50,6 +51,7 @@ const pumpkinModelUrl = publicAssetUrl("assets/models/characters/jack-pumpkin/Ja
 const modelUrls = {
   "boy-base": boyBaseVrmUrl,
   "girl-base": girlBaseVrmUrl,
+  "violet-star-set": violetStarVrmUrl,
 };
 
 const LEGACY_CHARACTER_MAP = {
@@ -906,7 +908,7 @@ export function createCharacter({ characterId = "boy-base", outfitId, playerIden
       const wrapper = new THREE.Group();
       wrapper.add(vrm.scene);
       normalizeCharacterBounds(wrapper, 1.72);
-      applyAppearance(vrm.scene, state, "vrm", null, isCustomVrm);
+      applyAppearance(vrm.scene, state, "vrm", null, isCustomVrm || Boolean(character.preserveAuthored));
 
       // Bind official VRM Head & Chest bones for live hot-swappable 3D Headwear & Back Gear!
       headAnchor = vrm.humanoid?.getRawBoneNode("head") || null;
@@ -1037,7 +1039,7 @@ export function createCharacter({ characterId = "boy-base", outfitId, playerIden
     if (!OUTFITS[nextOutfitId]) return false;
     state.outfitId = nextOutfitId;
     if (tvBot) tvBot.recolor(state);
-    else if (vrmInstance) applyAppearance(vrmInstance.scene, state, "vrm", null, isCustomVrm);
+    else if (vrmInstance) applyAppearance(vrmInstance.scene, state, "vrm", null, isCustomVrm || Boolean(character.preserveAuthored));
     else if (model) applyAppearance(model, state, character.renderStyle, character.textureSet, false);
     return true;
   }
@@ -1046,7 +1048,7 @@ export function createCharacter({ characterId = "boy-base", outfitId, playerIden
     Object.assign(state, nextAppearance);
     if (loaded) syncWearables();
     if (tvBot) tvBot.recolor(state);
-    else if (vrmInstance) applyAppearance(vrmInstance.scene, state, "vrm", null, isCustomVrm);
+    else if (vrmInstance) applyAppearance(vrmInstance.scene, state, "vrm", null, isCustomVrm || Boolean(character.preserveAuthored));
     else if (model) applyAppearance(model, state, character.renderStyle, character.textureSet, false);
   }
 
@@ -1082,9 +1084,12 @@ export function createCharacter({ characterId = "boy-base", outfitId, playerIden
     const cosSwing = walking ? Math.cos(phase) : 0;
 
     // Collect target bone rotations, then smoothly interpolate every bone (zero robotic snapping!)
+    // VRM 0.x (after rotateVRM0 180° Y) and VRM 1.0 have opposite X/Z bone signs in normalized space.
+    const isVrm1 = vrmInstance.meta?.metaVersion === "1";
+    const xzSign = isVrm1 ? -1 : 1;
     const targets = new Map();
     const setRot = (boneName, rx, ry, rz) => {
-      targets.set(boneName, [rx, ry, rz]);
+      targets.set(boneName, [rx * xzSign, ry, rz * xzSign]);
     };
 
     // Standardized VRM 1.0 Normalized Coordinates:

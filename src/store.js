@@ -2,6 +2,7 @@ import { supabaseClient, paymentsEnabled } from "./supabaseClient.js";
 import { speakMandarin } from "./utils/mandarinVoice.js";
 import { getProfile, updateProfile } from "./profile.js";
 import { getAllWardrobeItems, renderWardrobeThumbSvg } from "./utils/modularWardrobe.js";
+import { characterCatalog } from "./utils/characterLoader.js";
 import { showToast } from "./utils/toast.js";
 
 const h = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -16,6 +17,7 @@ export const COIN_PACKS = [
 
 const SHOP_CATEGORIES = [
   { id: "all",         label: "All Styles",     icon: "✨" },
+  { id: "characterId", label: "3D Avatars",     icon: "👤" },
   { id: "topId",       label: "Shirts & Tops",  icon: "👕" },
   { id: "bottomId",    label: "Pants & Skirts", icon: "👖" },
   { id: "shoesId",     label: "Shoes",          icon: "👟" },
@@ -64,7 +66,24 @@ export function mountClubStore(root) {
   function render() {
     const profile = getProfile();
     const isMember = membership?.status === "active" || membership?.status === "trialing";
-    const allShopItems = getAllWardrobeItems().filter(item => item.priceType !== "free");
+    const shopAvatars = (characterCatalog.freeCharacters || [])
+      .filter(c => c.priceType && c.priceType !== "free")
+      .map(c => ({
+        id: c.id,
+        name: c.name,
+        slot: "characterId",
+        category: "3D Avatar",
+        priceType: c.priceType,
+        coins: c.coins,
+        usd: c.usd,
+        productKey: c.productKey,
+        thumb: c.thumb,
+        description: c.description,
+      }));
+    const allShopItems = [
+      ...shopAvatars,
+      ...getAllWardrobeItems().filter(item => item.priceType !== "free"),
+    ];
 
     const filteredItems = allShopItems.filter(item => {
       if (activeCategory !== "all" && item.slot !== activeCategory) return false;
@@ -105,7 +124,9 @@ export function mountClubStore(root) {
       return `
         <article class="club-outfit-card ${owned ? "is-owned" : ""} ${wearing ? "is-wearing" : ""}">
           <div class="club-outfit-art" style="background:linear-gradient(145deg,#f8fafc,#eef2ff)" aria-hidden="true">
-            ${renderWardrobeThumbSvg(item.slot, item)}
+            ${item.thumb
+              ? `<img class="shop-avatar-thumb" src="${import.meta.env.BASE_URL}${h(item.thumb)}" alt="${h(item.name)}" />`
+              : renderWardrobeThumbSvg(item.slot, item)}
           </div>
           <div class="club-outfit-copy">
             <div class="shop-card-tags">
@@ -113,7 +134,7 @@ export function mountClubStore(root) {
               <span class="shop-tier-badge ${owned ? "is-owned" : isCoins ? "is-coins" : "is-paid"}">${owned ? "OWNED ✓" : `◉ ${coinCost}`}</span>
             </div>
             <h3>${h(item.name)}</h3>
-            <p>${isCoins ? "Earn Coins free from quests & Boba Rush, or top up above." : `Designer 3D piece · Unlock with ◉ ${coinCost} Coins or ${h(item.usd)}.`}</p>
+            <p>${item.description ? h(item.description) : isCoins ? "Earn Coins free from quests & Boba Rush, or top up above." : `Designer 3D piece · Unlock with ◉ ${coinCost} Coins or ${h(item.usd)}.`}</p>
             ${owned
               ? `<div class="shop-owned-actions">
                    <button class="club-button ${wearing ? "club-button-soft" : "club-button-primary"}" type="button" data-shop-wear-slot="${h(item.slot)}" data-shop-wear-id="${h(item.id)}" data-shop-name="${h(item.name)}">${wearing ? "✓ Wearing Now" : "✨ Wear Now"}</button>

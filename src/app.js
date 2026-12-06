@@ -544,8 +544,28 @@ import "./hsk.css";
       }
 
       function currentCharacter() { const list = allCharacters(); return list.find(item => item.id === draftAppearance.characterId) || list[0]; }
+      function isCharacterOwned(character) {
+        if (!character || character.isCustomVrm || !character.priceType || character.priceType === "free") return true;
+        const key = `characterId:${character.id}`;
+        if (cloudOwnedKeys.has(key)) return true;
+        const localOwned = new Set(getProfile().ownedItems || []);
+        return localOwned.has(key);
+      }
       function renderCards() {
-        cards.innerHTML = allCharacters().map(character => `<button class="character-card ${character.id === draftAppearance.characterId ? "selected" : ""} ${character.isCustomVrm ? "is-custom-vrm" : ""}" type="button" data-character-id="${escapeHtml(character.id)}">${character.isCustomVrm ? `<span class="vrm-delete-chip" data-delete-vrm="${escapeHtml(character.id)}" title="Remove custom VRM">×</span>` : ""}<span class="character-card-swatch" style="--card-hair:${character.palette.hair};--card-cloth:${character.palette.top}"><i></i></span><span class="character-card-name">${escapeHtml(character.name)}</span><span class="character-card-meta">${escapeHtml(character.presentation)}${character.isCustomVrm ? "" : " · FREE"}</span></button>`).join("");
+        const list = allCharacters();
+        const ownedChars = list.filter(isCharacterOwned);
+        const lockedCount = list.length - ownedChars.length;
+        const ownedHtml = ownedChars.map(character => {
+          const avatarArt = character.thumb
+            ? `<img class="character-card-thumb" src="${import.meta.env.BASE_URL}${character.thumb}" alt="${escapeHtml(character.name)}" />`
+            : `<span class="character-card-swatch" style="--card-hair:${character.palette.hair};--card-cloth:${character.palette.top}"><i></i></span>`;
+          const metaTag = character.isCustomVrm ? "" : character.priceType === "coins" ? " · OWNED ✓" : " · FREE";
+          return `<button class="character-card ${character.id === draftAppearance.characterId ? "selected" : ""} ${character.isCustomVrm ? "is-custom-vrm" : ""}" type="button" data-character-id="${escapeHtml(character.id)}">${character.isCustomVrm ? `<span class="vrm-delete-chip" data-delete-vrm="${escapeHtml(character.id)}" title="Remove custom VRM">×</span>` : ""}${avatarArt}<span class="character-card-name">${escapeHtml(character.name)}</span><span class="character-card-meta">${escapeHtml(character.presentation)}${metaTag}</span></button>`;
+        }).join("");
+        const shopCardHtml = lockedCount > 0
+          ? `<button class="character-card is-shop-avatar-cta" type="button" data-route="club" data-shop-category="characterId"><span class="character-shop-icon">🛍️</span><span class="character-card-name">Shop 3D Avatars</span><span class="character-card-meta">${lockedCount} more in Fashion Shop →</span></button>`
+          : "";
+        cards.innerHTML = ownedHtml + shopCardHtml;
       }
       function renderItemCard(slot, item, selectedId) {
         const isCustom = slot === "topId" && String(item.id || "").startsWith("custom:");
@@ -1136,9 +1156,11 @@ import "./hsk.css";
       studioRefresh = () => { renderOutfits(); syncCloudOwned(); };
       window.addEventListener("worldmates:wardrobe-updated", () => {
         const saved = getProfile().appearance || {};
+        const prevChar = draftAppearance.characterId;
         draftAppearance = { ...draftAppearance, ...saved };
         renderOptions();
-        studioPreview?.setAppearance(draftAppearance);
+        if (saved.characterId && saved.characterId !== prevChar) studioPreview?.setCharacter(draftAppearance.characterId, draftAppearance);
+        else studioPreview?.setAppearance(draftAppearance);
       });
       window.addEventListener("lantern:profile", () => renderOutfits());
       window.addEventListener("worldmates:entitlements-refresh", () => syncCloudOwned());

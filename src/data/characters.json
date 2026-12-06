@@ -42,6 +42,29 @@
       "hairStyle": "Anime Twin-Tails · VRM Physics",
       "premium": false,
       "palette": { "hair": "#252038", "top": "#f8fafc", "bottom": "#2b3648" }
+    },
+    {
+      "id": "violet-star-set",
+      "name": "Violet Star Idol",
+      "presentation": "VRoid 3D Outfit Set",
+      "description": "Silver-lavender bob with icy blue highlights, luminous violet eyes & crisp white collared idol outfit (Model: pixiv VRoid Project).",
+      "model": "../assets/models/characters/vroid-sakura-set.vrm",
+      "thumb": "assets/thumbs/violet-star-set.jpg",
+      "renderStyle": "vrm",
+      "preserveAuthored": true,
+      "renderScale": 1.0,
+      "outfitId": "petal-pop",
+      "defaultHair": "violet",
+      "defaultEye": "violet",
+      "priceType": "coins",
+      "coins": 40,
+      "priceLabel": "◉ 40",
+      "outfitOptions": [
+        { "id": "petal-pop", "name": "Original VRoid Idol Set", "premium": false }
+      ],
+      "hairStyle": "Silver-Lavender Bob · VRM Physics",
+      "premium": false,
+      "palette": { "hair": "#9b8eb8", "top": "#f8fafc", "bottom": "#e2e8f0" }
     }
   ]
 }

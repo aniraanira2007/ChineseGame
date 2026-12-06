@@ -187,3 +187,37 @@
   .coin-bank-section { margin: 0 0 13px; padding: 15px; }
   .coin-pack-grid { grid-template-columns: 1fr; }
 }
+
+.shop-avatar-thumb {
+  width: 82px;
+  height: 82px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+.character-card-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 auto 6px;
+  display: block;
+  border: 2px solid #c4b5fd;
+  box-shadow: 0 3px 10px rgba(124, 58, 237, 0.22);
+}
+.character-card.is-shop-avatar-cta {
+  border: 1.5px dashed #a5b4fc !important;
+  background: linear-gradient(145deg, #f5f3ff, #eef2ff) !important;
+}
+.character-shop-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  margin: 0 auto 6px;
+  background: #ffffff;
+  border: 1px solid #c7d2fe;
+  font-size: 26px;
+}
