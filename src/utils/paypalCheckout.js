@@ -94,8 +94,16 @@ export async function capturePayPalOrder(orderId) {
   return data;
 }
 
-// Inline Roblox-style Payment Sheet Modal (PayPal + Visa/Mastercard Debit & Credit Card right inside the game!)
+// Inline Roblox-style Payment Sheet Modal (2 Tabs: VietQR/MoMo/Bank VND + Visa/Mastercard/PayPal USD!)
 let sheetEl = null;
+let vietQrPollTimer = 0;
+
+function stopVietQrPolling() {
+  if (vietQrPollTimer) {
+    clearInterval(vietQrPollTimer);
+    vietQrPollTimer = 0;
+  }
+}
 
 function ensurePaymentSheet() {
   if (sheetEl) return sheetEl;
@@ -106,6 +114,7 @@ function ensurePaymentSheet() {
   sheetEl.hidden = true;
   sheetEl.addEventListener("click", e => {
     if (e.target === sheetEl || e.target.closest("[data-paysheet-close]")) {
+      stopVietQrPolling();
       sheetEl.hidden = true;
     }
   });
@@ -113,12 +122,16 @@ function ensurePaymentSheet() {
   return sheetEl;
 }
 
+function formatVnd(amount) {
+  return `${Number(amount || 0).toLocaleString("vi-VN")}đ`;
+}
+
 export async function startPayPalCheckout(productKey, { label = productKey, price = "", forceRedirect = false } = {}) {
   if (!paymentsEnabled || !supabaseClient) {
     return {
       ok: false,
       needsAuth: false,
-      message: `PayPal checkout ready for ${label} (${price}). Connect Supabase & PayPal keys to accept payments.`,
+      message: `Checkout ready for ${label} (${price}). Connect Supabase & payment keys to accept payments.`,
     };
   }
 
@@ -138,7 +151,7 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
     };
   }
 
-  // Fallback full-page redirect if requested
+  // Fallback full-page PayPal redirect if requested
   if (forceRedirect) {
     const { data, error } = await supabaseClient.functions.invoke("paypal-create-order", {
       body: { product_key: productKey },
@@ -153,22 +166,33 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
     return { ok: true };
   }
 
-  // Default: Roblox-style In-Game Payment Sheet (PayPal + Debit/Credit Card without leaving Worldmates!)
+  stopVietQrPolling();
   const el = ensurePaymentSheet();
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   el.innerHTML = `
-    <section class="wm-coin-upsell-card" style="max-width:440px" role="dialog" aria-modal="true" aria-labelledby="wm-paysheet-title">
+    <section class="wm-coin-upsell-card" style="max-width:460px" role="dialog" aria-modal="true" aria-labelledby="wm-paysheet-title">
       <button type="button" class="wm-coin-upsell-close" data-paysheet-close aria-label="Close">×</button>
       <p class="wm-coin-upsell-kicker">🔒 SECURE IN-GAME CHECKOUT</p>
       <h2 id="wm-paysheet-title">${esc(label)}</h2>
-      <div class="wm-coin-upsell-shortfall" style="margin-bottom:14px">
+      <div class="wm-coin-upsell-shortfall" style="margin-bottom:12px">
         <div>
-          <b>Total: ${esc(price || "USD")}</b>
-          <small>Pay by <b>Debit/Credit Card</b> (no PayPal account needed!) or <b>PayPal</b> — instant delivery!</small>
+          <b>Total: ${esc(price || "USD / VND")}</b>
+          <small>Choose <b>🇻🇳 VietQR / MoMo (no Visa needed)</b> or <b>💳 Card / PayPal</b> — instant delivery!</small>
         </div>
       </div>
-      <p class="wm-coin-upsell-status" id="wm-paysheet-status" role="status">Loading instant Card &amp; PayPal buttons…</p>
-      <div id="wm-paypal-sdk-mount" style="min-height:110px"></div>
+
+      <div class="wm-pay-tabs" role="tablist">
+        <button type="button" class="wm-pay-tab is-active" data-pay-tab="vietqr">🇻🇳 VietQR / Bank (VND)</button>
+        <button type="button" class="wm-pay-tab" data-pay-tab="paypal">💳 Card / PayPal (USD)</button>
+      </div>
+
+      <p class="wm-coin-upsell-status" id="wm-paysheet-status" role="status">Creating your instant VietQR code…</p>
+
+      <div id="wm-vietqr-pane"></div>
+      <div id="wm-paypal-pane" hidden>
+        <div id="wm-paypal-sdk-mount" style="min-height:110px"></div>
+      </div>
+
       <div class="wm-coin-upsell-footer" style="margin-top:12px">
         <button type="button" class="wm-coin-upsell-shop-btn" id="wm-paysheet-fallback" style="display:none">↗ Open PayPal Full Page</button>
         <button type="button" class="wm-coin-upsell-cancel-btn" data-paysheet-close>Cancel</button>
@@ -177,8 +201,13 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
   el.hidden = false;
 
   const statusEl = el.querySelector("#wm-paysheet-status");
+  const vietQrPane = el.querySelector("#wm-vietqr-pane");
+  const paypalPane = el.querySelector("#wm-paypal-pane");
   const mountEl = el.querySelector("#wm-paypal-sdk-mount");
   const fallbackBtn = el.querySelector("#wm-paysheet-fallback");
+
+  let paypalMounted = false;
+  let vietQrLoaded = false;
 
   fallbackBtn?.addEventListener("click", () => {
     fallbackBtn.disabled = true;
@@ -186,52 +215,164 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
     startPayPalCheckout(productKey, { label, price, forceRedirect: true });
   });
 
-  try {
-    const paypal = await loadPayPalSdk();
-    if (!mountEl.isConnected || el.hidden) return { ok: true };
-    statusEl.hidden = true;
+  async function mountVietQrTab() {
+    if (vietQrLoaded) return;
+    statusEl.hidden = false;
+    statusEl.className = "wm-coin-upsell-status";
+    statusEl.textContent = "Generating VietQR code (scan with any VN Bank, MoMo, or ZaloPay)…";
+    vietQrPane.innerHTML = "";
 
-    await paypal.Buttons({
-      style: { layout: "vertical", shape: "rect", label: "pay", height: 44 },
-      createOrder: async () => {
-        statusEl.hidden = true;
-        return await createSdkOrder(productKey);
-      },
-      onApprove: async data => {
-        statusEl.hidden = false;
-        statusEl.className = "wm-coin-upsell-status";
-        statusEl.textContent = "⏳ Confirming payment & adding to your account…";
-        try {
-          await capturePayPalOrder(data.orderID);
-          el.hidden = true;
-          const upsell = document.querySelector("#wm-coin-upsell-modal");
-          if (upsell) upsell.hidden = true;
-        } catch (err) {
+    const { data, error } = await supabaseClient.functions.invoke("vietqr-create-order", {
+      body: { product_key: productKey },
+    });
+
+    if (error || !data?.qrUrl) {
+      const msg = await extractFunctionError(error, data?.error || "VietQR is not configured yet.");
+      statusEl.hidden = false;
+      statusEl.className = "wm-coin-upsell-status is-error";
+      statusEl.textContent = msg;
+      vietQrPane.innerHTML = `
+        <div class="wm-vietqr-box">
+          <p style="margin:0;font-size:12px;color:#475569">You can still pay right now using the <b>💳 Card / PayPal (USD)</b> tab above!</p>
+        </div>`;
+      return;
+    }
+
+    vietQrLoaded = true;
+    statusEl.hidden = true;
+    vietQrPane.innerHTML = `
+      <div class="wm-vietqr-box">
+        <img class="wm-vietqr-img" src="${esc(data.qrUrl)}" alt="VietQR payment code for ${esc(data.orderCode)}" />
+        <div class="wm-vietqr-pulse">⏳ Scan with any VN Bank app, MoMo or ZaloPay — auto-confirms in ~3 seconds!</div>
+        <div class="wm-vietqr-meta">
+          <div class="wm-vietqr-row"><span>Bank</span><b>${esc(data.bankCode)}${data.accountName ? ` · ${esc(data.accountName)}` : ""}</b></div>
+          <div class="wm-vietqr-row"><span>Account</span><b>${esc(data.bankAccount)}</b><button type="button" class="wm-vietqr-copy" data-copy-text="${esc(data.bankAccount)}">Copy</button></div>
+          <div class="wm-vietqr-row"><span>Amount</span><b>${esc(formatVnd(data.amountVnd))}</b><button type="button" class="wm-vietqr-copy" data-copy-text="${esc(data.amountVnd)}">Copy</button></div>
+          <div class="wm-vietqr-row"><span>Note (Required)</span><b>${esc(data.orderCode)}</b><button type="button" class="wm-vietqr-copy" data-copy-text="${esc(data.orderCode)}">Copy</button></div>
+        </div>
+      </div>`;
+
+    vietQrPane.querySelectorAll("[data-copy-text]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        navigator.clipboard?.writeText(btn.dataset.copyText || "").catch(() => {});
+        btn.textContent = "✓ Copied";
+        setTimeout(() => { btn.textContent = "Copy"; }, 1400);
+      });
+    });
+
+    // Auto-poll Supabase every 2.5s until SePay webhook marks the order paid!
+    stopVietQrPolling();
+    vietQrPollTimer = window.setInterval(async () => {
+      if (el.hidden || !vietQrPane.isConnected) { stopVietQrPolling(); return; }
+      const { data: row } = await supabaseClient
+        .from("vietqr_orders")
+        .select("status,coins_grant")
+        .eq("order_code", data.orderCode)
+        .maybeSingle();
+
+      if (row?.status === "paid") {
+        stopVietQrPolling();
+        if (Number(row.coins_grant) > 0) {
+          const { data: saveRow } = await supabaseClient
+            .from("player_saves")
+            .select("profile")
+            .eq("user_id", sess.session.user.id)
+            .maybeSingle();
+          const cloudCoins = Number(saveRow?.profile?.coins);
+          const nextCoins = Number.isFinite(cloudCoins)
+            ? cloudCoins
+            : (Number(getProfile().coins) || 0) + Number(row.coins_grant);
+          updateProfile({ coins: nextCoins });
+          showToast(`🎉 VietQR confirmed! +◉ ${row.coins_grant} Coins added instantly!`, "success", 5200);
+        } else {
+          showToast("🎉 VietQR payment confirmed! Your unlock is active!", "success", 5200);
+        }
+        window.dispatchEvent(new CustomEvent("worldmates:entitlements-refresh"));
+        window.dispatchEvent(new CustomEvent("worldmates:wardrobe-updated"));
+        el.hidden = true;
+        const upsell = document.querySelector("#wm-coin-upsell-modal");
+        if (upsell) upsell.hidden = true;
+      }
+    }, 2500);
+  }
+
+  async function mountPayPalTab() {
+    if (paypalMounted) { statusEl.hidden = true; return; }
+    statusEl.hidden = false;
+    statusEl.className = "wm-coin-upsell-status";
+    statusEl.textContent = "Loading instant Card & PayPal buttons…";
+    try {
+      const paypal = await loadPayPalSdk();
+      if (!mountEl.isConnected || el.hidden) return;
+      statusEl.hidden = true;
+      paypalMounted = true;
+
+      await paypal.Buttons({
+        style: { layout: "vertical", shape: "rect", label: "pay", height: 44 },
+        createOrder: async () => {
+          statusEl.hidden = true;
+          return await createSdkOrder(productKey);
+        },
+        onApprove: async data => {
+          statusEl.hidden = false;
+          statusEl.className = "wm-coin-upsell-status";
+          statusEl.textContent = "⏳ Confirming payment & adding to your account…";
+          try {
+            await capturePayPalOrder(data.orderID);
+            stopVietQrPolling();
+            el.hidden = true;
+            const upsell = document.querySelector("#wm-coin-upsell-modal");
+            if (upsell) upsell.hidden = true;
+          } catch (err) {
+            statusEl.hidden = false;
+            statusEl.className = "wm-coin-upsell-status is-error";
+            statusEl.textContent = err?.message || "Payment capture failed.";
+            showToast(`⚠ ${statusEl.textContent}`, "error", 4200);
+          }
+        },
+        onCancel: () => {
+          showToast("Checkout cancelled — no payment was taken.", "info", 2600);
+        },
+        onError: err => {
           statusEl.hidden = false;
           statusEl.className = "wm-coin-upsell-status is-error";
-          statusEl.textContent = err?.message || "Payment capture failed.";
-          showToast(`⚠ ${statusEl.textContent}`, "error", 4200);
-        }
-      },
-      onCancel: () => {
-        showToast("Checkout cancelled — no payment was taken.", "info", 2600);
-      },
-      onError: err => {
-        statusEl.hidden = false;
-        statusEl.className = "wm-coin-upsell-status is-error";
-        statusEl.textContent = err?.message || "Payment could not be completed. (Note: PayPal blocks paying your own seller account.)";
-        if (fallbackBtn) fallbackBtn.style.display = "inline-flex";
-      },
-    }).render(mountEl);
-
-    return { ok: true };
-  } catch (err) {
-    statusEl.hidden = false;
-    statusEl.className = "wm-coin-upsell-status is-error";
-    statusEl.textContent = err?.message || "Could not load embedded buttons — use the button below.";
-    if (fallbackBtn) fallbackBtn.style.display = "inline-flex";
-    return { ok: true };
+          statusEl.textContent = err?.message || "Payment could not be completed. (Note: PayPal blocks paying your own seller account.)";
+          if (fallbackBtn) fallbackBtn.style.display = "inline-flex";
+        },
+      }).render(mountEl);
+    } catch (err) {
+      statusEl.hidden = false;
+      statusEl.className = "wm-coin-upsell-status is-error";
+      statusEl.textContent = err?.message || "Could not load embedded buttons — use the button below.";
+      if (fallbackBtn) fallbackBtn.style.display = "inline-flex";
+    }
   }
+
+  el.querySelectorAll("[data-pay-tab]").forEach(tabBtn => {
+    tabBtn.addEventListener("click", () => {
+      const mode = tabBtn.dataset.payTab;
+      el.querySelectorAll("[data-pay-tab]").forEach(b => b.classList.toggle("is-active", b === tabBtn));
+      const isQr = mode === "vietqr";
+      vietQrPane.hidden = !isQr;
+      paypalPane.hidden = isQr;
+      if (fallbackBtn) fallbackBtn.style.display = "none";
+      if (isQr) mountVietQrTab();
+      else mountPayPalTab();
+    });
+  });
+
+  // Start on VietQR tab if browser language is Vietnamese, otherwise start on Card/PayPal tab (both 1-click!)
+  const preferVietQr = (navigator.language || "").toLowerCase().startsWith("vi");
+  if (preferVietQr) {
+    mountVietQrTab();
+  } else {
+    el.querySelectorAll("[data-pay-tab]").forEach(b => b.classList.toggle("is-active", b.dataset.payTab === "paypal"));
+    vietQrPane.hidden = true;
+    paypalPane.hidden = false;
+    mountPayPalTab();
+  }
+
+  return { ok: true };
 }
 
 export async function handlePayPalReturn() {

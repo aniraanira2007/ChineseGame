@@ -4,10 +4,10 @@ import { showToast } from "./toast.js";
 import "./coinUpsellModal.css";
 
 export const COIN_PACKS = [
-  { key: "coins-20",  coins: 20,  usd: "$1.00", name: "Starter Pouch",  icon: "✨", tag: "BASE RATE · 20 / $1" },
-  { key: "coins-70",  coins: 70,  usd: "$2.99", name: "Street Bag",     icon: "💰", tag: "+17% BONUS" },
-  { key: "coins-130", coins: 130, usd: "$4.99", name: "Bund Chest",     icon: "🎁", tag: "+30% BONUS · POPULAR", featured: true },
-  { key: "coins-300", coins: 300, usd: "$9.99", name: "Shanghai Vault", icon: "👑", tag: "+50% BONUS · BEST VALUE" },
+  { key: "coins-20",  coins: 20,  usd: "$1.00", vnd: "25.000đ",  vndShort: "25k đ",  name: "Starter Pouch",  icon: "✨", tag: "BASE RATE · 20 / $1" },
+  { key: "coins-70",  coins: 70,  usd: "$2.99", vnd: "75.000đ",  vndShort: "75k đ",  name: "Street Bag",     icon: "💰", tag: "+17% BONUS" },
+  { key: "coins-130", coins: 130, usd: "$4.99", vnd: "125.000đ", vndShort: "125k đ", name: "Bund Chest",     icon: "🎁", tag: "+30% BONUS · POPULAR", featured: true },
+  { key: "coins-300", coins: 300, usd: "$9.99", vnd: "250.000đ", vndShort: "250k đ", name: "Shanghai Vault", icon: "👑", tag: "+50% BONUS · BEST VALUE" },
 ];
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
@@ -90,7 +90,7 @@ export function openBuyCoinsModal({ itemName = "", neededCoins = 0, currentCoins
         <div class="wm-coin-upsell-icon">${pack.icon}</div>
         <h3>◉ ${pack.coins} Coins</h3>
         <small>${esc(pack.name)}</small>
-        <button type="button" class="wm-coin-upsell-paypal-btn" data-upsell-pack="${esc(pack.key)}">💳 Card or PayPal · ${esc(pack.usd)}</button>
+        <button type="button" class="wm-coin-upsell-paypal-btn" data-upsell-pack="${esc(pack.key)}">💳 ${esc(pack.usd)} · ${esc(pack.vndShort)} (VietQR / Card)</button>
       </article>`;
   }).join("");
 
