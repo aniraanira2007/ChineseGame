@@ -1,5 +1,5 @@
 import { supabaseClient, paymentsEnabled } from "./supabaseClient.js";
-import { startPayPalCheckout } from "./utils/paypalCheckout.js";
+import { startPayPalCheckout, isVietnamPlayer } from "./utils/paypalCheckout.js";
 import { openBuyCoinsModal, COIN_PACKS } from "./utils/coinUpsellModal.js";
 import { speakMandarin } from "./utils/mandarinVoice.js";
 import { getProfile, updateProfile } from "./profile.js";
@@ -203,12 +203,13 @@ export function mountClubStore(root) {
       statusHost.innerHTML = status ? `<p class="store-message ${statusKind === "error" ? "is-error" : ""}" role="status">${h(status)}</p>` : "";
     }
 
+    const vnMode = isVietnamPlayer();
     const coinPacksHtml = COIN_PACKS.map(pack => `
       <article class="boutique-coin-card ${pack.featured ? "is-featured" : ""}">
         <span class="boutique-coin-tag">${h(pack.tag)}</span>
         <div class="boutique-coin-row"><span>${pack.icon}</span><b>◉ ${pack.coins} Coins</b></div>
         <small>${h(pack.name)}</small>
-        <button class="boutique-paypal-btn" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${h(pack.usd)} / ${h(pack.vnd)}">💳 ${h(pack.usd)} · ${h(pack.vndShort)}</button>
+        <button class="boutique-paypal-btn" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${vnMode ? `${h(pack.vnd)} / ${h(pack.usd)}` : h(pack.usd)}">${vnMode ? `💳 ${h(pack.vndShort)} · ${h(pack.usd)}` : `💳 Buy · ${h(pack.usd)}`}</button>
         ${isLocalHost() ? `<button class="boutique-local-btn" type="button" data-shop-test-coins="${pack.coins}" data-shop-name="${h(pack.name)}">🧪 Localhost +${pack.coins} Coins</button>` : ""}
       </article>`).join("");
 
@@ -218,11 +219,13 @@ export function mountClubStore(root) {
         <section class="boutique-coinbank-strip" id="coin-bank" aria-labelledby="coin-bank-title">
           <div class="boutique-coinbank-top">
             <div>
-              <p class="club-kicker" style="margin:0">WORLDMATES COIN BANK · $1 / 25.000đ = ◉ 20 COINS</p>
+              <p class="club-kicker" style="margin:0">${vnMode ? "WORLDMATES COIN BANK · 25.000đ / $1 = ◉ 20 COINS" : "WORLDMATES COIN BANK · $1 = ◉ 20 COINS BASE RATE"}</p>
               <h2 id="coin-bank-title">💰 Top Up Coins Instantly</h2>
-              <p>Pay by <b>🇻🇳 VietQR / MoMo / Bank (no Visa needed!)</b> or <b>💳 Card / PayPal</b> — up to <b>+50% bonus Coins</b>!</p>
+              <p>${vnMode
+                ? "Pay by <b>🇻🇳 VietQR / MoMo / Bank</b> or <b>💳 Card / PayPal</b> — up to <b>+50% bonus Coins</b>!"
+                : "Pay securely by <b>💳 Debit/Credit Card</b> or <b>PayPal</b> — up to <b>+50% bonus Coins</b>!"}</p>
             </div>
-            <span class="boutique-paypal-pill">🔒 VietQR (VND) · Card &amp; PayPal (USD)</span>
+            <span class="boutique-paypal-pill">${vnMode ? "🔒 VietQR · Card &amp; PayPal" : "🔒 Debit/Credit Card &amp; PayPal"}</span>
           </div>
           <div class="boutique-coinbank-grid">${coinPacksHtml}</div>
         </section>`;

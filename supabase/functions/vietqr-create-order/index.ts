@@ -115,7 +115,7 @@ Deno.serve(async request => {
     return respond(500, { error: "Could not create VietQR order. Please try again." });
   }
 
-  const qrUrl = `https://qr.sepay.vn/img?acc=${encodeURIComponent(bankAccount)}&bank=${encodeURIComponent(bankCode)}&amount=${spec.amountVnd}&des=${encodeURIComponent(orderCode)}&template=compact`;
+  const qrUrl = `https://qr.sepay.vn/img?acc=${encodeURIComponent(bankAccount)}&bank=${encodeURIComponent(bankCode)}&amount=${spec.amountVnd}&des=${encodeURIComponent(orderCode)}&template=qronly`;
 
   return respond(200, {
     orderCode,
@@ -123,9 +123,6 @@ Deno.serve(async request => {
     productName: spec.name,
     amountVnd: spec.amountVnd,
     coinsGrant: spec.coinsGrant,
-    bankCode,
-    bankAccount,
-    accountName,
     qrUrl,
   });
 });

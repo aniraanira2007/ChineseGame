@@ -126,6 +126,17 @@ function formatVnd(amount) {
   return `${Number(amount || 0).toLocaleString("vi-VN")}đ`;
 }
 
+export function isVietnamPlayer() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (tz === "Asia/Ho_Chi_Minh" || tz === "Asia/Saigon") return true;
+  } catch { /* ignore */ }
+  const lang = (navigator.language || "").toLowerCase();
+  if (lang.startsWith("vi")) return true;
+  if ((getProfile()?.country || "").toLowerCase() === "vietnam") return true;
+  return false;
+}
+
 export async function startPayPalCheckout(productKey, { label = productKey, price = "", forceRedirect = false } = {}) {
   if (!paymentsEnabled || !supabaseClient) {
     return {
@@ -168,28 +179,32 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
 
   stopVietQrPolling();
   const el = ensurePaymentSheet();
+  const showVietQr = isVietnamPlayer();
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   el.innerHTML = `
-    <section class="wm-coin-upsell-card" style="max-width:460px" role="dialog" aria-modal="true" aria-labelledby="wm-paysheet-title">
+    <section class="wm-coin-upsell-card" style="max-width:450px" role="dialog" aria-modal="true" aria-labelledby="wm-paysheet-title">
       <button type="button" class="wm-coin-upsell-close" data-paysheet-close aria-label="Close">×</button>
-      <p class="wm-coin-upsell-kicker">🔒 SECURE IN-GAME CHECKOUT</p>
+      <p class="wm-coin-upsell-kicker">🔒 WORLDMATES SECURE CHECKOUT</p>
       <h2 id="wm-paysheet-title">${esc(label)}</h2>
       <div class="wm-coin-upsell-shortfall" style="margin-bottom:12px">
         <div>
-          <b>Total: ${esc(price || "USD / VND")}</b>
-          <small>Choose <b>🇻🇳 VietQR / MoMo (no Visa needed)</b> or <b>💳 Card / PayPal</b> — instant delivery!</small>
+          <b>Total: ${esc(price || "USD")}</b>
+          <small>${showVietQr
+            ? "Scan <b>VietQR / MoMo / Bank</b> (no Visa needed) or pay by <b>Card / PayPal</b> — instant Coins!"
+            : "Pay by <b>Debit/Credit Card</b> (no PayPal account needed) or <b>PayPal</b> — instant delivery!"}</small>
         </div>
       </div>
 
+      ${showVietQr ? `
       <div class="wm-pay-tabs" role="tablist">
-        <button type="button" class="wm-pay-tab is-active" data-pay-tab="vietqr">🇻🇳 VietQR / Bank (VND)</button>
-        <button type="button" class="wm-pay-tab" data-pay-tab="paypal">💳 Card / PayPal (USD)</button>
-      </div>
+        <button type="button" class="wm-pay-tab is-active" data-pay-tab="vietqr">🇻🇳 VietQR / MoMo</button>
+        <button type="button" class="wm-pay-tab" data-pay-tab="paypal">💳 Card / PayPal</button>
+      </div>` : ""}
 
-      <p class="wm-coin-upsell-status" id="wm-paysheet-status" role="status">Creating your instant VietQR code…</p>
+      <p class="wm-coin-upsell-status" id="wm-paysheet-status" role="status">${showVietQr ? "Creating your Worldmates VietQR code…" : "Loading instant Card & PayPal buttons…"}</p>
 
-      <div id="wm-vietqr-pane"></div>
-      <div id="wm-paypal-pane" hidden>
+      <div id="wm-vietqr-pane" ${showVietQr ? "" : "hidden"}></div>
+      <div id="wm-paypal-pane" ${showVietQr ? "hidden" : ""}>
         <div id="wm-paypal-sdk-mount" style="min-height:110px"></div>
       </div>
 
@@ -219,7 +234,7 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
     if (vietQrLoaded) return;
     statusEl.hidden = false;
     statusEl.className = "wm-coin-upsell-status";
-    statusEl.textContent = "Generating VietQR code (scan with any VN Bank, MoMo, or ZaloPay)…";
+    statusEl.textContent = "Generating Worldmates VietQR code…";
     vietQrPane.innerHTML = "";
 
     const { data, error } = await supabaseClient.functions.invoke("vietqr-create-order", {
@@ -233,22 +248,22 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
       statusEl.textContent = msg;
       vietQrPane.innerHTML = `
         <div class="wm-vietqr-box">
-          <p style="margin:0;font-size:12px;color:#475569">You can still pay right now using the <b>💳 Card / PayPal (USD)</b> tab above!</p>
+          <p style="margin:0;font-size:12px;color:#475569">You can still pay right now using the <b>💳 Card / PayPal</b> tab above!</p>
         </div>`;
       return;
     }
 
     vietQrLoaded = true;
     statusEl.hidden = true;
+    // Hide personal bank owner name & account number from the game UI — keep it clean & branded as Worldmates Store!
     vietQrPane.innerHTML = `
       <div class="wm-vietqr-box">
-        <img class="wm-vietqr-img" src="${esc(data.qrUrl)}" alt="VietQR payment code for ${esc(data.orderCode)}" />
-        <div class="wm-vietqr-pulse">⏳ Scan with any VN Bank app, MoMo or ZaloPay — auto-confirms in ~3 seconds!</div>
+        <img class="wm-vietqr-img" src="${esc(data.qrUrl)}" alt="Worldmates VietQR payment code" />
+        <div class="wm-vietqr-pulse">⏳ Scan with any VN Bank app, MoMo or ZaloPay — Coins arrive in ~3 seconds!</div>
         <div class="wm-vietqr-meta">
-          <div class="wm-vietqr-row"><span>Bank</span><b>${esc(data.bankCode)}${data.accountName ? ` · ${esc(data.accountName)}` : ""}</b></div>
-          <div class="wm-vietqr-row"><span>Account</span><b>${esc(data.bankAccount)}</b><button type="button" class="wm-vietqr-copy" data-copy-text="${esc(data.bankAccount)}">Copy</button></div>
-          <div class="wm-vietqr-row"><span>Amount</span><b>${esc(formatVnd(data.amountVnd))}</b><button type="button" class="wm-vietqr-copy" data-copy-text="${esc(data.amountVnd)}">Copy</button></div>
-          <div class="wm-vietqr-row"><span>Note (Required)</span><b>${esc(data.orderCode)}</b><button type="button" class="wm-vietqr-copy" data-copy-text="${esc(data.orderCode)}">Copy</button></div>
+          <div class="wm-vietqr-row"><span>Store</span><b>Worldmates Official Store</b></div>
+          <div class="wm-vietqr-row"><span>Amount</span><b>${esc(formatVnd(data.amountVnd))}</b></div>
+          <div class="wm-vietqr-row"><span>Order ID</span><b>${esc(data.orderCode)}</b><button type="button" class="wm-vietqr-copy" data-copy-text="${esc(data.orderCode)}">Copy</button></div>
         </div>
       </div>`;
 
@@ -283,9 +298,9 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
             ? cloudCoins
             : (Number(getProfile().coins) || 0) + Number(row.coins_grant);
           updateProfile({ coins: nextCoins });
-          showToast(`🎉 VietQR confirmed! +◉ ${row.coins_grant} Coins added instantly!`, "success", 5200);
+          showToast(`🎉 Payment confirmed! +◉ ${row.coins_grant} Coins added instantly!`, "success", 5200);
         } else {
-          showToast("🎉 VietQR payment confirmed! Your unlock is active!", "success", 5200);
+          showToast("🎉 Payment confirmed! Your unlock is active!", "success", 5200);
         }
         window.dispatchEvent(new CustomEvent("worldmates:entitlements-refresh"));
         window.dispatchEvent(new CustomEvent("worldmates:wardrobe-updated"));
@@ -361,14 +376,9 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
     });
   });
 
-  // Start on VietQR tab if browser language is Vietnamese, otherwise start on Card/PayPal tab (both 1-click!)
-  const preferVietQr = (navigator.language || "").toLowerCase().startsWith("vi");
-  if (preferVietQr) {
+  if (showVietQr) {
     mountVietQrTab();
   } else {
-    el.querySelectorAll("[data-pay-tab]").forEach(b => b.classList.toggle("is-active", b.dataset.payTab === "paypal"));
-    vietQrPane.hidden = true;
-    paypalPane.hidden = false;
     mountPayPalTab();
   }
 

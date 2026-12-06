@@ -1,5 +1,5 @@
 import { getProfile } from "../profile.js";
-import { startPayPalCheckout } from "./paypalCheckout.js";
+import { startPayPalCheckout, isVietnamPlayer } from "./paypalCheckout.js";
 import { showToast } from "./toast.js";
 import "./coinUpsellModal.css";
 
@@ -82,6 +82,7 @@ export function openBuyCoinsModal({ itemName = "", neededCoins = 0, currentCoins
     ? (COIN_PACKS.find(p => p.coins >= shortfall) || COIN_PACKS[COIN_PACKS.length - 1])
     : COIN_PACKS.find(p => p.featured) || COIN_PACKS[1];
 
+  const vnMode = isVietnamPlayer();
   const packsHtml = COIN_PACKS.map(pack => {
     const isBest = pack.key === bestPack.key;
     return `
@@ -90,7 +91,7 @@ export function openBuyCoinsModal({ itemName = "", neededCoins = 0, currentCoins
         <div class="wm-coin-upsell-icon">${pack.icon}</div>
         <h3>◉ ${pack.coins} Coins</h3>
         <small>${esc(pack.name)}</small>
-        <button type="button" class="wm-coin-upsell-paypal-btn" data-upsell-pack="${esc(pack.key)}">💳 ${esc(pack.usd)} · ${esc(pack.vndShort)} (VietQR / Card)</button>
+        <button type="button" class="wm-coin-upsell-paypal-btn" data-upsell-pack="${esc(pack.key)}">${vnMode ? `💳 ${esc(pack.vndShort)} · ${esc(pack.usd)}` : `💳 Buy · ${esc(pack.usd)}`}</button>
       </article>`;
   }).join("");
 
