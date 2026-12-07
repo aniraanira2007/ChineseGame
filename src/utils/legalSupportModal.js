@@ -1,11 +1,12 @@
 import { supabaseClient } from "../supabaseClient.js";
 import { showToast } from "./toast.js";
+import { t } from "./i18n.js";
 
-const LEGAL_TABS = [
-  { id: "support", label: "💬 Support & Help" },
-  { id: "refund",  label: "💳 Refund Policy" },
-  { id: "terms",   label: "📜 Terms" },
-  { id: "privacy", label: "🔒 Privacy" },
+const getLegalTabs = () => [
+  { id: "support", label: t("legalTabSupport") },
+  { id: "refund",  label: t("legalTabRefund") },
+  { id: "terms",   label: t("legalTabTerms") },
+  { id: "privacy", label: t("legalTabPrivacy") },
 ];
 
 let legalModalEl = null;
@@ -113,20 +114,20 @@ function renderLegalBody() {
 
 function renderLegalModal() {
   const el = ensureLegalModal();
-  const tabsHtml = LEGAL_TABS.map(t =>
-    `<button type="button" class="wm-pay-tab ${activeTab === t.id ? "is-active" : ""}" data-legal-tab="${t.id}">${t.label}</button>`
+  const tabsHtml = getLegalTabs().map(tab =>
+    `<button type="button" class="wm-pay-tab ${activeTab === tab.id ? "is-active" : ""}" data-legal-tab="${tab.id}">${tab.label}</button>`
   ).join("");
 
   el.innerHTML = `
     <section class="wm-coin-upsell-card" style="max-width:560px" role="dialog" aria-modal="true" aria-labelledby="wm-legal-title">
       <button type="button" class="wm-coin-upsell-close" data-legal-close aria-label="Close">×</button>
       <p class="wm-coin-upsell-kicker">WORLDMATES TRUST &amp; SUPPORT</p>
-      <h2 id="wm-legal-title">Help, Policies &amp; Billing Support</h2>
+      <h2 id="wm-legal-title">${t("legalTitle")}</h2>
       <div class="wm-pay-tabs" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="tablist">${tabsHtml}</div>
       ${renderLegalBody()}
       <div class="wm-coin-upsell-footer" style="margin-top:14px">
-        <span style="font-size:11px;color:#64748b">Protected checkout via PayPal &amp; VietQR (SePay)</span>
-        <button type="button" class="wm-coin-upsell-cancel-btn" data-legal-close>Close</button>
+        <span style="font-size:11px;color:#64748b">${t("trustCheckout")}</span>
+        <button type="button" class="wm-coin-upsell-cancel-btn" data-legal-close>${t("paySheetCancel")}</button>
       </div>
     </section>`;
 

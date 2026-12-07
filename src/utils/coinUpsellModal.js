@@ -1,6 +1,7 @@
 import { getProfile } from "../profile.js";
 import { startPayPalCheckout, isVietnamPlayer } from "./paypalCheckout.js";
 import { showToast } from "./toast.js";
+import { t } from "./i18n.js";
 import "./coinUpsellModal.css";
 
 export const COIN_PACKS = [
@@ -87,7 +88,7 @@ export function openBuyCoinsModal({ itemName = "", neededCoins = 0, currentCoins
     const isBest = pack.key === bestPack.key;
     return `
       <article class="wm-coin-upsell-pack ${isBest ? "is-recommended" : ""}">
-        <span class="wm-coin-upsell-badge">${isBest && shortfall > 0 ? "★ BEST MATCH FOR THIS ITEM" : esc(pack.tag)}</span>
+        <span class="wm-coin-upsell-badge">${isBest && shortfall > 0 ? esc(t("upsellBestMatch")) : esc(pack.tag)}</span>
         <div class="wm-coin-upsell-icon">${pack.icon}</div>
         <h3>◉ ${pack.coins} Coins</h3>
         <small>${esc(pack.name)}</small>
@@ -98,29 +99,29 @@ export function openBuyCoinsModal({ itemName = "", neededCoins = 0, currentCoins
   el.innerHTML = `
     <section class="wm-coin-upsell-card" role="dialog" aria-modal="true" aria-labelledby="wm-upsell-title">
       <button type="button" class="wm-coin-upsell-close" data-upsell-close aria-label="Close">×</button>
-      <p class="wm-coin-upsell-kicker">💰 WORLDMATES COIN BANK · PAYPAL &amp; CARD</p>
-      <h2 id="wm-upsell-title">${shortfall > 0 ? "Not Enough Coins? Top Up Instantly!" : "💰 Get More Worldmates Coins"}</h2>
+      <p class="wm-coin-upsell-kicker">💰 WORLDMATES COIN BANK</p>
+      <h2 id="wm-upsell-title">${esc(shortfall > 0 ? t("upsellTitleShortfall") : t("upsellTitleGeneral"))}</h2>
       ${shortfall > 0 ? `
         <div class="wm-coin-upsell-shortfall">
           <div>
-            <b>Need ◉ ${shortfall} more Coins${itemName ? ` for ${esc(itemName)}` : ""}</b>
-            <small>Item costs ◉ ${cost} Coins · Instant delivery right after PayPal checkout!</small>
+            <b>${esc(t("upsellNeedMore", { n: shortfall }))}${itemName ? esc(t("upsellForItem", { item: itemName })) : ""}</b>
+            <small>${esc(t("upsellCostNote", { n: cost }))}</small>
           </div>
-          <span class="wm-coin-upsell-bal-chip">You have: ◉ ${have}</span>
+          <span class="wm-coin-upsell-bal-chip">${esc(t("upsellHaveChip", { n: have }))}</span>
         </div>` : `
         <div class="wm-coin-upsell-shortfall">
           <div>
-            <b>Use Coins on 3D Avatars, Outfits, 3D Pets, Unit 808 Decor &amp; Bar DJ Tracks</b>
-            <small>Pay safely with PayPal or Card · Coins credit instantly to your account.</small>
+            <b>${esc(t("coinBankTitle"))}</b>
+            <small>${vnMode ? t("paySheetSubVn") : t("paySheetSubGlobal")}</small>
           </div>
-          <span class="wm-coin-upsell-bal-chip">Balance: ◉ ${have} Coins</span>
+          <span class="wm-coin-upsell-bal-chip">${esc(t("upsellBalanceChip", { n: have }))}</span>
         </div>`}
       <p class="wm-coin-upsell-status" id="wm-upsell-status" hidden role="status"></p>
       <div class="wm-coin-upsell-grid">${packsHtml}</div>
       <div class="wm-coin-upsell-footer">
-        <button type="button" class="wm-coin-upsell-shop-btn" data-upsell-go-shop>🛍️ Go to Coin &amp; Fashion Shop →</button>
-        <button type="button" class="wm-coin-upsell-cancel-btn" data-upsell-close>Maybe Later</button>
-        <p class="wm-coin-upsell-note">Tip: You can also earn free Coins by completing Chinese lessons, Daily Chest &amp; Boba Rush!</p>
+        <button type="button" class="wm-coin-upsell-shop-btn" data-upsell-go-shop>${esc(t("upsellGoShop"))}</button>
+        <button type="button" class="wm-coin-upsell-cancel-btn" data-upsell-close>${esc(t("upsellLater"))}</button>
+        <p class="wm-coin-upsell-note">${esc(t("upsellTip"))}</p>
       </div>
     </section>`;
 

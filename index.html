@@ -4,9 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f8f7f3" />
-    <meta name="description" content="Worldmates is a playful school world where students from different countries meet, make friends, learn languages, and share cultures and everyday life." />
-    <meta property="og:title" content="Worldmates — Meet the world through learning" />
-    <meta property="og:description" content="Meet students across cultures, make friends, practice languages, and explore school life together in Worldmates." />
+    <meta name="description" content="Explore 3D Shanghai, style 3D anime avatars, adopt a Baby Panda, ride an E-Scooter, voice chat, and learn Mandarin from A1 to C2 in Worldmates." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://aniraanira2007.github.io/ChineseGame/" />
+    <meta property="og:site_name" content="Worldmates" />
+    <meta property="og:title" content="Worldmates — 3D Shanghai & Mandarin Learning World" />
+    <meta property="og:description" content="Explore 3D Shanghai, style 3D anime avatars, adopt a Baby Panda, ride an E-Scooter, and master Mandarin from A1 to C2 — free to play!" />
+    <meta property="og:image" content="https://aniraanira2007.github.io/ChineseGame/og-cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Worldmates — 3D Shanghai & Mandarin Learning World" />
+    <meta name="twitter:description" content="Explore 3D Shanghai, style 3D anime avatars, adopt a Baby Panda, and learn Mandarin free!" />
+    <meta name="twitter:image" content="https://aniraanira2007.github.io/ChineseGame/og-cover.jpg" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Worldmates" />
@@ -31,16 +41,17 @@
         <a class="brand" href="#home" data-route="home" aria-label="Worldmates home">
           <span class="brand-mark">友</span><span class="brand-name">world<span>mates</span></span>
         </a>
-        <p class="nav-caption">YOUR SPACE</p>
+        <p class="nav-caption" data-i18n="navCaption">YOUR SPACE</p>
         <nav class="main-nav" aria-label="Main navigation">
-          <a class="nav-link active" href="#home" data-route="home"><span class="nav-icon">⌂</span>Home</a>
-          <a class="nav-link" href="#world" data-route="world" data-open-school="hub"><span class="nav-icon">▤</span>Worldmates School</a>
-          <a class="nav-link" href="#world" data-route="world"><span class="nav-icon">◉</span>Social World<span class="nav-pill">PLAY</span></a>
-          <a class="nav-link" href="#character" data-route="character"><span class="nav-icon">👕</span>My Wardrobe</a>
-          <a class="nav-link" href="#club" data-route="club"><span class="nav-icon">🛍️</span>Fashion Shop</a>
-          <a class="nav-link" href="#exam" data-route="exam"><span class="nav-icon">✎</span>Exam Center</a>
+          <a class="nav-link active" href="#home" data-route="home"><span class="nav-icon">⌂</span><span data-i18n="navHome">Home</span></a>
+          <a class="nav-link" href="#world" data-route="world" data-open-school="hub"><span class="nav-icon">▤</span><span data-i18n="navSchool">Worldmates School</span></a>
+          <a class="nav-link" href="#world" data-route="world"><span class="nav-icon">◉</span><span data-i18n="navWorld">Social World</span><span class="nav-pill">PLAY</span></a>
+          <a class="nav-link" href="#character" data-route="character"><span class="nav-icon">👕</span><span data-i18n="navWardrobe">My Wardrobe</span></a>
+          <a class="nav-link" href="#club" data-route="club"><span class="nav-icon">🛍️</span><span data-i18n="navShop">Fashion Shop</span></a>
+          <a class="nav-link" href="#exam" data-route="exam"><span class="nav-icon">✎</span><span data-i18n="navExam">Exam Center</span></a>
         </nav>
         <div class="sidebar-bottom">
+          <div class="sidebar-lang-row"><span>🌐 Language</span><button type="button" class="lang-toggle-btn" data-lang-toggle>🇬🇧 EN</button></div>
           <div class="side-note"><span class="note-spark">✦</span><p><b>Small steps,</b><br />big discoveries.</p><span class="note-character">灯</span></div>
           <div class="profile-mini" data-profile-open role="button" tabindex="0" title="Open Player Profile" style="cursor:pointer"><div class="avatar" data-avatar-initial>小</div><div><b data-player-name>Little learner</b><span data-save-status>Saved on this device</span></div><span class="more">···</span></div>
         </div>
@@ -54,11 +65,11 @@
             <button class="mobile-brand" data-route="home"><span class="brand-mark">友</span> Worldmates</button>
           </div>
           <div class="breadcrumb"><span>WORLD TOGETHER</span><span class="crumb-sep">/</span><b id="crumb-current">HOME</b></div>
-          <div class="topbar-right"><span class="topbar-greeting">Meet. Learn. Share. <span>✦</span></span><div class="topbar-level-pill" data-profile-open role="button" tabindex="0" title="Your Level &amp; XP Progress"><span class="topbar-lv-badge">Lv.<b data-player-level>1</b></span><span class="topbar-xp-bar"><i data-xp-progress-fill style="width:0%"></i></span><small><b data-profile-xp>0</b> XP</small></div><button class="profile-currency coin-currency coin-topup-pill" type="button" data-route="club" title="Buy Worldmates Coins with PayPal &amp; open Fashion Shop">◉ <b data-profile-coins>0</b><span class="coin-plus-chip">+ Buy</span></button><button class="topbar-signin-pill" id="topbar-signin-btn" type="button" hidden>🔑 Sign In</button><button class="top-avatar" data-profile-open aria-label="Open player profile">小</button></div>
+          <div class="topbar-right"><span class="topbar-greeting"><span data-i18n="topbarGreeting">Meet. Learn. Share.</span> <span>✦</span></span><button type="button" class="lang-toggle-btn is-topbar" data-lang-toggle title="Switch Language (EN / VI)">🇬🇧 EN</button><div class="topbar-level-pill" data-profile-open role="button" tabindex="0" title="Your Level &amp; XP Progress"><span class="topbar-lv-badge">Lv.<b data-player-level>1</b></span><span class="topbar-xp-bar"><i data-xp-progress-fill style="width:0%"></i></span><small><b data-profile-xp>0</b> XP</small></div><button class="profile-currency coin-currency coin-topup-pill" type="button" data-route="club" title="Buy Worldmates Coins &amp; open Fashion Shop">◉ <b data-profile-coins>0</b><span class="coin-plus-chip" data-i18n="buyChip">+ Buy</span></button><button class="topbar-signin-pill" id="topbar-signin-btn" type="button" hidden>🔑 <span data-i18n="signIn">Sign In</span></button><button class="top-avatar" data-profile-open aria-label="Open player profile">小</button></div>
         </header>
 
         <section class="view active" id="home-view" aria-labelledby="welcome-title">
-          <div class="welcome-row"><div><p class="eyebrow"><span class="eyebrow-dot"></span> 3D SHANGHAI · MANDARIN · FRIENDS · PETS</p><h1 id="welcome-title">Meet the world<br /><span>through</span> <em>你好</em><span class="title-star">✳</span></h1><p class="welcome-copy">Explore 3D Shanghai on an E-Scooter, adopt a Baby Panda, decorate Unit 808, spin Bar DJ beats, design custom shirts, and master real Mandarin.</p><div class="welcome-actions"><button class="primary-btn hero-play-btn" data-route="world">▶ Enter 3D Shanghai <span>→</span></button><button class="text-btn" data-open-school="foodquest">Daily Chinese Quest →</button><button class="text-btn" type="button" data-route="character">👕 My Wardrobe →</button><button class="text-btn" type="button" data-route="club">🛍️ Shop &amp; Coins →</button><button class="install-app-btn" type="button" id="install-worldmates-btn">📲 Install Phone App</button><button class="share-worldmates" type="button" id="share-worldmates">Invite a friend ↗</button></div><p id="share-status" class="share-status" role="status" aria-live="polite"></p><label id="share-fallback" class="share-fallback" hidden>Copy this game link<input id="share-url" type="url" readonly /></label></div>
+          <div class="welcome-row"><div><p class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="homeEyebrow">3D SHANGHAI · MANDARIN · FRIENDS · PETS</span></p><h1 id="welcome-title" data-i18n-html="homeTitleHtml">Meet the world<br /><span>through</span> <em>你好</em><span class="title-star">✳</span></h1><p class="welcome-copy" data-i18n="homeCopy">Explore 3D Shanghai on an E-Scooter, adopt a Baby Panda, decorate Unit 808, spin Bar DJ beats, design custom shirts, and master real Mandarin.</p><div class="welcome-actions"><button class="primary-btn hero-play-btn" data-route="world"><span data-i18n="btnEnterWorld">▶ Enter 3D Shanghai</span> <span>→</span></button><button class="text-btn" data-open-school="foodquest" data-i18n="btnDailyQuest">Daily Chinese Quest →</button><button class="text-btn" type="button" data-route="character" data-i18n="btnMyWardrobe">👕 My Wardrobe →</button><button class="text-btn" type="button" data-route="club" data-i18n="btnShopCoins">🛍️ Shop &amp; Coins →</button><button class="install-app-btn" type="button" id="install-worldmates-btn" data-i18n="btnInstallApp">📲 Install Phone App</button><button class="share-worldmates" type="button" id="share-worldmates" data-i18n="btnInviteFriend">Invite a friend ↗</button></div><p id="share-status" class="share-status" role="status" aria-live="polite"></p><label id="share-fallback" class="share-fallback" hidden>Copy this game link<input id="share-url" type="url" readonly /></label></div>
             <div class="hero-3d-stage" aria-label="Live 3D preview of your Worldmates character">
               <div class="hero-3d-glow"></div>
               <canvas id="home-hero-canvas" aria-label="Live 3D Worldmates avatar"></canvas>
@@ -69,19 +80,19 @@
               <div class="hero-3d-bottom-bar">
                 <div class="hero-3d-features"><span>🐼 3D Pet</span><span>🛵 Scooter</span><span>🍜 Boba Rush</span><span>🎧 Bar DJ</span></div>
                 <div class="hero-3d-actions">
-                  <button type="button" class="hero-3d-btn" data-route="character">👕 Style Fit</button>
-                  <button type="button" class="hero-3d-btn is-play" data-route="world">▶ Play Now</button>
+                  <button type="button" class="hero-3d-btn" data-route="character" data-i18n="btnStyleFit">👕 Style Fit</button>
+                  <button type="button" class="hero-3d-btn is-play" data-route="world" data-i18n="btnPlayNow">▶ Play Now</button>
                 </div>
               </div>
             </div>
           </div>
-          <div class="section-heading"><div><p class="eyebrow muted">YOUR WORLD, YOUR WAY</p><h2>Explore, learn, and connect</h2></div><span class="heading-aside">A world of new perspectives <span>♡</span></span></div>
+          <div class="section-heading"><div><p class="eyebrow muted" data-i18n="homeSectionEyebrow">YOUR WORLD, YOUR WAY</p><h2 data-i18n="homeSectionTitle">Explore, learn, and connect</h2></div><span class="heading-aside">A world of new perspectives <span>♡</span></span></div>
           <div class="mode-grid">
-            <article class="mode-card study-card"><div class="card-topline"><span class="card-tag study-tag"><span>学</span> START SMALL · GROW DAILY</span><span class="coming-label">300 WORDS</span></div><div class="card-illustration study-illustration"><span>你好</span><i>你好</i><b>你 · 我 · 友</b></div><h3>Your first Chinese quest</h3><p>Learn five useful food words, then practise ordering with Lin at Shanghai Food Street. Your progress and rewards save to your player profile.</p><button class="text-btn" data-open-school="foodquest">Begin today’s quest <span>→</span></button><div class="card-decoration study-decoration">学</div></article>
-            <article class="mode-card world-card"><div class="card-topline"><span class="card-tag world-tag"><span>✦</span> LEARN WHILE YOU EXPLORE</span><button type="button" class="coming-label" data-route="world" style="border:0;cursor:pointer;">PLAY NOW</button></div><div class="card-illustration world-illustration"><div class="world-sun"></div><div class="world-cloud cloud-left"></div><div class="world-cloud cloud-right"></div><div class="world-hill"></div><div class="world-house">⌂</div><span class="world-flower flower-one">✿</span><span class="world-flower flower-two">✽</span></div><h3>Worldmates Social World</h3><p>Explore a school-inspired world, practice languages, and discover Chinese culture and everyday life.</p><button class="text-btn" data-route="world" >Enter the world <span>→</span></button><div class="card-decoration world-decoration">游</div></article>
-            <article class="mode-card exam-home-card"><div class="card-topline"><span class="card-tag"><span>筆</span> EXAM PRACTICE</span><span class="coming-label">A1–C2</span></div><div class="exam-home-art" aria-hidden="true"><span>听</span><span>读</span><span>写</span><span>说</span></div><h3>Chinese Exam Center</h3><p>Register for a practice level, try four skills, and keep a printable score record on your player profile.</p><button class="text-btn" data-route="exam">Open Exam Center</button><div class="card-decoration">考</div></article>
+            <article class="mode-card study-card"><div class="card-topline"><span class="card-tag study-tag"><span>学</span> START SMALL · GROW DAILY</span><span class="coming-label">300 WORDS</span></div><div class="card-illustration study-illustration"><span>你好</span><i>你好</i><b>你 · 我 · 友</b></div><h3 data-i18n="card1Title">Your first Chinese quest</h3><p data-i18n="card1Desc">Learn five useful food words, then practise ordering with Lin at Shanghai Food Street. Your progress and rewards save to your player profile.</p><button class="text-btn" data-open-school="foodquest"><span data-i18n="card1Cta">Begin today’s quest</span> <span>→</span></button><div class="card-decoration study-decoration">学</div></article>
+            <article class="mode-card world-card"><div class="card-topline"><span class="card-tag world-tag"><span>✦</span> LEARN WHILE YOU EXPLORE</span><button type="button" class="coming-label" data-route="world" style="border:0;cursor:pointer;">PLAY NOW</button></div><div class="card-illustration world-illustration"><div class="world-sun"></div><div class="world-cloud cloud-left"></div><div class="world-cloud cloud-right"></div><div class="world-hill"></div><div class="world-house">⌂</div><span class="world-flower flower-one">✿</span><span class="world-flower flower-two">✽</span></div><h3 data-i18n="card2Title">Worldmates Social World</h3><p data-i18n="card2Desc">Explore a school-inspired world, practice languages, and discover Chinese culture and everyday life.</p><button class="text-btn" data-route="world"><span data-i18n="card2Cta">Enter the world</span> <span>→</span></button><div class="card-decoration world-decoration">游</div></article>
+            <article class="mode-card exam-home-card"><div class="card-topline"><span class="card-tag"><span>筆</span> EXAM PRACTICE</span><span class="coming-label">A1–C2</span></div><div class="exam-home-art" aria-hidden="true"><span>听</span><span>读</span><span>写</span><span>说</span></div><h3 data-i18n="card3Title">Chinese Exam Center</h3><p data-i18n="card3Desc">Register for a practice level, try four skills, and keep a printable score record on your player profile.</p><button class="text-btn" data-route="exam" data-i18n="card3Cta">Open Exam Center</button><div class="card-decoration">考</div></article>
           </div>
-          <footer class="page-footer"><span>© Worldmates · <button type="button" class="footer-legal-link" data-open-legal="terms">Terms</button> · <button type="button" class="footer-legal-link" data-open-legal="privacy">Privacy</button> · <button type="button" class="footer-legal-link" data-open-legal="refund">Refund Policy</button> · <button type="button" class="footer-legal-link" data-open-legal="support">Support</button></span><span>慢慢来 · Take your time</span></footer>
+          <footer class="page-footer"><span>© Worldmates · <button type="button" class="footer-legal-link" data-open-legal="terms" data-i18n="footerTerms">Terms</button> · <button type="button" class="footer-legal-link" data-open-legal="privacy" data-i18n="footerPrivacy">Privacy</button> · <button type="button" class="footer-legal-link" data-open-legal="refund" data-i18n="footerRefund">Refund Policy</button> · <button type="button" class="footer-legal-link" data-open-legal="support" data-i18n="footerSupport">Support</button></span><span>慢慢来 · Take your time</span></footer>
         </section>
 
         <section class="view" id="study-view" aria-labelledby="study-title">

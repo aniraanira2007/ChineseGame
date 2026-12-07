@@ -9,6 +9,7 @@ import { startPayPalCheckout, handlePayPalReturn } from "./utils/paypalCheckout.
 import { openBuyCoinsModal } from "./utils/coinUpsellModal.js";
 import { mountOneTimeLoginExperience } from "./utils/quickAuthModal.js";
 import { mountLegalLinks } from "./utils/legalSupportModal.js";
+import { mountLanguageSwitcher } from "./utils/i18n.js";
 import { mountFloatingRewards } from "./world/visualJuice.js";
 import "./analytics/playerStats.css";
 import "./socialRoom.css";
@@ -1383,4 +1384,5 @@ import "./hsk.css";
   maybeStartWelcomeFlow();
   mountOneTimeLoginExperience();
   mountLegalLinks();
+  mountLanguageSwitcher();
 })();

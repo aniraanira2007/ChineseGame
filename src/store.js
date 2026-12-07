@@ -7,6 +7,7 @@ import { getAllWardrobeItems, renderWardrobeThumbSvg } from "./utils/modularWard
 import { characterCatalog } from "./utils/characterLoader.js";
 import { createCharacterPreview } from "./components/Character/characterPreview.js";
 import { showToast } from "./utils/toast.js";
+import { t } from "./utils/i18n.js";
 import "./clubShop.css";
 
 export { COIN_PACKS };
@@ -14,14 +15,14 @@ export { COIN_PACKS };
 const h = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const isLocalHost = () => ["localhost", "127.0.0.1"].includes(window.location.hostname);
 
-const SHOP_CATEGORIES = [
-  { id: "all",         label: "All Styles",     icon: "✨" },
-  { id: "characterId", label: "3D Avatars",     icon: "👤" },
-  { id: "topId",       label: "Shirts & Tops",  icon: "👕" },
-  { id: "bottomId",    label: "Pants & Skirts", icon: "👖" },
-  { id: "shoesId",     label: "Shoes",          icon: "👟" },
-  { id: "accessoryId", label: "Headwear",       icon: "🎩" },
-  { id: "backGearId",  label: "Back Gear",      icon: "🎒" },
+const getShopCategories = () => [
+  { id: "all",         label: t("catAll"),      icon: "✨" },
+  { id: "characterId", label: t("catAvatar"),   icon: "👤" },
+  { id: "topId",       label: t("catTop"),      icon: "👕" },
+  { id: "bottomId",    label: t("catBottom"),   icon: "👖" },
+  { id: "shoesId",     label: t("catShoes"),    icon: "👟" },
+  { id: "accessoryId", label: t("catHeadwear"), icon: "🎩" },
+  { id: "backGearId",  label: t("catBackGear"), icon: "🎒" },
 ];
 
 function coinPriceForItem(item) {
@@ -185,15 +186,15 @@ export function mountClubStore(root) {
       headerHost.innerHTML = `
         <header class="boutique-header">
           <div>
-            <p class="eyebrow"><span class="eyebrow-dot"></span> WORLDMATES 3D BOUTIQUE · PAYPAL &amp; FREE LIVE TRY-ON</p>
-            <h1 id="club-title">Fashion <em>Shop</em> &amp; Coin Bank</h1>
-            <p>Top up Coins with PayPal below, or tap any 3D Avatar, shirt, pants, shoes, or wings card to <b>try it on live in 3D</b>!</p>
+            <p class="eyebrow"><span class="eyebrow-dot"></span> ${h(t("shopEyebrow"))}</p>
+            <h1 id="club-title">${t("shopTitleHtml")}</h1>
+            <p>${t("shopSubHtml")}</p>
           </div>
           <div class="boutique-header-actions">
             <span class="boutique-balance-pill">◉ ${profile.coins || 0} Coins</span>
-            <button type="button" class="boutique-topup-btn" data-open-buy-coins>💳 + Buy Coins</button>
-            <button type="button" class="shop-wardrobe-btn" data-route="character">👕 My Wardrobe</button>
-            <button type="button" class="studio-back-game-btn" data-route="world">← Back to Game</button>
+            <button type="button" class="boutique-topup-btn" data-open-buy-coins>${h(t("shopBuyCoinsBtn"))}</button>
+            <button type="button" class="shop-wardrobe-btn" data-route="character">${h(t("shopWardrobeBtn"))}</button>
+            <button type="button" class="studio-back-game-btn" data-route="world">${h(t("shopBackGameBtn"))}</button>
           </div>
         </header>`;
     }
@@ -221,10 +222,8 @@ export function mountClubStore(root) {
           <div class="boutique-coinbank-top">
             <div>
               <p class="club-kicker" style="margin:0">${vnMode ? "WORLDMATES COIN BANK · 25.000đ / $1 = ◉ 20 COINS" : "WORLDMATES COIN BANK · $1 = ◉ 20 COINS BASE RATE"}</p>
-              <h2 id="coin-bank-title">💰 Top Up Coins Instantly</h2>
-              <p>${vnMode
-                ? "Pay by <b>🇻🇳 VietQR / MoMo / Bank</b> or <b>💳 Card / PayPal</b> — up to <b>+50% bonus Coins</b>!"
-                : "Pay securely by <b>💳 Debit/Credit Card</b> or <b>PayPal</b> — up to <b>+50% bonus Coins</b>!"}</p>
+              <h2 id="coin-bank-title">${h(t("coinBankTitle"))}</h2>
+              <p>${vnMode ? t("coinBankSubVn") : t("coinBankSubGlobal")}</p>
             </div>
             <span class="boutique-paypal-pill">${vnMode ? "🔒 VietQR · Card &amp; PayPal" : "🔒 Debit/Credit Card &amp; PayPal"}</span>
           </div>
@@ -232,20 +231,20 @@ export function mountClubStore(root) {
             <div class="boutique-starter-copy">
               <span class="boutique-starter-icon">👑</span>
               <div>
-                <span class="boutique-starter-tag">FIRST-TIME WELCOME DEAL · 60% OFF</span>
-                <b>VIP Starter Bundle · ◉ 50 Coins + 3D Angel Wings + 3D Star Crown</b>
-                <small>Worth over $7.50 — instant delivery straight into your Wardrobe &amp; Coin balance!</small>
+                <span class="boutique-starter-tag">${h(t("starterTag"))}</span>
+                <b>${h(t("starterTitle"))}</b>
+                <small>${h(t("starterDesc"))}</small>
               </div>
             </div>
             ${hasStarterPack
-              ? `<span class="boutique-starter-cta is-claimed">✓ VIP Starter Claimed</span>`
-              : `<button type="button" class="boutique-starter-cta" data-shop-buy-key="starter-pack" data-shop-name="VIP Starter Bundle (50 Coins + 3D Wings + Crown)" data-shop-price="${vnMode ? "49.000đ / $1.99" : "$1.99"}">${vnMode ? "🎁 Get Bundle · 49k đ / $1.99" : "🎁 Get Bundle · $1.99"}</button>`}
+              ? `<span class="boutique-starter-cta is-claimed">${h(t("starterClaimed"))}</span>`
+              : `<button type="button" class="boutique-starter-cta" data-shop-buy-key="starter-pack" data-shop-name="VIP Starter Bundle (50 Coins + 3D Wings + Crown)" data-shop-price="${vnMode ? "49.000đ / $1.99" : "$1.99"}">${h(vnMode ? t("starterCtaVn") : t("starterCtaGlobal"))}</button>`}
           </div>
           <div class="boutique-coinbank-grid">${coinPacksHtml}</div>
         </section>`;
     }
 
-    const catTabsHtml = SHOP_CATEGORIES.map(cat => {
+    const catTabsHtml = getShopCategories().map(cat => {
       const count = cat.id === "all"
         ? allShopItems.length
         : allShopItems.filter(i => i.slot === cat.id).length;
@@ -277,11 +276,11 @@ export function mountClubStore(root) {
           </div>
           <div class="boutique-card-body">
             <h3>${h(item.name)}</h3>
-            <p>${item.description ? h(item.description) : isCoins ? "Tap card to try in 3D · Earn Coins free or top up below." : `Tap card to try in 3D · ◉ ${coinCost} Coins or ${h(item.usd)}.`}</p>
+            <p>${item.description ? h(item.description) : isCoins ? "Tap card to try in 3D · Earn Coins free or top up above." : `Tap card to try in 3D · ◉ ${coinCost} Coins or ${h(item.usd)}.`}</p>
             <div class="boutique-card-actions">
               ${owned
-                ? `<button type="button" class="boutique-buy-btn ${wearing ? "is-wearing" : "is-wear"}" data-shop-wear-slot="${h(item.slot)}" data-shop-wear-id="${h(item.id)}" data-shop-name="${h(item.name)}">${wearing ? "✓ Wearing Now" : "✨ Wear Now"}</button>`
-                : `<button type="button" class="boutique-buy-btn" data-shop-coin-slot="${h(item.slot)}" data-shop-coin-id="${h(item.id)}" data-shop-coin-key="${h(itemKey(item))}" data-shop-coin-cost="${coinCost}" data-shop-name="${h(item.name)}">◉ Buy · ${coinCost} Coins</button>`}
+                ? `<button type="button" class="boutique-buy-btn ${wearing ? "is-wearing" : "is-wear"}" data-shop-wear-slot="${h(item.slot)}" data-shop-wear-id="${h(item.id)}" data-shop-name="${h(item.name)}">${wearing ? h(t("btnWearingNow")) : h(t("btnWearNow"))}</button>`
+                : `<button type="button" class="boutique-buy-btn" data-shop-coin-slot="${h(item.slot)}" data-shop-coin-id="${h(item.id)}" data-shop-coin-key="${h(itemKey(item))}" data-shop-coin-cost="${coinCost}" data-shop-name="${h(item.name)}">${h(t("btnBuyCoinsItem", { n: coinCost }))}</button>`}
             </div>
           </div>
         </article>`;
@@ -293,7 +292,7 @@ export function mountClubStore(root) {
         <div class="boutique-controls-bar">
           <div>
             <p class="club-kicker">BOUTIQUE CATALOG · ${allShopItems.length} ITEMS</p>
-            <h2 id="club-wardrobe-title" style="margin:0;font:800 18px 'Nunito',sans-serif;color:#1e293b">Browse &amp; Try On Live</h2>
+            <h2 id="club-wardrobe-title" style="margin:0;font:800 18px 'Nunito',sans-serif;color:#1e293b">${h(t("catalogTitle"))}</h2>
           </div>
           <div class="shop-price-filter" role="group" aria-label="Filter by tier">${priceTabsHtml}</div>
         </div>
@@ -333,12 +332,12 @@ export function mountClubStore(root) {
         </section>
 
         <footer class="boutique-trust-footer">
-          <span>🔒 Protected Checkout · Instant Digital Delivery</span>
+          <span>${h(t("trustCheckout"))}</span>
           <span>
-            <button type="button" class="footer-legal-link" data-open-legal="refund">Refund Policy</button> ·
-            <button type="button" class="footer-legal-link" data-open-legal="terms">Terms</button> ·
-            <button type="button" class="footer-legal-link" data-open-legal="privacy">Privacy</button> ·
-            <button type="button" class="footer-legal-link" data-open-legal="support">💬 Billing Support</button>
+            <button type="button" class="footer-legal-link" data-open-legal="refund">${h(t("footerRefund"))}</button> ·
+            <button type="button" class="footer-legal-link" data-open-legal="terms">${h(t("footerTerms"))}</button> ·
+            <button type="button" class="footer-legal-link" data-open-legal="privacy">${h(t("footerPrivacy"))}</button> ·
+            <button type="button" class="footer-legal-link" data-open-legal="support">${h(t("footerBillingSupport"))}</button>
           </span>
         </footer>`;
     }
@@ -563,6 +562,7 @@ export function mountClubStore(root) {
   });
   window.addEventListener("lantern:profile", () => render());
   window.addEventListener("worldmates:entitlements-refresh", () => loadCloudState());
+  window.addEventListener("worldmates:lang-change", () => render());
   supabaseClient?.auth.onAuthStateChange((_event, nextSession) => {
     session = nextSession;
     membership = null;

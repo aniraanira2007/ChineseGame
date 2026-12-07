@@ -2,6 +2,7 @@ import { supabaseClient, paymentsEnabled } from "../supabaseClient.js";
 import { getProfile, updateProfile } from "../profile.js";
 import { showToast } from "./toast.js";
 import { openQuickAuthModal } from "./quickAuthModal.js";
+import { t, getUiLang } from "./i18n.js";
 
 function isValidPayPalUrl(url) {
   return typeof url === "string" && (
@@ -133,6 +134,7 @@ function formatVnd(amount) {
 }
 
 export function isVietnamPlayer() {
+  if (getUiLang() === "vi") return true;
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     if (tz === "Asia/Ho_Chi_Minh" || tz === "Asia/Saigon") return true;
@@ -190,14 +192,12 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
   el.innerHTML = `
     <section class="wm-coin-upsell-card" style="max-width:450px" role="dialog" aria-modal="true" aria-labelledby="wm-paysheet-title">
       <button type="button" class="wm-coin-upsell-close" data-paysheet-close aria-label="Close">×</button>
-      <p class="wm-coin-upsell-kicker">🔒 WORLDMATES SECURE CHECKOUT</p>
+      <p class="wm-coin-upsell-kicker">${esc(t("paySheetKicker"))}</p>
       <h2 id="wm-paysheet-title">${esc(label)}</h2>
       <div class="wm-coin-upsell-shortfall" style="margin-bottom:12px">
         <div>
-          <b>Total: ${esc(price || "USD")}</b>
-          <small>${showVietQr
-            ? "Scan <b>VietQR / MoMo / Bank</b> (no Visa needed) or pay by <b>Card / PayPal</b> — instant Coins!"
-            : "Pay by <b>Debit/Credit Card</b> (no PayPal account needed) or <b>PayPal</b> — instant delivery!"}</small>
+          <b>${esc(t("paySheetTotal"))}: ${esc(price || "USD")}</b>
+          <small>${showVietQr ? t("paySheetSubVn") : t("paySheetSubGlobal")}</small>
         </div>
       </div>
 
@@ -216,7 +216,7 @@ export async function startPayPalCheckout(productKey, { label = productKey, pric
 
       <div class="wm-coin-upsell-footer" style="margin-top:12px">
         <button type="button" class="wm-coin-upsell-shop-btn" id="wm-paysheet-fallback" style="display:none">↗ Open PayPal Full Page</button>
-        <button type="button" class="wm-coin-upsell-cancel-btn" data-paysheet-close>Cancel</button>
+        <button type="button" class="wm-coin-upsell-cancel-btn" data-paysheet-close>${esc(t("paySheetCancel"))}</button>
       </div>
     </section>`;
   el.hidden = false;

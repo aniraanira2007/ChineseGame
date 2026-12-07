@@ -1,6 +1,7 @@
 import { supabaseClient } from "../supabaseClient.js";
 import { getProfile } from "../profile.js";
 import { showToast } from "./toast.js";
+import { t } from "./i18n.js";
 import "./quickAuthModal.css";
 
 const GUEST_SKIP_KEY = "worldmates-auth-prompt-skipped-v1";
@@ -64,8 +65,8 @@ function syncModeUi() {
 }
 
 export function openQuickAuthModal({
-  title = "Sign In Once to Play & Buy",
-  subtitle = "Sign in 1 time with Email & Password — you stay logged in automatically so buying Coins & saving outfits is 1-tap easy!",
+  title = t("authWelcomeTitle"),
+  subtitle = t("authWelcomeSub"),
   defaultMode = "login",
   onSuccess = null,
 } = {}) {
@@ -85,32 +86,32 @@ export function openQuickAuthModal({
       <p class="wm-qauth-sub">${esc(subtitle)}</p>
 
       <div class="wm-qauth-tabs" role="tablist">
-        <button type="button" class="wm-qauth-tab ${currentMode === "login" ? "is-active" : ""}" data-qauth-mode="login">Sign In</button>
-        <button type="button" class="wm-qauth-tab ${currentMode === "signup" ? "is-active" : ""}" data-qauth-mode="signup">Create Account</button>
+        <button type="button" class="wm-qauth-tab ${currentMode === "login" ? "is-active" : ""}" data-qauth-mode="login">${esc(t("authTabSignIn"))}</button>
+        <button type="button" class="wm-qauth-tab ${currentMode === "signup" ? "is-active" : ""}" data-qauth-mode="signup">${esc(t("authTabSignUp"))}</button>
       </div>
 
       <form class="wm-qauth-form" id="wm-qauth-form" novalidate>
         <label class="wm-qauth-field">
-          <span>Email</span>
+          <span>${esc(t("authEmail"))}</span>
           <input id="wm-qauth-email" type="email" autocomplete="email" placeholder="you@example.com" required />
         </label>
         <label class="wm-qauth-field">
-          <span>Password (8+ characters)</span>
+          <span>${esc(t("authPassword"))}</span>
           <input id="wm-qauth-password" type="password" autocomplete="${currentMode === "signup" ? "new-password" : "current-password"}" placeholder="••••••••" minlength="8" required />
         </label>
         <p class="wm-qauth-status" id="wm-qauth-status" hidden role="status"></p>
         <button type="submit" class="wm-qauth-submit" id="wm-qauth-submit">
-          ${currentMode === "signup" ? "Create Account & Continue →" : "Sign In Once & Continue →"}
+          ${esc(currentMode === "signup" ? t("authSubmitSignup") : t("authSubmitLogin"))}
         </button>
       </form>
 
       <div class="wm-qauth-perks">
-        <span>✓ Stay signed in automatically</span>
-        <span>✓ 1-tap Coin purchases</span>
-        <span>✓ Cloud save across devices</span>
+        <span>${esc(t("authPerk1"))}</span>
+        <span>${esc(t("authPerk2"))}</span>
+        <span>${esc(t("authPerk3"))}</span>
       </div>
 
-      <button type="button" class="wm-qauth-guest" data-qauth-close>Play as Guest for now →</button>
+      <button type="button" class="wm-qauth-guest" data-qauth-close>${esc(t("authGuest"))}</button>
     </section>`;
 
   const form = el.querySelector("#wm-qauth-form");
