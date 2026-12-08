@@ -27,8 +27,14 @@ const RECIPES = [
   { id: "xiaolongbao",  icon: "🥟", zh: "鲜肉小笼包", py: "Xiānròu xiǎolóngbāo", en: "Steamed Dumplings", need: ["dumpling", "steam", "greens"] },
   { id: "beef-noodle",  icon: "🍜", zh: "红烧牛肉面", py: "Hóngshāo niúròumiàn", en: "Beef Noodle Soup",  need: ["noodles", "beef", "greens"] },
   { id: "spicy-noodle", icon: "🌶️", zh: "麻辣牛肉面", py: "Málà niúròumiàn",  en: "Spicy Beef Noodles",  need: ["noodles", "beef", "chili"] },
-  { id: "spicy-dump",   icon: "🔥", zh: "辣味蒸饺", py: "Làwèi zhēngjiǎo",  en: "Spicy Steamed Jiaozi", need: ["dumpling", "steam", "chili"] },
-  { id: "mango-milk",   icon: "🥤", zh: "杨枝甘露", py: "Yángzhī gānlù",    en: "Mango Boba Milk",     need: ["mango", "milk", "boba"] },
+  { id: "spicy-dump",   icon: "🔥", zh: "辣味蒸饺",   py: "Làwèi zhēngjiǎo",      en: "Spicy Steamed Jiaozi", need: ["dumpling", "steam", "chili"] },
+  { id: "mango-milk",   icon: "🥤", zh: "杨枝甘露",   py: "Yángzhī gānlù",        en: "Mango Boba Milk",      need: ["mango", "milk", "boba"] },
+  { id: "iced-tea",     icon: "🧊", zh: "冰红茶",     py: "Bīng hóngchá",         en: "Iced Black Tea",       need: ["tea", "ice"] },
+  { id: "matcha-boba",  icon: "🧋", zh: "抹茶珍珠",   py: "Mǒchá zhēnzhū",        en: "Matcha Boba",          need: ["matcha", "boba", "milk"] },
+  { id: "beef-bao",     icon: "🥟", zh: "牛肉包子",   py: "Niúròu bāozi",         en: "Beef Steamed Bun",     need: ["dumpling", "beef", "steam"] },
+  { id: "veggie-nood",  icon: "🥬", zh: "青菜面条",   py: "Qīngcài miàntiáo",     en: "Veggie Noodles",       need: ["noodles", "greens"] },
+  { id: "spicy-xlb",    icon: "🌶️", zh: "麻辣小笼包", py: "Málà xiǎolóngbāo",     en: "Spicy Xiaolongbao",    need: ["dumpling", "chili", "greens"] },
+  { id: "mango-milk2",  icon: "🥭", zh: "冰芒果牛奶", py: "Bīng mángguǒ niúnǎi",  en: "Iced Mango Milk",      need: ["mango", "milk", "ice"] },
 ];
 
 const CUSTOMERS = [

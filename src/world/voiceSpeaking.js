@@ -6,14 +6,38 @@ import { audio } from "../audioEngine.js";
 const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export const VOICE_PHRASES = [
-  { id: "v1", pack: "Greetings", zh: "你好，很高兴认识你", py: "Nǐ hǎo, hěn gāoxìng rènshi nǐ", en: "Hello, nice to meet you!" },
-  { id: "v2", pack: "Greetings", zh: "请问你叫什么名字", py: "Qǐngwèn nǐ jiào shénme míngzi", en: "May I ask what your name is?" },
-  { id: "v3", pack: "Food & Boba", zh: "我要一杯珍珠奶茶", py: "Wǒ yào yì bēi zhēnzhū nǎichá", en: "I’d like a cup of bubble tea." },
-  { id: "v4", pack: "Food & Boba", zh: "小笼包真好吃", py: "Xiǎolóngbāo zhēn hǎochī", en: "Xiao long bao is really delicious!" },
-  { id: "v5", pack: "Shopping", zh: "这件衣服多少钱", py: "Zhè jiàn yīfu duōshao qián", en: "How much is this piece of clothing?" },
-  { id: "v6", pack: "Shopping", zh: "太贵了可以便宜一点吗", py: "Tài guì le, kěyǐ piányi yìdiǎn ma", en: "Too expensive — can it be cheaper?" },
-  { id: "v7", pack: "Shanghai", zh: "外滩的夜景真漂亮", py: "Wàitān de yèjǐng zhēn piàoliang", en: "The Bund night view is gorgeous!" },
-  { id: "v8", pack: "Shanghai", zh: "我们一起去玩吧", py: "Wǒmen yìqǐ qù wán ba", en: "Let’s go hang out together!" },
+  // Greetings & Daily Introductions
+  { id: "v1",  pack: "Greetings · 问候",  zh: "你好，很高兴认识你",     py: "Nǐ hǎo, hěn gāoxìng rènshi nǐ",     en: "Hello, nice to meet you! · Rất vui được gặp bạn!" },
+  { id: "v2",  pack: "Greetings · 问候",  zh: "请问你叫什么名字",       py: "Qǐngwèn nǐ jiào shénme míngzi",     en: "May I ask what your name is? · Xin hỏi bạn tên gì?" },
+  { id: "v9",  pack: "Greetings · 问候",  zh: "好久不见，最近怎么样",   py: "Hǎojiǔ bùjiàn, zuìjìn zěnmeyàng",   en: "Long time no see, how have you been? · Lâu rồi không gặp!" },
+  // Food, Boba & Restaurants
+  { id: "v3",  pack: "Food & Boba · 美食", zh: "我要一杯珍珠奶茶",       py: "Wǒ yào yì bēi zhēnzhū nǎichá",      en: "I’d like a cup of bubble tea. · Cho tôi 1 ly trà sữa trân châu." },
+  { id: "v4",  pack: "Food & Boba · 美食", zh: "小笼包真好吃",           py: "Xiǎolóngbāo zhēn hǎochī",           en: "Xiao long bao is really delicious! · Tiểu long bao ngon quá!" },
+  { id: "v10", pack: "Food & Boba · 美食", zh: "少糖少冰，谢谢",         py: "Shǎo táng shǎo bīng, xièxie",       en: "Less sugar, less ice, thank you. · Ít đường ít đá, cảm ơn." },
+  { id: "v11", pack: "Food & Boba · 美食", zh: "买单，请问怎么付款",     py: "Mǎidān, qǐngwèn zěnme fùkuǎn",      en: "Check please — how can I pay? · Tính tiền, thanh toán sao ạ?" },
+  // Shopping & Fashion
+  { id: "v5",  pack: "Shopping · 购物",   zh: "这件衣服多少钱",         py: "Zhè jiàn yīfu duōshao qián",        en: "How much is this piece of clothing? · Cái áo này bao nhiêu tiền?" },
+  { id: "v6",  pack: "Shopping · 购物",   zh: "太贵了可以便宜一点吗",   py: "Tài guì le, kěyǐ piányi yìdiǎn ma", en: "Too expensive — can it be cheaper? · Đắt quá, giảm chút được không?" },
+  { id: "v12", pack: "Shopping · 购物",   zh: "我可以试穿这件吗",       py: "Wǒ kěyǐ shìchuān zhè jiàn ma",      en: "Can I try this one on? · Tôi có thể mặc thử cái này không?" },
+  // Shanghai & Travel
+  { id: "v7",  pack: "Shanghai · 上海",   zh: "外滩的夜景真漂亮",       py: "Wàitān de yèjǐng zhēn piàoliang",   en: "The Bund night view is gorgeous! · Cảnh đêm Bến Thượng Hải đẹp quá!" },
+  { id: "v13", pack: "Shanghai · 上海",   zh: "请问地铁站在哪里",       py: "Qǐngwèn dìtiězhàn zài nǎlǐ",        en: "Excuse me, where is the subway station? · Ga tàu điện ở đâu ạ?" },
+  { id: "v14", pack: "Shanghai · 上海",   zh: "我要去陆家嘴",           py: "Wǒ yào qù Lùjiāzuǐ",                en: "I want to go to Lujiazui. · Tôi muốn đi Lục Gia Chủy." },
+  // Making Friends
+  { id: "v8",  pack: "Friends · 交友",    zh: "我们一起去玩吧",         py: "Wǒmen yìqǐ qù wán ba",              en: "Let’s go hang out together! · Mình cùng đi chơi nhé!" },
+  { id: "v15", pack: "Friends · 交友",    zh: "可以加你微信吗",         py: "Kěyǐ jiā nǐ Wēixìn ma",             en: "Can I add your WeChat? · Kết bạn WeChat nhé?" },
+  { id: "v16", pack: "Friends · 交友",    zh: "你平时喜欢做什么",       py: "Nǐ píngshí xǐhuan zuò shénme",      en: "What do you like doing in your free time? · Bạn thích làm gì lúc rảnh?" },
+  // Cafe & Nightlife
+  { id: "v17", pack: "Cafe & Bar · 音乐", zh: "这里的音乐真好听",       py: "Zhèlǐ de yīnyuè zhēn hǎotīng",      en: "The music here sounds amazing! · Nhạc ở đây hay quá!" },
+  { id: "v18", pack: "Cafe & Bar · 音乐", zh: "干杯，祝你开心",         py: "Gānbēi, zhù nǐ kāixīn",             en: "Cheers, wishing you happiness! · Cạn ly, chúc bạn vui vẻ!" },
+  { id: "v19", pack: "Cafe & Bar · 音乐", zh: "我想要一杯冰美式",       py: "Wǒ xiǎng yào yì bēi bīng měishì",   en: "I’d like an iced Americano. · Cho tôi 1 ly Americano đá." },
+  // Daily Reactions & Slang
+  { id: "v20", pack: "Slang · 口语",      zh: "太棒了，真的吗",         py: "Tài bàng le, zhēn de ma",           en: "Awesome — really?! · Tuyệt quá, thật sao?!" },
+  { id: "v21", pack: "Slang · 口语",      zh: "没关系，慢慢来",         py: "Méi guānxi, mànmàn lái",            en: "No worries, take your time! · Không sao đâu, cứ từ từ nhé!" },
+  { id: "v22", pack: "Slang · 口语",      zh: "太厉害了，佩服佩服",     py: "Tài lìhai le, pèifú pèifú",         en: "So impressive, huge respect! · Đỉnh quá, quá khâm phục!" },
+  // Classroom & Study
+  { id: "v23", pack: "Study · 学习",      zh: "这个汉字怎么读",         py: "Zhège hànzì zěnme dú",              en: "How do you pronounce this Chinese character? · Chữ Hán này đọc sao?" },
+  { id: "v24", pack: "Study · 学习",      zh: "请再说一遍可以吗",       py: "Qǐng zài shuō yíbiàn kěyǐ ma",      en: "Could you please say that again? · Bạn nói lại lần nữa được không?" },
 ];
 
 const cleanZh = str => String(str || "").replace(/[^\u4e00-\u9fffA-Za-z0-9]/g, "").toLowerCase();
