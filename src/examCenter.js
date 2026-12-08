@@ -4,6 +4,7 @@ import { speakMandarin } from "./utils/mandarinVoice.js";
 import { supabaseClient, paymentsEnabled } from "./supabaseClient.js";
 import { startPayPalCheckout } from "./utils/paypalCheckout.js";
 import { showToast } from "./utils/toast.js";
+import { t } from "./utils/i18n.js";
 import { EXAM_LEVELS as RAW_LEVELS } from "./data/examLevels.js";
 import { STUDY_LESSONS } from "./data/studyLessons.js";
 import { EXPANDED_PRACTICE, LEVEL_CAN_DO } from "./data/expandedPractice.js";
@@ -820,14 +821,14 @@ export function mountExamCenter(root) {
     root.innerHTML = `
       <header class="exam-heading" style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
         <div>
-          <p class="exam-kicker">WORLDMATES · CHINESE CERTIFICATION ACADEMY</p>
-          <h1 id="exam-title">Chinese Practice &amp; <em>Certificates</em></h1>
+          <p class="exam-kicker">${esc(t("examHubKicker"))}</p>
+          <h1 id="exam-title">${t("examHubTitleHtml")}</h1>
           <p>Candidate: <b>${esc(registration.candidateName)}</b> · ID ${esc(registration.registrationId)} · <b>A1–B1</b> Practice &amp; Exam Free (Cert $4.99) · <b>B2–C2</b> Pro ($9.99)</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="exam-secondary" style="margin:0" data-open-verify-lookup>🔍 Verify Certificate</button>
+          <button type="button" class="exam-secondary" style="margin:0" data-open-verify-lookup>${esc(t("examVerifyBtn"))}</button>
           ${isLocalPreviewHost() ? `<button type="button" class="cert-owner-test" style="margin:0" data-owner-sample-diploma>🧪 Test Sample Diploma &amp; QR</button>` : ""}
-          <button type="button" class="studio-back-game-btn" data-route="world">← Back to Game</button>
+          <button type="button" class="studio-back-game-btn" data-route="world">${esc(t("shopBackGameBtn"))}</button>
         </div>
       </header>
 
@@ -2339,6 +2340,7 @@ export function mountExamCenter(root) {
   render();
   syncCloudEntitlements();
   window.addEventListener("worldmates:entitlements-refresh", () => syncCloudEntitlements());
+  window.addEventListener("worldmates:lang-change", () => { if (mode === "hub") render(); });
   window.addEventListener("hashchange", () => {
     if (location.hash !== "#exam" && mode === "exam") {
       stopExamTimer();

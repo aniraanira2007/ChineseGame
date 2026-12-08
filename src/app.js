@@ -9,7 +9,8 @@ import { startPayPalCheckout, handlePayPalReturn } from "./utils/paypalCheckout.
 import { openBuyCoinsModal } from "./utils/coinUpsellModal.js";
 import { mountOneTimeLoginExperience } from "./utils/quickAuthModal.js";
 import { mountLegalLinks } from "./utils/legalSupportModal.js";
-import { mountLanguageSwitcher } from "./utils/i18n.js";
+import { mountLanguageSwitcher, t } from "./utils/i18n.js";
+import { captureIncomingReferral, mountHomeCommunityHub, getPersonalInviteUrl } from "./utils/leaderboardAndReferral.js";
 import { mountFloatingRewards } from "./world/visualJuice.js";
 import "./analytics/playerStats.css";
 import "./socialRoom.css";
@@ -306,26 +307,28 @@ import "./hsk.css";
   const shareStatus = document.querySelector("#share-status");
   const shareFallback = document.querySelector("#share-fallback");
   const shareUrlInput = document.querySelector("#share-url");
+  captureIncomingReferral();
+  mountHomeCommunityHub(document.querySelector("#home-community-hub"));
   shareButton?.addEventListener("click", async () => {
-    const inviteUrl = `${location.origin}${import.meta.env.BASE_URL}`;
+    const inviteUrl = getPersonalInviteUrl();
     shareStatus.textContent = "";
     shareFallback.hidden = true;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "Worldmates", text: "Learn Chinese, explore the plaza, and share cultures in Worldmates.", url: inviteUrl });
-        shareStatus.textContent = "Choose a friend in your share sheet to send the game.";
+        await navigator.share({ title: "Worldmates", text: t("refShareText"), url: inviteUrl });
+        shareStatus.textContent = t("refCopiedToast");
         return;
       }
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(inviteUrl);
-      shareStatus.textContent = "Game link copied. Send it to a friend!";
-      showToast("✓ Game link copied! Send it to a friend.", "success");
+      shareStatus.textContent = t("refCopiedToast");
+      showToast(t("refCopiedToast"), "success");
     } catch (error) {
       if (error?.name === "AbortError") return;
       shareUrlInput.value = inviteUrl;
       shareFallback.hidden = false;
-      shareStatus.textContent = "Sharing isn’t available here. Copy the game link below.";
-      showToast("Copy the game link shown below to invite a friend!", "info");
+      shareStatus.textContent = t("refCopiedToast");
+      showToast(t("refCopiedToast"), "info");
     }
   });
   shareUrlInput?.addEventListener("focus", event => event.currentTarget.select());
@@ -1244,8 +1247,8 @@ import "./hsk.css";
     const steps = { setup: 1, controls: 2, explore: 3 };
     const step = steps[welcomeFlowStep] || 1;
     const names = { "boy-base": "Boy", "girl-base": "Girl" };
-    const content = welcomeFlowStep === "setup" ? `<p class="welcome-flow-kicker">YOUR WORLDMATES JOURNEY</p><h2>First, create your explorer</h2><p class="welcome-flow-copy">Pick a name and a starter avatar. You can change your look later in Character Studio.</p><label class="welcome-name-label" for="welcome-player-name">Player name</label><input id="welcome-player-name" maxlength="18" minlength="2" autocomplete="nickname" placeholder="At least 2 letters" value="${escapeHtml(welcomeDraftName)}" /><div class="welcome-avatar-layout"><div><p class="welcome-avatar-label">Choose your avatar</p><div class="welcome-avatar-grid">${characterData.freeCharacters.map(character => `<button type="button" class="welcome-avatar-choice ${character.id === welcomeAvatarId ? "selected" : ""}" data-welcome-avatar="${escapeHtml(character.id)}" style="--avatar-hair:${escapeHtml(character.palette.hair)};--avatar-clothes:${escapeHtml(character.palette.top)}"><span class="welcome-avatar-art" aria-hidden="true"><i></i></span><b>${names[character.id] || escapeHtml(character.name)}</b><small>${escapeHtml(character.presentation)} · free</small></button>`).join("")}</div></div><div class="welcome-avatar-preview"><canvas id="welcome-avatar-canvas" aria-label="Selected 3D avatar preview"></canvas><span id="welcome-avatar-loading" role="status">Loading your 3D avatar…</span></div></div><p class="welcome-flow-status" data-welcome-status role="status"></p><button class="welcome-flow-primary" data-welcome-next>Save and learn how to play <span>→</span></button>` : welcomeFlowStep === "controls" ? `<p class="welcome-flow-kicker">QUICK GUIDE · ${step}/3</p><h2>Move around the world</h2><p class="welcome-flow-copy">On a computer, use <b>W A S D</b> to walk, <b>Shift</b> to run, and <b>Space</b> to jump. On a phone, drag the left joystick; drag the world to look around.</p><div class="welcome-tip-card"><span>🎮</span><b>Easy to take over</b><small>Use the map or school quest button to get a walking route. Touch the joystick any time to stop auto-walking.</small></div><button class="welcome-flow-back" data-welcome-back>← Back to avatar</button><button class="welcome-flow-primary" data-welcome-next>Next: explore and interact <span>→</span></button>` : `<p class="welcome-flow-kicker">QUICK GUIDE · ${step}/3</p><h2>Explore, learn, and earn</h2><p class="welcome-flow-copy">Walk near a glowing place and tap <b>Explore</b> (or press <b>E</b>). At a house, choose <b>Open door &amp; enter</b>.</p><div class="welcome-tip-card"><span>🎒</span><b>Your first school day</b><small>Follow the mission card: register for class, study 8 words, pass the exam, then order lunch in Chinese. Earn XP, coins, a badge, and the Campus Library.</small></div><button class="welcome-flow-back" data-welcome-back>← Back to controls</button><button class="welcome-flow-primary" data-welcome-next>${welcomeFlowReplay ? "Done" : "Enter Worldmates"} <span>→</span></button>`;
-    root.innerHTML = `<section class="welcome-flow-dialog" role="dialog" aria-modal="true" aria-labelledby="welcome-flow-title"><button class="welcome-flow-skip" type="button" data-welcome-skip>${welcomeFlowReplay ? "Close" : "Skip"}</button><div class="welcome-flow-progress" aria-label="Step ${step} of 3">${[1, 2, 3].map(value => `<i class="${value <= step ? "active" : ""}"></i>`).join("")}</div><span class="welcome-flow-mark">友</span><h1 class="welcome-flow-title" id="welcome-flow-title">Welcome to Worldmates</h1>${content}</section>`;
+    const content = welcomeFlowStep === "setup" ? `<p class="welcome-flow-kicker">${escapeHtml(t("welcomeStep1Kicker"))}</p><h2>${escapeHtml(t("welcomeStep1Heading"))}</h2><p class="welcome-flow-copy">${escapeHtml(t("welcomeStep1Copy"))}</p><label class="welcome-name-label" for="welcome-player-name">${escapeHtml(t("welcomeNameLabel"))}</label><input id="welcome-player-name" maxlength="18" minlength="2" autocomplete="nickname" placeholder="${escapeHtml(t("welcomeNamePlaceholder"))}" value="${escapeHtml(welcomeDraftName)}" /><div class="welcome-avatar-layout"><div><p class="welcome-avatar-label">${escapeHtml(t("welcomeAvatarLabel"))}</p><div class="welcome-avatar-grid">${characterData.freeCharacters.map(character => `<button type="button" class="welcome-avatar-choice ${character.id === welcomeAvatarId ? "selected" : ""}" data-welcome-avatar="${escapeHtml(character.id)}" style="--avatar-hair:${escapeHtml(character.palette.hair)};--avatar-clothes:${escapeHtml(character.palette.top)}"><span class="welcome-avatar-art" aria-hidden="true"><i></i></span><b>${names[character.id] || escapeHtml(character.name)}</b><small>${escapeHtml(character.presentation)} · ${escapeHtml(t("welcomeAvatarFree"))}</small></button>`).join("")}</div></div><div class="welcome-avatar-preview"><canvas id="welcome-avatar-canvas" aria-label="Selected 3D avatar preview"></canvas><span id="welcome-avatar-loading" role="status">Loading your 3D avatar…</span></div></div><p class="welcome-flow-status" data-welcome-status role="status"></p><button class="welcome-flow-primary" data-welcome-next>${escapeHtml(t("welcomeStep1Next"))} <span>→</span></button>` : welcomeFlowStep === "controls" ? `<p class="welcome-flow-kicker">${escapeHtml(t("welcomeStep2Kicker", { step }))}</p><h2>${escapeHtml(t("welcomeStep2Heading"))}</h2><p class="welcome-flow-copy">${t("welcomeStep2Copy")}</p><div class="welcome-tip-card"><span>🎮</span><b>${escapeHtml(t("welcomeStep2TipTitle"))}</b><small>${escapeHtml(t("welcomeStep2TipCopy"))}</small></div><button class="welcome-flow-back" data-welcome-back>${escapeHtml(t("welcomeBackAvatar"))}</button><button class="welcome-flow-primary" data-welcome-next>${escapeHtml(t("welcomeStep2Next"))} <span>→</span></button>` : `<p class="welcome-flow-kicker">${escapeHtml(t("welcomeStep3Kicker", { step }))}</p><h2>${escapeHtml(t("welcomeStep3Heading"))}</h2><p class="welcome-flow-copy">${t("welcomeStep3Copy")}</p><div class="welcome-tip-card"><span>🎒</span><b>${escapeHtml(t("welcomeStep3TipTitle"))}</b><small>${escapeHtml(t("welcomeStep3TipCopy"))}</small></div><button class="welcome-flow-back" data-welcome-back>${escapeHtml(t("welcomeBackControls"))}</button><button class="welcome-flow-primary" data-welcome-next>${escapeHtml(welcomeFlowReplay ? t("welcomeDone") : t("welcomeEnter"))} <span>→</span></button>`;
+    root.innerHTML = `<section class="welcome-flow-dialog" role="dialog" aria-modal="true" aria-labelledby="welcome-flow-title"><button class="welcome-flow-skip" type="button" data-welcome-skip>${escapeHtml(welcomeFlowReplay ? t("welcomeClose") : t("welcomeSkip"))}</button><div class="welcome-flow-progress" aria-label="Step ${step} of 3">${[1, 2, 3].map(value => `<i class="${value <= step ? "active" : ""}"></i>`).join("")}</div><span class="welcome-flow-mark">友</span><h1 class="welcome-flow-title" id="welcome-flow-title">${escapeHtml(t("welcomeTitle"))}</h1>${content}</section>`;
     root.hidden = false;
     if (welcomeFlowStep === "setup") {
       const canvas = root.querySelector("#welcome-avatar-canvas"), loading = root.querySelector("#welcome-avatar-loading"), characterId = welcomeAvatarId;

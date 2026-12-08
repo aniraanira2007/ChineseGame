@@ -5,10 +5,10 @@ import { t } from "./i18n.js";
 import "./coinUpsellModal.css";
 
 export const COIN_PACKS = [
-  { key: "coins-20",  coins: 20,  usd: "$1.00", vnd: "25.000đ",  vndShort: "25k đ",  name: "Starter Pouch",  icon: "✨", tag: "BASE RATE · 20 / $1" },
-  { key: "coins-70",  coins: 70,  usd: "$2.99", vnd: "75.000đ",  vndShort: "75k đ",  name: "Street Bag",     icon: "💰", tag: "+17% BONUS" },
-  { key: "coins-130", coins: 130, usd: "$4.99", vnd: "125.000đ", vndShort: "125k đ", name: "Bund Chest",     icon: "🎁", tag: "+30% BONUS · POPULAR", featured: true },
-  { key: "coins-300", coins: 300, usd: "$9.99", vnd: "250.000đ", vndShort: "250k đ", name: "Shanghai Vault", icon: "👑", tag: "+50% BONUS · BEST VALUE" },
+  { key: "coins-20",  coins: 20,  usd: "$1.00", vnd: "25.000đ",  vndShort: "25k đ",  name: "Starter Pouch",  nameKey: "packStarterName", icon: "✨", tag: "BASE RATE · 20 / $1",     tagKey: "packStarterTag" },
+  { key: "coins-70",  coins: 70,  usd: "$2.99", vnd: "75.000đ",  vndShort: "75k đ",  name: "Street Bag",     nameKey: "packStreetName",  icon: "💰", tag: "+17% BONUS",               tagKey: "packStreetTag" },
+  { key: "coins-130", coins: 130, usd: "$4.99", vnd: "125.000đ", vndShort: "125k đ", name: "Bund Chest",     nameKey: "packBundName",    icon: "🎁", tag: "+30% BONUS · POPULAR",     tagKey: "packBundTag", featured: true },
+  { key: "coins-300", coins: 300, usd: "$9.99", vnd: "250.000đ", vndShort: "250k đ", name: "Shanghai Vault", nameKey: "packVaultName",   icon: "👑", tag: "+50% BONUS · BEST VALUE",  tagKey: "packVaultTag" },
 ];
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
@@ -86,13 +86,15 @@ export function openBuyCoinsModal({ itemName = "", neededCoins = 0, currentCoins
   const vnMode = isVietnamPlayer();
   const packsHtml = COIN_PACKS.map(pack => {
     const isBest = pack.key === bestPack.key;
+    const packName = pack.nameKey ? t(pack.nameKey) : pack.name;
+    const packTag = pack.tagKey ? t(pack.tagKey) : pack.tag;
     return `
       <article class="wm-coin-upsell-pack ${isBest ? "is-recommended" : ""}">
-        <span class="wm-coin-upsell-badge">${isBest && shortfall > 0 ? esc(t("upsellBestMatch")) : esc(pack.tag)}</span>
+        <span class="wm-coin-upsell-badge">${isBest && shortfall > 0 ? esc(t("upsellBestMatch")) : esc(packTag)}</span>
         <div class="wm-coin-upsell-icon">${pack.icon}</div>
-        <h3>◉ ${pack.coins} Coins</h3>
-        <small>${esc(pack.name)}</small>
-        <button type="button" class="wm-coin-upsell-paypal-btn" data-upsell-pack="${esc(pack.key)}">${vnMode ? `💳 ${esc(pack.vndShort)} · ${esc(pack.usd)}` : `💳 Buy · ${esc(pack.usd)}`}</button>
+        <h3>◉ ${pack.coins} ${esc(t("coinsUnit"))}</h3>
+        <small>${esc(packName)}</small>
+        <button type="button" class="wm-coin-upsell-paypal-btn" data-upsell-pack="${esc(pack.key)}">${vnMode ? `💳 ${esc(pack.vndShort)} · ${esc(pack.usd)}` : esc(t("btnBuyUsd", { usd: pack.usd }))}</button>
       </article>`;
   }).join("");
 

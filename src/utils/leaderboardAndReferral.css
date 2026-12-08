@@ -1,0 +1,359 @@
+.wm-community-hub {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.wm-ref-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1.5px solid #f59e0b;
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.14);
+}
+
+.wm-ref-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wm-ref-banner-icon {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.wm-ref-banner-copy b {
+  display: block;
+  font: 800 15px/1.3 "Nunito", "DM Sans", sans-serif;
+  color: #78350f;
+}
+
+.wm-ref-banner-copy small {
+  display: block;
+  font: 600 12.5px/1.35 "DM Sans", sans-serif;
+  color: #92400e;
+}
+
+.wm-ref-banner-cta {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 18px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  font: 800 13px/1 "Nunito", sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgba(217, 119, 6, 0.28);
+}
+
+.wm-ref-banner-cta:hover {
+  filter: brightness(1.06);
+}
+
+.wm-lb-card,
+.wm-invite-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.045);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wm-invite-card {
+  background: linear-gradient(160deg, #ffffff 0%, #fffbeb 62%, #ecfdf5 100%);
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.wm-hub-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wm-hub-kicker {
+  margin: 0 0 3px;
+  font: 800 10.5px/1.2 "DM Sans", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b45309;
+}
+
+.wm-hub-head h3 {
+  margin: 0;
+  font: 800 19px/1.2 "Nunito", "DM Sans", sans-serif;
+  color: #0f172a;
+}
+
+.wm-lb-refresh {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: 700 12px/1 "DM Sans", sans-serif;
+  cursor: pointer;
+}
+
+.wm-lb-refresh:hover {
+  background: #f1f5f9;
+}
+
+.wm-lb-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wm-lb-tab {
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #475569;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: 700 12px/1 "Nunito", sans-serif;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.wm-lb-tab.is-active {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.wm-lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wm-lb-row {
+  display: grid;
+  grid-template-columns: 32px 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.wm-lb-row.is-top1 {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef9c3 100%);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.wm-lb-row.is-top2 {
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+  border-color: rgba(99, 102, 241, 0.2);
+}
+
+.wm-lb-row.is-top3 {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border-color: rgba(234, 88, 12, 0.22);
+}
+
+.wm-lb-row.is-me {
+  outline: 2px solid #059669;
+  outline-offset: -1px;
+}
+
+.wm-lb-rank {
+  font: 900 14px/1 "Nunito", sans-serif;
+  color: #475569;
+  text-align: center;
+}
+
+.wm-lb-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  color: #78350f;
+  font: 900 14px/34px "Nunito", sans-serif;
+  text-align: center;
+}
+
+.wm-lb-meta {
+  min-width: 0;
+}
+
+.wm-lb-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 800 13.5px/1.2 "Nunito", sans-serif;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wm-lb-you {
+  font: 800 10px/1 "DM Sans", sans-serif;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #059669;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.wm-lb-sub {
+  display: block;
+  font: 600 11.5px/1.3 "DM Sans", sans-serif;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wm-lb-score {
+  text-align: right;
+  font: 900 13.5px/1.2 "Nunito", sans-serif;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.wm-lb-score small {
+  display: block;
+  font: 700 10.5px/1.2 "DM Sans", sans-serif;
+  color: #64748b;
+}
+
+.wm-lb-empty {
+  margin: 0;
+  padding: 18px 12px;
+  border-radius: 14px;
+  background: #f8fafc;
+  text-align: center;
+  font: 600 13px/1.45 "DM Sans", sans-serif;
+  color: #64748b;
+}
+
+/* Referral Card */
+.wm-invite-rewards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wm-invite-pill {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  text-align: center;
+}
+
+.wm-invite-pill b {
+  display: block;
+  font: 900 16px/1.2 "Nunito", sans-serif;
+  color: #d97706;
+}
+
+.wm-invite-pill span {
+  display: block;
+  margin-top: 2px;
+  font: 600 11.5px/1.3 "DM Sans", sans-serif;
+  color: #475569;
+}
+
+.wm-invite-desc {
+  margin: 0;
+  font: 500 13px/1.5 "DM Sans", sans-serif;
+  color: #334155;
+}
+
+.wm-invite-code-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1.5px dashed rgba(217, 119, 6, 0.45);
+}
+
+.wm-invite-code-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: 700 12.5px/1.2 "DM Sans", monospace;
+  color: #0f172a;
+  outline: none;
+}
+
+.wm-invite-copy-btn {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 13px;
+  background: #0f172a;
+  color: #fff;
+  font: 800 12px/1 "Nunito", sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wm-invite-copy-btn:hover {
+  background: #1e293b;
+}
+
+.wm-invite-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wm-invite-primary {
+  flex: 1;
+  min-width: 150px;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 14px;
+  background: linear-gradient(135deg, #059669, #047857);
+  color: #fff;
+  font: 800 13.5px/1.1 "Nunito", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(5, 150, 105, 0.22);
+}
+
+.wm-invite-primary:hover {
+  filter: brightness(1.06);
+}
+
+.wm-invite-stats {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  font: 700 12px/1.3 "DM Sans", sans-serif;
+  color: #475569;
+}
+
+.wm-invite-stats strong {
+  color: #059669;
+}
+
+@media (max-width: 960px) {
+  .wm-community-hub {
+    grid-template-columns: 1fr;
+  }
+}

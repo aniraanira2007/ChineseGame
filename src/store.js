@@ -103,18 +103,18 @@ export function mountClubStore(root) {
       <section class="boutique-layout" aria-label="3D Fitting Room and Fashion Boutique">
         <aside class="boutique-mirror-panel" aria-label="3D Try-On Fitting Mirror">
           <div class="boutique-mirror-head">
-            <b>✨ 3D Fitting Room</b>
-            <span class="boutique-mirror-badge" id="shop-mirror-badge">Live Try-On</span>
+            <b id="shop-mirror-title">${h(t("fittingRoomTitle"))}</b>
+            <span class="boutique-mirror-badge" id="shop-mirror-badge">${h(t("fittingYourLook"))}</span>
           </div>
           <div class="boutique-mirror-stage">
             <canvas id="shop-tryon-canvas" aria-label="Live 3D Try-On Mirror"></canvas>
-            <div class="boutique-mirror-loading" id="shop-mirror-loading"><span class="loader"></span><span>Loading 3D Mirror…</span></div>
-            <div class="boutique-mirror-hint">Drag to spin 360°</div>
+            <div class="boutique-mirror-loading" id="shop-mirror-loading"><span class="loader"></span><span>${h(t("fittingLoading"))}</span></div>
+            <div class="boutique-mirror-hint" id="shop-mirror-hint">${h(t("fittingDragHint"))}</div>
           </div>
           <div class="boutique-mirror-poses" id="shop-mirror-poses">
-            <button type="button" class="is-active" data-mirror-pose="Idle">Idle</button>
-            <button type="button" data-mirror-pose="Wave">Wave</button>
-            <button type="button" data-mirror-pose="Dance">Dance</button>
+            <button type="button" class="is-active" data-mirror-pose="Idle">${h(t("poseIdle"))}</button>
+            <button type="button" data-mirror-pose="Wave">${h(t("poseWave"))}</button>
+            <button type="button" data-mirror-pose="Dance">${h(t("poseDance"))}</button>
           </div>
           <div class="boutique-tryon-tray" id="shop-tryon-tray"></div>
         </aside>
@@ -142,29 +142,39 @@ export function mountClubStore(root) {
   function renderTryOnTray() {
     const trayEl = root.querySelector("#shop-tryon-tray");
     const badgeEl = root.querySelector("#shop-mirror-badge");
+    const titleEl = root.querySelector("#shop-mirror-title");
+    const hintEl = root.querySelector("#shop-mirror-hint");
+    if (titleEl) titleEl.textContent = t("fittingRoomTitle");
+    if (hintEl) hintEl.textContent = t("fittingDragHint");
+    root.querySelectorAll("[data-mirror-pose]").forEach(btn => {
+      const pose = btn.dataset.mirrorPose;
+      if (pose === "Idle") btn.textContent = t("poseIdle");
+      else if (pose === "Wave") btn.textContent = t("poseWave");
+      else if (pose === "Dance") btn.textContent = t("poseDance");
+    });
     if (!trayEl) return;
 
     if (!activeTryOnItem) {
-      if (badgeEl) badgeEl.textContent = "Your Look";
+      if (badgeEl) badgeEl.textContent = t("fittingYourLook");
       trayEl.className = "boutique-tryon-tray";
       trayEl.innerHTML = `
-        <b>✨ Tap any item to try it on!</b>
-        <small>Click any shirt, pants, shoes, avatar, or wings card — it fits right onto your 3D avatar automatically.</small>`;
+        <b>${h(t("fittingTapTitle"))}</b>
+        <small>${h(t("fittingTapDesc"))}</small>`;
       return;
     }
 
     const owned = isOwned(activeTryOnItem);
     const cost = coinPriceForItem(activeTryOnItem);
-    if (badgeEl) badgeEl.textContent = owned ? "Owned ✓" : `Try-On · ◉ ${cost}`;
+    if (badgeEl) badgeEl.textContent = owned ? t("fittingOwned") : t("fittingTryOn", { n: cost });
     trayEl.className = "boutique-tryon-tray has-tryon";
     trayEl.innerHTML = `
-      <b>✨ Trying: ${h(activeTryOnItem.name)}</b>
-      <small>${owned ? "You already own this! Tap Wear Now to save it." : `Looks great! Unlock permanently for ◉ ${cost} Coins.`}</small>
+      <b>${h(t("fittingTrying", { name: activeTryOnItem.name }))}</b>
+      <small>${owned ? h(t("fittingOwnedNote")) : h(t("fittingUnlockNote", { n: cost }))}</small>
       <div class="boutique-tryon-tray-btns">
         ${owned
-          ? `<button type="button" class="boutique-tryon-buy" data-shop-wear-slot="${h(activeTryOnItem.slot)}" data-shop-wear-id="${h(activeTryOnItem.id)}" data-shop-name="${h(activeTryOnItem.name)}">✨ Wear Now</button>`
-          : `<button type="button" class="boutique-tryon-buy" data-shop-coin-slot="${h(activeTryOnItem.slot)}" data-shop-coin-id="${h(activeTryOnItem.id)}" data-shop-coin-key="${h(itemKey(activeTryOnItem))}" data-shop-coin-cost="${cost}" data-shop-name="${h(activeTryOnItem.name)}">◉ Buy · ${cost} Coins</button>`}
-        <button type="button" class="boutique-tryon-reset" data-mirror-reset>↺ Reset</button>
+          ? `<button type="button" class="boutique-tryon-buy" data-shop-wear-slot="${h(activeTryOnItem.slot)}" data-shop-wear-id="${h(activeTryOnItem.id)}" data-shop-name="${h(activeTryOnItem.name)}">${h(t("btnWearNow"))}</button>`
+          : `<button type="button" class="boutique-tryon-buy" data-shop-coin-slot="${h(activeTryOnItem.slot)}" data-shop-coin-id="${h(activeTryOnItem.id)}" data-shop-coin-key="${h(itemKey(activeTryOnItem))}" data-shop-coin-cost="${cost}" data-shop-name="${h(activeTryOnItem.name)}">${h(t("btnBuyCoinsItem", { n: cost }))}</button>`}
+        <button type="button" class="boutique-tryon-reset" data-mirror-reset>${h(t("fittingReset"))}</button>
       </div>`;
   }
 
@@ -191,7 +201,7 @@ export function mountClubStore(root) {
             <p>${t("shopSubHtml")}</p>
           </div>
           <div class="boutique-header-actions">
-            <span class="boutique-balance-pill">◉ ${profile.coins || 0} Coins</span>
+            <span class="boutique-balance-pill">◉ ${profile.coins || 0} ${h(t("coinsUnit"))}</span>
             <button type="button" class="boutique-topup-btn" data-open-buy-coins>${h(t("shopBuyCoinsBtn"))}</button>
             <button type="button" class="shop-wardrobe-btn" data-route="character">${h(t("shopWardrobeBtn"))}</button>
             <button type="button" class="studio-back-game-btn" data-route="world">${h(t("shopBackGameBtn"))}</button>
@@ -205,14 +215,18 @@ export function mountClubStore(root) {
     }
 
     const vnMode = isVietnamPlayer();
-    const coinPacksHtml = COIN_PACKS.map(pack => `
+    const coinPacksHtml = COIN_PACKS.map(pack => {
+      const packName = pack.nameKey ? t(pack.nameKey) : pack.name;
+      const packTag = pack.tagKey ? t(pack.tagKey) : pack.tag;
+      return `
       <article class="boutique-coin-card ${pack.featured ? "is-featured" : ""}">
-        <span class="boutique-coin-tag">${h(pack.tag)}</span>
-        <div class="boutique-coin-row"><span>${pack.icon}</span><b>◉ ${pack.coins} Coins</b></div>
-        <small>${h(pack.name)}</small>
-        <button class="boutique-paypal-btn" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(pack.name)} (${pack.coins} Coins)" data-shop-price="${vnMode ? `${h(pack.vnd)} / ${h(pack.usd)}` : h(pack.usd)}">${vnMode ? `💳 ${h(pack.vndShort)} · ${h(pack.usd)}` : `💳 Buy · ${h(pack.usd)}`}</button>
-        ${isLocalHost() ? `<button class="boutique-local-btn" type="button" data-shop-test-coins="${pack.coins}" data-shop-name="${h(pack.name)}">🧪 Localhost +${pack.coins} Coins</button>` : ""}
-      </article>`).join("");
+        <span class="boutique-coin-tag">${h(packTag)}</span>
+        <div class="boutique-coin-row"><span>${pack.icon}</span><b>◉ ${pack.coins} ${h(t("coinsUnit"))}</b></div>
+        <small>${h(packName)}</small>
+        <button class="boutique-paypal-btn" type="button" data-shop-buy-key="${h(pack.key)}" data-shop-name="${h(packName)} (${pack.coins} Coins)" data-shop-price="${vnMode ? `${h(pack.vnd)} / ${h(pack.usd)}` : h(pack.usd)}">${vnMode ? `💳 ${h(pack.vndShort)} · ${h(pack.usd)}` : h(t("btnBuyUsd", { usd: pack.usd }))}</button>
+        ${isLocalHost() ? `<button class="boutique-local-btn" type="button" data-shop-test-coins="${pack.coins}" data-shop-name="${h(packName)}">🧪 Localhost +${pack.coins} ${h(t("coinsUnit"))}</button>` : ""}
+      </article>`;
+    }).join("");
 
     const coinBankHost = root.querySelector("#boutique-coinbank-host");
     if (coinBankHost) {
@@ -221,11 +235,11 @@ export function mountClubStore(root) {
         <section class="boutique-coinbank-strip" id="coin-bank" aria-labelledby="coin-bank-title">
           <div class="boutique-coinbank-top">
             <div>
-              <p class="club-kicker" style="margin:0">${vnMode ? "WORLDMATES COIN BANK · 25.000đ / $1 = ◉ 20 COINS" : "WORLDMATES COIN BANK · $1 = ◉ 20 COINS BASE RATE"}</p>
+              <p class="club-kicker" style="margin:0">${h(vnMode ? t("coinBankKickerVn") : t("coinBankKickerGlobal"))}</p>
               <h2 id="coin-bank-title">${h(t("coinBankTitle"))}</h2>
               <p>${vnMode ? t("coinBankSubVn") : t("coinBankSubGlobal")}</p>
             </div>
-            <span class="boutique-paypal-pill">${vnMode ? "🔒 VietQR · Card &amp; PayPal" : "🔒 Debit/Credit Card &amp; PayPal"}</span>
+            <span class="boutique-paypal-pill">${h(vnMode ? t("coinBankPillVn") : t("coinBankPillGlobal"))}</span>
           </div>
           <div class="boutique-starter-banner">
             <div class="boutique-starter-copy">
@@ -253,9 +267,9 @@ export function mountClubStore(root) {
     }).join("");
 
     const priceTabsHtml = [
-      { id: "all",   label: "All" },
-      { id: "coins", label: "◉ Classic" },
-      { id: "paid",  label: "✨ Designer VIP" },
+      { id: "all",   label: t("filterAll") },
+      { id: "coins", label: t("filterClassic") },
+      { id: "paid",  label: t("filterVip") },
     ].map(p => `<button type="button" class="shop-price-pill ${activePrice === p.id ? "is-active" : ""}" data-shop-price-filter="${p.id}">${h(p.label)}</button>`).join("");
 
     const shopCards = filteredItems.map(item => {
@@ -268,15 +282,15 @@ export function mountClubStore(root) {
         <article class="boutique-card ${item.slot === "characterId" ? "is-avatar-card" : ""} ${owned ? "is-owned" : ""} ${trying ? "is-trying" : ""}" data-shop-try-slot="${h(item.slot)}" data-shop-try-id="${h(item.id)}" title="Click to try ${h(item.name)} on in 3D">
           <div class="boutique-card-stage" aria-hidden="true">
             <span class="boutique-stage-cat">${h(item.category)}</span>
-            <span class="boutique-stage-price ${owned ? "is-owned" : isCoins ? "is-coins" : "is-vip"}">${owned ? "OWNED ✓" : `◉ ${coinCost}`}</span>
-            ${trying ? `<span class="boutique-stage-trying">👀 Trying On</span>` : ""}
+            <span class="boutique-stage-price ${owned ? "is-owned" : isCoins ? "is-coins" : "is-vip"}">${owned ? h(t("badgeOwned")) : `◉ ${coinCost}`}</span>
+            ${trying ? `<span class="boutique-stage-trying">${h(t("badgeTryingOn"))}</span>` : ""}
             ${item.thumb
               ? `<img class="boutique-avatar-img" src="${import.meta.env.BASE_URL}${h(item.thumb)}" alt="${h(item.name)}" />`
               : renderWardrobeThumbSvg(item.slot, item)}
           </div>
           <div class="boutique-card-body">
             <h3>${h(item.name)}</h3>
-            <p>${item.description ? h(item.description) : isCoins ? "Tap card to try in 3D · Earn Coins free or top up above." : `Tap card to try in 3D · ◉ ${coinCost} Coins or ${h(item.usd)}.`}</p>
+            <p>${item.description ? h(item.description) : isCoins ? h(t("itemTapCoins")) : h(t("itemTapVip", { n: coinCost, usd: item.usd }))}</p>
             <div class="boutique-card-actions">
               ${owned
                 ? `<button type="button" class="boutique-buy-btn ${wearing ? "is-wearing" : "is-wear"}" data-shop-wear-slot="${h(item.slot)}" data-shop-wear-id="${h(item.id)}" data-shop-name="${h(item.name)}">${wearing ? h(t("btnWearingNow")) : h(t("btnWearNow"))}</button>`
@@ -291,13 +305,13 @@ export function mountClubStore(root) {
       galleryHost.innerHTML = `
         <div class="boutique-controls-bar">
           <div>
-            <p class="club-kicker">BOUTIQUE CATALOG · ${allShopItems.length} ITEMS</p>
+            <p class="club-kicker">${h(t("boutiqueCatalogKicker", { n: allShopItems.length }))}</p>
             <h2 id="club-wardrobe-title" style="margin:0;font:800 18px 'Nunito',sans-serif;color:#1e293b">${h(t("catalogTitle"))}</h2>
           </div>
           <div class="shop-price-filter" role="group" aria-label="Filter by tier">${priceTabsHtml}</div>
         </div>
         <div class="boutique-cat-tabs" role="tablist" aria-label="Fashion categories">${catTabsHtml}</div>
-        <div class="boutique-grid">${shopCards || `<p class="shop-empty-note">No items match this filter.</p>`}</div>`;
+        <div class="boutique-grid">${shopCards || `<p class="shop-empty-note">${h(t("shopEmptyFilter"))}</p>`}</div>`;
     }
 
     renderTryOnTray();
@@ -309,26 +323,26 @@ export function mountClubStore(root) {
           <div class="club-plan-main">
             <span class="club-plan-mark">✦</span>
             <div class="club-plan-intro">
-              <p class="club-kicker">WORLD BUILDING MEMBERSHIP</p>
-              <h2 id="club-plan-title">Worldmates Club</h2>
-              <p>Support Worldmates &amp; get 30 days of culture quests, mini-lessons, and member perks. Pay securely with PayPal or Card.</p>
+              <p class="club-kicker">${h(t("clubKicker"))}</p>
+              <h2 id="club-plan-title">${h(t("clubTitle"))}</h2>
+              <p>${h(t("clubDesc"))}</p>
             </div>
-            <div class="club-price"><b>US$5</b><span>30-day pass</span></div>
+            <div class="club-price"><b>US$5</b><span>${h(t("clubPriceUnit"))}</span></div>
           </div>
           ${isMember
             ? `<div class="club-member-state" role="status">✦ Your membership is ${h(membership.status)}${membership.current_period_end ? ` through ${h(new Date(membership.current_period_end).toLocaleDateString())}` : ""}.</div>`
-            : `<button class="club-button club-button-primary" type="button" data-shop-buy-key="club-monthly" data-shop-name="Worldmates Club (30-Day Pass)" data-shop-price="$5.00">${session ? "💳 Join Worldmates Club · US$5" : "Sign in to join · US$5"}</button>`}
+            : `<button class="club-button club-button-primary" type="button" data-shop-buy-key="club-monthly" data-shop-name="Worldmates Club (30-Day Pass)" data-shop-price="$5.00">${h(session ? t("clubJoinBtn") : t("clubSignInBtn"))}</button>`}
         </section>
 
         <section class="club-preview" aria-labelledby="club-preview-title">
           <div class="club-section-heading">
             <div>
-              <p class="club-kicker">FREE SAMPLE · SHOPPING PHRASE</p>
-              <h2 id="club-preview-title">Try a Mandarin shopping phrase</h2>
+              <p class="club-kicker">${h(t("phraseKicker"))}</p>
+              <h2 id="club-preview-title">${h(t("phraseTitle"))}</h2>
             </div>
-            <button class="club-listen" type="button" data-speak="我可以试穿这件吗？" aria-label="Listen to the Chinese sentence">🔊 Listen</button>
+            <button class="club-listen" type="button" data-speak="我可以试穿这件吗？" aria-label="Listen to the Chinese sentence">${h(t("phraseListen"))}</button>
           </div>
-          <div class="club-phrase"><b lang="zh">我可以试穿这件吗？</b><span>Wǒ kěyǐ shìchuān zhè jiàn ma?</span><small>Can I try this on?</small></div>
+          <div class="club-phrase"><b lang="zh">我可以试穿这件吗？</b><span>Wǒ kěyǐ shìchuān zhè jiàn ma?</span><small>${h(t("phraseMeaning"))}</small></div>
         </section>
 
         <footer class="boutique-trust-footer">
