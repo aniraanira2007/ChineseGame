@@ -527,7 +527,7 @@ const DICT = {
     card2Desc: "漫步3D上海外滩、陆家嘴天桥与校园，与AI居民语音对话，沉浸体验中国日常生活与文化。",
     card2Cta: "进入3D世界",
     card3Title: "HSK 中文考试中心",
-    card3Desc: "覆盖 A1–C2 听说读写四项实战练习与模拟考，通关即可获得带防伪二维码的官方成绩证书。",
+    card3Desc: "覆盖 A1–C2 听说读写四项实战练习与模拟考，通关即可免费获得带验证二维码的学习成就证书。",
     card3Cta: "进入考试中心",
     // Global Leaderboard & Referrals
     lbKicker: "实时全球排行榜 · TOP 10",
@@ -564,9 +564,9 @@ const DICT = {
     wardrobeEyebrow: "个人衣橱 · 穿搭收藏 · DIY T恤工坊",
     wardrobeTitleHtml: "我的<em>衣橱</em>",
     wardrobeIntro: "换上你拥有的潮流服饰、保存最爱穿搭，或亲手设计专属3D T恤。想买新款请前往时尚商店。",
-    examHubKicker: "WORLDMATES · 中文能力认证学院",
-    examHubTitleHtml: "HSK 模拟练习与<em>官方证书</em>",
-    examVerifyBtn: "🔍 验证证书真伪",
+    examHubKicker: "WORLDMATES · 中文学习测评中心",
+    examHubTitleHtml: "中文模拟测评与<em>学习成就证书</em>",
+    examVerifyBtn: "🔍 查询成就记录",
     // Footer & Legal
     footerTerms: "服务条款",
     footerPrivacy: "隐私政策",

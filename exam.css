@@ -288,9 +288,8 @@
 .diploma-paper {
   position: relative;
   width: 100%;
-  aspect-ratio: 1.414 / 1;
-  min-height: 540px;
-  padding: 26px;
+  min-height: 0;
+  padding: 18px;
   box-sizing: border-box;
   border-radius: 6px;
   background:
@@ -334,7 +333,7 @@
   border: 5px solid #1b2840;
   outline: 2px solid #c59b38;
   outline-offset: -10px;
-  padding: 14px;
+  padding: 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -343,11 +342,12 @@
   position: relative;
   flex: 1;
   border: 1.5px solid #b8892d;
-  padding: 20px 38px 18px;
+  padding: 14px 32px 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 6px;
   text-align: center;
 }
 .diploma-corner {
@@ -366,11 +366,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 .diploma-crest-emblem {
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: linear-gradient(145deg, #1b2840, #2c3f63);
   border: 2px solid #d4af37;
@@ -379,9 +379,9 @@
   place-items: center;
   color: #f6dc8d;
   font-family: "KaiTi", "Songti SC", Georgia, serif;
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 700;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 .diploma-org-en {
   font-family: 'Cinzel', Georgia, serif;
@@ -399,13 +399,13 @@
   font-weight: 700;
 }
 
-.diploma-title-block { margin: 4px 0 2px; }
+.diploma-title-block { margin: 2px 0 0; }
 .diploma-title-main {
   margin: 0;
   font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
-  font-size: clamp(24px, 3.2vw, 35px);
+  font-size: clamp(19px, 2.3vw, 27px);
   font-weight: 800;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.06em;
   color: #172338;
   line-height: 1.12;
 }
@@ -1283,4 +1283,27 @@
   .exam-certificate-actions {
     display: none !important;
   }
+}
+
+.exam-disclaimer-banner {
+  margin: 0 0 16px;
+  padding: 11px 15px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.exam-disclaimer-banner b {
+  color: #92400e;
+}
+.diploma-disclaimer {
+  margin: 6px 0 0;
+  text-align: center;
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.35;
 }

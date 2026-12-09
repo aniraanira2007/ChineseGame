@@ -266,8 +266,8 @@ async function downloadCertificatePng(attempt, levelMeta) {
   const honors = honorsLabelFor(attempt.total);
   ctx.fillStyle = "#334155";
   ctx.font = '30px "Playfair Display", Georgia, serif';
-  ctx.fillText(`has fulfilled all academic requirements and successfully passed the official four-skill`, cx, 836);
-  ctx.fillText(`Mandarin Chinese Examination at Level ${attempt.level} (${bandLabel})`, cx, 882);
+  ctx.fillText(`has completed the structured four-skill Mandarin Chinese Learning Assessment`, cx, 836);
+  ctx.fillText(`at Level ${attempt.level} (${bandLabel} study track)`, cx, 882);
 
   // Honors badge
   ctx.fillStyle = "rgba(245, 215, 142, 0.34)";
@@ -391,8 +391,8 @@ async function downloadCertificatePng(attempt, levelMeta) {
   ctx.font = '900 46px "Cinzel", Georgia, serif';
   ctx.textBaseline = "middle";
   ctx.fillText(attempt.level, sealX, sealY - 12);
-  ctx.font = '800 17px "Segoe UI", sans-serif';
-  ctx.fillText("OFFICIAL SEAL", sealX, sealY + 30);
+  ctx.font = '800 15px "Segoe UI", sans-serif';
+  ctx.fillText("ACHIEVEMENT", sealX, sealY + 30);
   ctx.restore();
 
   // Right Signature + Traditional Vermilion Chinese Chop Stamp (世友印)
@@ -468,7 +468,13 @@ async function downloadCertificatePng(attempt, levelMeta) {
   ctx.textAlign = "center";
   ctx.fillText(`SERIAL NO: ${attempt.id}  ·  ${integrityTag}`, cx, 1554);
   ctx.textAlign = "right";
-  ctx.fillText("WORLDMATES CHINESE ACADEMY", W - 170, 1554);
+  ctx.fillText("WORLDMATES · LITTLE LANTERN", W - 170, 1554);
+
+  // Honest internal assessment scope disclaimer (Spec Section 13)
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#64748b";
+  ctx.font = '600 17px "Segoe UI", sans-serif';
+  ctx.fillText("Internal Learning Achievement Certificate · In-game assessment by Worldmates (Little Lantern), NOT an official Hanban / CTI HSK or accredited qualification.", cx, 1594);
 
   const link = document.createElement("a");
   link.download = `Worldmates-Chinese-Certificate-${attempt.level}-${attempt.id}.png`;
@@ -596,14 +602,12 @@ export function mountExamCenter(root) {
     return false;
   }
 
-  function canAccessPractice(level) {
-    if (level.tier === "free-study") return true; // A1, A2, B1 practice & exam are 100% FREE!
-    return hasPurchase(level.packProductKey) || hasPurchase(BUNDLE_KEY);
+  function canAccessPractice(_level) {
+    return true; // Free-First Learning (Spec Sec 14): All A1–C2 lessons, practice & assessments are 100% FREE!
   }
 
-  function canIssueCertificate(level) {
-    if (level.tier === "free-study") return hasPurchase(level.certProductKey);
-    return hasPurchase(level.packProductKey) || hasPurchase(BUNDLE_KEY);
+  function canIssueCertificate(_level) {
+    return true; // Every learner who passes any level receives a free downloadable internal Learning Achievement Certificate!
   }
 
   function levelPracticeMap(levelId) {
@@ -681,9 +685,9 @@ export function mountExamCenter(root) {
   function renderRegistration(profile) {
     root.innerHTML = `
       <header class="exam-heading">
-        <p class="exam-kicker">WORLDMATES · CHINESE PRACTICE & CERTIFICATION (A1 → C2)</p>
+        <p class="exam-kicker">WORLDMATES · LITTLE LANTERN CHINESE ASSESSMENTS (A1 → C2)</p>
         <h1 id="exam-title">Study step by step, earn your <em>Certificate.</em></h1>
-        <p>Practice <b>Listening, Reading, Speaking &amp; Writing</b> step by step, pass the level exam, and download your official Worldmates Chinese Certificate.</p>
+        <p>Practice <b>Listening, Reading, Speaking &amp; Writing</b> step by step, pass the free timed assessment, and download your Worldmates (Little Lantern) Learning Achievement Certificate.</p>
       </header>
       <div class="exam-columns">
         <section class="exam-panel">
@@ -735,13 +739,11 @@ export function mountExamCenter(root) {
       const isSelected = item.id === level.id;
       const isPassed = passed.has(item.id);
       const pCount = practiceDoneCount(item.id);
-      const isPro = item.tier === "pro";
-      const proOwned = canAccessPractice(item);
       return `
-        <button type="button" class="cert-level-card ${isSelected ? "is-selected" : ""} ${isPassed ? "is-passed" : ""} ${isPro && !proOwned ? "is-pro-locked" : ""}" data-select-level="${item.id}">
+        <button type="button" class="cert-level-card ${isSelected ? "is-selected" : ""} ${isPassed ? "is-passed" : ""}" data-select-level="${item.id}">
           <div class="cert-level-top">
             <strong>${item.id}</strong>
-            <span class="cert-tier-badge ${isPro ? "is-pro" : "is-free"}">${isPro ? (proOwned ? "PRO ✓" : `PRO ${item.packPrice}`) : "FREE STUDY"}</span>
+            <span class="cert-tier-badge is-free">FREE ACCESS</span>
           </div>
           <small>${esc(item.hsk)}</small>
           <div class="cert-level-prog">${isPassed ? "🏆 Passed" : `${pCount}/4 skills`}</div>
@@ -759,46 +761,27 @@ export function mountExamCenter(root) {
       const m = SKILL_META[sk];
       const done = Boolean(pMap[sk]);
       return `
-        <button type="button" class="skill-step-card ${done ? "is-done" : ""}" data-start-practice="${sk}" ${!unlockedPractice ? "disabled" : ""}>
+        <button type="button" class="skill-step-card ${done ? "is-done" : ""}" data-start-practice="${sk}">
           <span class="skill-step-num">Step ${idx + 1} · ${skillCounts[sk]}</span>
           <span class="skill-step-icon">${m.icon}</span>
           <b>${m.label} · ${m.zh}</b>
-          <small>${done ? "✓ Completed" : unlockedPractice ? "Start practice →" : "🔒 Pro required"}</small>
+          <small>${done ? "✓ Completed" : "Start practice →"}</small>
         </button>`;
     }).join("");
 
     const cooldownMs = retakeCooldownRemainingMs(level.id);
 
     let actionPanel = "";
-    if (!unlockedPractice) {
-      actionPanel = `
-        <div class="cert-paywall-box">
-          <div>
-            <span class="cert-tier-badge is-pro">PRO MASTERY · ${level.id} (${level.hsk})</span>
-            <h3>Unlock ${level.id} Practice, Exam &amp; Official Certificate</h3>
-            <p>Levels <b>B2, C1, and C2</b> include full 4-skill step-by-step practice (Listening, Reading, Speaking, Writing), the proctored CV-grade exam, and your scannable QR-verified certificate.</p>
-            <div class="cert-buy-row">
-              <button type="button" class="exam-primary" data-buy-key="${level.packProductKey}" data-buy-label="${level.id} Pro Practice & Certificate" data-buy-price="${level.packPrice}">Unlock ${level.id} · ${level.packPrice}</button>
-              <button type="button" class="exam-secondary" data-buy-key="${BUNDLE_KEY}" data-buy-label="All B2–C2 Pro Bundle" data-buy-price="$24.99">Unlock ALL B2–C2 Bundle · $24.99 (Save $5)</button>
-            </div>
-            ${isLocalPreviewHost() ? `<button type="button" class="cert-owner-test" data-owner-unlock="${level.packProductKey}" data-owner-label="${level.id} Pro Pack">🧪 Owner Localhost Preview Unlock (${level.id})</button>` : ""}
-          </div>
-        </div>`;
-    } else if (levelPassedAttempt) {
+    if (levelPassedAttempt) {
       actionPanel = `
         <div class="cert-earned-banner">
           <div>
-            <b>🎉 You passed the ${level.id} Exam (${levelPassedAttempt.total}/800)!</b>
-            <p>${unlockedCert
-              ? `Your Official ${level.id} Worldmates Certificate is unlocked with a scannable QR code, public employer verification URL, and 1-click LinkedIn credential link.`
-              : `Practice &amp; Exam for ${level.id} are FREE. Purchase your Official Verified ${level.id} Certificate (${level.certPrice}) to unlock the scannable QR diploma (HD PNG + A4 PDF), LinkedIn badge, and live employer verification page.`}</p>
+            <b>🎉 You passed the ${level.id} Assessment (${levelPassedAttempt.total}/800)!</b>
+            <p>Your free ${level.id} Worldmates Learning Achievement Certificate is ready with a scannable QR verification code and downloadable HD PNG / A4 PDF.</p>
           </div>
           <div class="cert-buy-row">
-            ${unlockedCert
-              ? `<button type="button" class="exam-primary" data-exam-certificate="${esc(levelPassedAttempt.id)}">🏆 View &amp; Download Certificate</button>`
-              : `<button type="button" class="exam-primary" data-buy-key="${level.certProductKey}" data-buy-label="${level.id} Official Certificate" data-buy-price="${level.certPrice}">💳 Purchase ${level.id} Certificate · ${level.certPrice}</button>
-                 ${isLocalPreviewHost() ? `<button type="button" class="cert-owner-test" data-owner-unlock="${level.certProductKey}" data-owner-label="${level.id} Certificate">🧪 Owner Localhost Preview Unlock</button>` : ""}`}
-            <button type="button" class="exam-secondary" data-start-exam>Retake Exam</button>
+            <button type="button" class="exam-primary" data-exam-certificate="${esc(levelPassedAttempt.id)}">🏆 View &amp; Download Certificate</button>
+            <button type="button" class="exam-secondary" data-start-exam>Retake Assessment</button>
           </div>
         </div>`;
     } else {
@@ -807,14 +790,14 @@ export function mountExamCenter(root) {
       actionPanel = `
         <div class="cert-exam-gate ${readyForExam && cooldownMs === 0 ? "is-ready" : ""}">
           <div>
-            <b>Step 5 · 🎓 ${level.id} Proctored Timed Exam · ${qTotal} Questions · ${level.durationMinutes} min ${level.tier === "free-study" ? "(FREE)" : "(Included in Pro)"}</b>
+            <b>Step 5 · 🎓 ${level.id} Timed Assessment · ${qTotal} Questions · ${level.durationMinutes} min (FREE)</b>
             <p>${cooldownMs > 0
-              ? `⏳ <b>24-Hour Retake Cooldown:</b> Review the Study Lesson &amp; 4-Skill Practice above before retaking. Next exam attempt unlocks in <b>${formatCooldown(cooldownMs)}</b>.`
+              ? `⏳ <b>24-Hour Retake Cooldown:</b> Review the Study Lesson &amp; 4-Skill Practice above before retaking. Next attempt unlocks in <b>${formatCooldown(cooldownMs)}</b>.`
               : readyForExam
-                ? `All 4 practice skills complete! 🛡️ <b>CV-Grade Proctoring:</b> Randomized question order &amp; A–D choices, copy/paste blocked, tab-switch monitoring (clean session earns a Verified Integrity seal), 2-play Listening audio, ${level.showReadingPinyin ? "Pinyin-assisted Reading" : "Hanzi-only Reading"}, graded Writing &amp; Speaking. Pass with ≥ ${PASS_TOTAL}/800 (≥ 100/skill).`
-                : `Finish all 4 step-by-step practice skills above (${doneCount}/4 done) to unlock the real ${qTotal}-question proctored ${level.id} Timed Exam (${level.durationMinutes} min).`}</p>
+                ? `All 4 practice skills complete! 🛡️ <b>Timed Assessment Rules:</b> Randomized question order &amp; A–D choices, copy/paste blocked, tab-switch monitoring, 2-play Listening audio, ${level.showReadingPinyin ? "Pinyin-assisted Reading" : "Hanzi-only Reading"}, graded Writing &amp; Speaking. Pass with ≥ ${PASS_TOTAL}/800 (≥ 100/skill).`
+                : `Finish all 4 step-by-step practice skills above (${doneCount}/4 done) to unlock the ${qTotal}-question timed ${level.id} Assessment (${level.durationMinutes} min).`}</p>
           </div>
-          <button type="button" class="exam-primary" data-start-exam ${examDisabled ? "disabled" : ""}>${cooldownMs > 0 ? `⏳ Retake in ${formatCooldown(cooldownMs)}` : readyForExam ? `Start ${level.id} Proctored Exam (${qTotal} Qs) →` : `Complete Practice (${doneCount}/4)`}</button>
+          <button type="button" class="exam-primary" data-start-exam ${examDisabled ? "disabled" : ""}>${cooldownMs > 0 ? `⏳ Retake in ${formatCooldown(cooldownMs)}` : readyForExam ? `Start ${level.id} Timed Assessment (${qTotal} Qs) →` : `Complete Practice (${doneCount}/4)`}</button>
         </div>`;
     }
 
@@ -823,16 +806,20 @@ export function mountExamCenter(root) {
         <div>
           <p class="exam-kicker">${esc(t("examHubKicker"))}</p>
           <h1 id="exam-title">${t("examHubTitleHtml")}</h1>
-          <p>Candidate: <b>${esc(registration.candidateName)}</b> · ID ${esc(registration.registrationId)} · <b>A1–B1</b> Practice &amp; Exam Free (Cert $4.99) · <b>B2–C2</b> Pro ($9.99)</p>
+          <p>Learner: <b>${esc(registration.candidateName)}</b> · ID ${esc(registration.registrationId)} · <b>All A1–C2 Lessons, Practice, Timed Assessments &amp; Achievement Certificates are 100% FREE</b></p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="exam-secondary" style="margin:0" data-open-verify-lookup>${esc(t("examVerifyBtn"))}</button>
-          ${isLocalPreviewHost() ? `<button type="button" class="cert-owner-test" style="margin:0" data-owner-sample-diploma>🧪 Test Sample Diploma &amp; QR</button>` : ""}
+          ${isLocalPreviewHost() ? `<button type="button" class="cert-owner-test" style="margin:0" data-owner-sample-diploma>🧪 Preview Sample Certificate</button>` : ""}
           <button type="button" class="studio-back-game-btn" data-route="world">${esc(t("shopBackGameBtn"))}</button>
         </div>
       </header>
 
-      <div class="cert-level-grid" role="tablist" aria-label="Choose Chinese certification level">${levelCards}</div>
+      <div class="exam-disclaimer-banner" role="note">
+        ℹ️ <b>Internal Game Assessment Notice:</b> Worldmates (Little Lantern) exams and downloadable certificates celebrate your in-game Chinese learning achievements across HSK-aligned topics. They are <b>internal learning certificates</b> and are <b>not official Hanban / CTI HSK certificates</b> or externally accredited qualifications.
+      </div>
+
+      <div class="cert-level-grid" role="tablist" aria-label="Choose Chinese assessment level">${levelCards}</div>
 
       ${checkoutMessage ? `<p class="cert-checkout-notice" role="status">${esc(checkoutMessage)}</p>` : ""}
 
@@ -842,7 +829,7 @@ export function mountExamCenter(root) {
             <span class="exam-level-pill">${level.id} · ${esc(level.hsk)}</span>
             <h2>${esc(level.title)} — Step-by-Step Study Path</h2>
             <p>Topics: ${level.topics.map(esc).join(" · ")}</p>
-            ${level.canDo ? `<p class="cert-cando-chip">💼 <b>CV Competency (CEFR ${level.id}):</b> ${esc(level.canDo)}</p>` : ""}
+            ${level.canDo ? `<p class="cert-cando-chip">🎯 <b>Learning Goal (CEFR ${level.id}):</b> ${esc(level.canDo)}</p>` : ""}
           </div>
           <div class="cert-progress-pill">${doneCount}/4 Practice Skills</div>
         </div>
@@ -858,8 +845,8 @@ export function mountExamCenter(root) {
                 <b>📚 ${level.id} Interactive Study Lesson (${lesson.vocab.length} Audio Words · ${lesson.grammar.length} Grammar Guides · ${lesson.culture.length} Real China Insights)</b>
                 <p>${esc(lesson.subtitle)}</p>
               </div>
-              <button type="button" class="exam-primary" data-start-lesson ${!unlockedPractice ? "disabled" : ""}>
-                ${!unlockedPractice ? "🔒 Pro Required" : lessonDone ? "📖 Review Study Lesson" : "📚 Start Study Lesson →"}
+              <button type="button" class="exam-primary" data-start-lesson>
+                ${lessonDone ? "📖 Review Study Lesson" : "📚 Start Study Lesson →"}
               </button>
             </div>`;
         })()}
@@ -870,19 +857,17 @@ export function mountExamCenter(root) {
 
       ${history.length ? `
         <section class="exam-history">
-          <div class="exam-history-heading"><h2>Saved Exam Results &amp; Certificates</h2><span>${history.length} record${history.length === 1 ? "" : "s"}</span></div>
+          <div class="exam-history-heading"><h2>Saved Assessment Results &amp; Certificates</h2><span>${history.length} record${history.length === 1 ? "" : "s"}</span></div>
           ${history.map(attempt => {
             const didPass = passedAttempt(attempt);
-            const lvl = LEVELS.find(l => l.id === attempt.level) || LEVELS[0];
-            const certUnlocked = canIssueCertificate(lvl);
             return `
               <article class="exam-result-row ${didPass ? "exam-result-passed" : "exam-result-retry"}">
                 <div>
                   <b>${esc(attempt.level)} · ${esc(attempt.total)}/800 ${didPass ? "· PASSED ✓" : "· RETAKE"}</b>
-                  <small>${esc(attempt.date)} · ${didPass ? (certUnlocked ? "🏆 Official Certificate Ready" : `🔒 Certificate Purchase Required (${lvl.certPrice || lvl.packPrice})`) : "Score 560+ (100+ each skill) to pass"}</small>
+                  <small>${esc(attempt.date)} · ${didPass ? "🏆 Achievement Certificate Ready" : "Score 560+ (100+ each skill) to pass"}</small>
                 </div>
                 <div class="exam-mini-scores">${SECTION_NAMES.map(name => `<span>${name[0]} ${Number(attempt.scores?.[name]) || 0}</span>`).join("")}</div>
-                <button type="button" data-exam-certificate="${esc(attempt.id)}">${didPass ? (certUnlocked ? "🏆 Certificate" : `💳 Unlock ${lvl.certPrice || ""}`) : "View Score"}</button>
+                <button type="button" data-exam-certificate="${esc(attempt.id)}">${didPass ? "🏆 Certificate" : "View Score"}</button>
               </article>`;
           }).join("")}
         </section>` : ""}
@@ -1289,18 +1274,18 @@ export function mountExamCenter(root) {
     root.innerHTML = `
       <section class="exam-panel exam-run" id="exam-proctored-surface">
         <div class="exam-run-top">
-          <span class="exam-level-pill">${esc(level.id)} Official Exam · ${esc(level.hsk)} · ${totalQ} Questions</span>
+          <span class="exam-level-pill">${esc(level.id)} Timed Assessment · ${esc(level.hsk)} · ${totalQ} Questions</span>
           <div class="exam-run-controls">
             <span class="exam-integrity-pill ${(examSession.tabSwitches || 0) === 0 ? "is-clean" : "is-flagged"}" id="exam-integrity-pill">${(examSession.tabSwitches || 0) === 0 ? "🛡️ Integrity: Clean" : `⚠ Tab leaves: ${examSession.tabSwitches}/3`}</span>
             <span class="exam-timer-pill ${timerClass}" id="exam-timer-pill" role="timer">⏱ ${formatTimer(examSession.remainingSec)}</span>
-            <button type="button" data-exam-cancel>← Exit Exam</button>
+            <button type="button" data-exam-cancel>← Exit Assessment</button>
           </div>
         </div>
         <h2>Section ${examSection + 1}/4 · ${esc(SECTION_NAMES[examSection])}</h2>
         <div class="exam-progress" aria-label="Exam section progress">${tabs}</div>
         ${body}
         <p class="exam-feedback" data-exam-feedback role="status"></p>
-        <button type="button" class="exam-primary" data-exam-next>${examSection === 3 ? "Submit Official Exam & Grade Score →" : `Save ${SECTION_NAMES[examSection]} & Next Section →`}</button>
+        <button type="button" class="exam-primary" data-exam-next>${examSection === 3 ? "Submit Assessment & Grade Score →" : `Save ${SECTION_NAMES[examSection]} & Next Section →`}</button>
       </section>`;
   }
 
@@ -1413,7 +1398,7 @@ export function mountExamCenter(root) {
         <circle cx="55" cy="48" r="35" fill="none" stroke="#fff7d4" stroke-width="1.8"/>
         <circle cx="55" cy="48" r="30" fill="none" stroke="#7c520d" stroke-width="1"/>
         <text x="55" y="47" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="900" font-size="21" fill="#3f2604">${esc(attempt.level)}</text>
-        <text x="55" y="62" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="800" font-size="7.5" letter-spacing="0.8" fill="#4f3206">OFFICIAL SEAL</text>
+        <text x="55" y="62" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="800" font-size="6.8" letter-spacing="0.6" fill="#4f3206">ACHIEVEMENT</text>
       </svg>`;
 
     if (isIssuedCert) {
@@ -1437,22 +1422,22 @@ export function mountExamCenter(root) {
 
                   <header class="diploma-top-crest">
                     <span class="diploma-crest-emblem" aria-hidden="true">友</span>
-                    <span class="diploma-org-en">Worldmates Chinese Academy</span>
-                    <span class="diploma-org-zh">世友国际中文学院</span>
+                    <span class="diploma-org-en">Worldmates · Little Lantern Chinese Academy</span>
+                    <span class="diploma-org-zh">世友 · 小灯笼中文学院</span>
                   </header>
 
                   <div class="diploma-title-block">
-                    <h2 class="diploma-title-main" id="exam-certificate-title">CERTIFICATE OF PROFICIENCY</h2>
-                    <p class="diploma-title-sub">国际中文水平认证证书</p>
+                    <h2 class="diploma-title-main" id="exam-certificate-title">LEARNING ACHIEVEMENT CERTIFICATE</h2>
+                    <p class="diploma-title-sub">中文学习成就证书</p>
                     <div class="diploma-divider"><span>✦ CEFR ${esc(attempt.level)} ✦</span></div>
                   </div>
 
                   <div>
-                    <p class="diploma-lead">This is to certify that</p>
+                    <p class="diploma-lead">This celebrates that</p>
                     <div class="diploma-recipient">${esc(attempt.candidateName)}</div>
                     <p class="diploma-citation">
-                      has completed all academic requirements and passed the proctored four-skill Mandarin Chinese Examination at
-                      <b>Level ${esc(attempt.level)} (${esc(levelMeta.hsk)})</b>.
+                      has completed the structured four-skill Mandarin Chinese Learning Assessment at
+                      <b>Level ${esc(attempt.level)} (${esc(levelMeta.hsk)} study track)</b>.
                       <span class="diploma-honors-pill">${esc(honors)}</span>
                     </p>
                     ${levelMeta.canDo ? `<p class="diploma-cando-line">${esc(levelMeta.canDo)}</p>` : ""}
@@ -1469,31 +1454,32 @@ export function mountExamCenter(root) {
                   <div>
                     <div class="diploma-footer">
                       <div class="diploma-left-wrap">
-                        <div class="diploma-qr-box" title="Scan to verify credential online">
+                        <div class="diploma-qr-box" title="Scan to verify achievement record online">
                           <img id="diploma-qr-img" alt="QR Code to verify ${esc(attempt.id)}" width="64" height="64" />
                           <span>SCAN TO VERIFY</span>
                         </div>
                         <div class="diploma-sig-col">
                           <svg class="diploma-sig-svg" viewBox="0 0 180 44" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"><path d="M16 32 C28 6, 40 36, 54 18 C66 4, 78 34, 96 20 C114 8, 130 28, 162 20"/></svg>
                           <div class="diploma-sig-line">LIN MEIHUA, PH.D.</div>
-                          <span class="diploma-sig-role">Academic Director · 学术总监</span>
+                          <span class="diploma-sig-role">Curriculum Lead · 课程指导</span>
                         </div>
                       </div>
                       <div class="diploma-seal-center">${goldSealSvg}</div>
                       <div class="diploma-right-wrap">
                         <div class="diploma-sig-col">
                           <svg class="diploma-sig-svg" viewBox="0 0 180 44" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round"><path d="M22 28 C38 10, 56 34, 74 16 C92 4, 114 34, 148 20"/></svg>
-                          <div class="diploma-sig-line">EXAMINATION BOARD</div>
-                          <span class="diploma-sig-role">Certification Committee · 考试委员会</span>
+                          <div class="diploma-sig-line">LEARNING ACADEMY</div>
+                          <span class="diploma-sig-role">Worldmates · Little Lantern</span>
                         </div>
-                        <div class="diploma-chop-stamp" aria-label="Official Red Seal Stamp"><span>世</span><span>友</span><span>印</span><span>鉴</span></div>
+                        <div class="diploma-chop-stamp" aria-label="Academy Red Seal Stamp"><span>世</span><span>友</span><span>印</span><span>鉴</span></div>
                       </div>
                     </div>
                     <div class="diploma-meta-strip">
                       <span>DATE OF ISSUE: <b>${esc(attempt.date)}</b></span>
-                      <span>OFFICIAL SERIAL NO: <b>${esc(attempt.id)}</b></span>
+                      <span>CERTIFICATE ID: <b>${esc(attempt.id)}</b></span>
                       <span>INTEGRITY: <b>${integrityLabel}</b></span>
                     </div>
+                    <p class="diploma-disclaimer">Internal Learning Achievement Certificate issued by Worldmates (Little Lantern). This is an in-game assessment and is NOT an official Hanban / CTI HSK certificate or externally accredited qualification.</p>
                   </div>
                 </div>
               </div>
@@ -1501,10 +1487,8 @@ export function mountExamCenter(root) {
             <div class="diploma-modal-bar">
               <button type="button" class="exam-primary" data-download-cert-png="${esc(attempt.id)}">⬇ Download HD PNG</button>
               <button type="button" class="diploma-print-btn" data-exam-print>🖨 Save A4 PDF</button>
-              <a class="diploma-linkedin-btn" href="${esc(liUrl)}" target="_blank" rel="noopener noreferrer">in Add to LinkedIn</a>
               <button type="button" data-copy-verify="${esc(attempt.id)}">🔗 Copy Verify Link</button>
               <button type="button" data-open-verify="${esc(attempt.id)}">🔍 Verify Page</button>
-              ${canRelock ? `<button type="button" class="cert-owner-test" style="margin:0" data-modal-owner-relock="${esc(localKey)}" data-modal-attempt-id="${esc(attempt.id)}">🔒 Re-lock</button>` : ""}
               <button type="button" data-certificate-close>✕ Close</button>
             </div>
           </div>
@@ -1561,7 +1545,7 @@ export function mountExamCenter(root) {
       const dl = e.target.closest("[data-download-cert-png]");
       if (dl) {
         downloadCertificatePng(attempt, levelMeta).then(() => {
-          showToast("🏆 Official Certificate HD PNG (with QR) downloaded!", "success", 2800);
+          showToast("🏆 Learning Achievement Certificate HD PNG downloaded!", "success", 2800);
         });
         return;
       }
@@ -1708,38 +1692,38 @@ export function mountExamCenter(root) {
           <header class="verify-card-banner">
             <span class="verify-shield" aria-hidden="true">✓</span>
             <div>
-              <span class="verify-kicker">OFFICIAL CREDENTIAL VERIFICATION · WORLDMATES CHINESE ACADEMY</span>
-              <h1>Verified Mandarin Proficiency Certificate</h1>
+              <span class="verify-kicker">LEARNING ACHIEVEMENT VERIFICATION · WORLDMATES · LITTLE LANTERN</span>
+              <h1>Verified Learning Achievement Certificate</h1>
             </div>
-            <span class="verify-status-pill is-valid">✓ ACTIVE &amp; VERIFIED</span>
+            <span class="verify-status-pill is-valid">✓ VERIFIED RECORD</span>
           </header>
 
           <div class="verify-card-body">
             <div class="verify-hero-row">
               <div>
-                <small class="verify-label">CANDIDATE NAME</small>
+                <small class="verify-label">LEARNER NAME</small>
                 <div class="verify-candidate">${esc(rec.candidateName)}</div>
               </div>
               <div>
-                <small class="verify-label">PROFICIENCY LEVEL</small>
+                <small class="verify-label">ASSESSMENT LEVEL</small>
                 <div class="verify-level-val">CEFR ${esc(rec.level)} · ${esc(lvl.hsk)}</div>
                 <span class="diploma-honors-pill" style="margin:4px 0 0">${esc(honors)}</span>
               </div>
               <div>
-                <small class="verify-label">SERIAL NUMBER</small>
+                <small class="verify-label">CERTIFICATE ID</small>
                 <div class="verify-serial-code">${esc(rec.id)}</div>
                 <small class="verify-date-sub">Issued ${esc(rec.date)}</small>
               </div>
             </div>
 
             <div class="verify-cando-box">
-              <b>💼 Verified CEFR ${esc(rec.level)} Workplace &amp; Practical Competency</b>
+              <b>🎯 CEFR ${esc(rec.level)} Practical Learning Milestone</b>
               <p>${esc(lvl.canDo || lvl.title)}</p>
             </div>
 
             <div class="verify-scores-block">
               <div class="verify-scores-head">
-                <b>4-Skill Proctored Assessment Transcript</b>
+                <b>4-Skill Learning Assessment Breakdown</b>
                 <span class="verify-total-badge">${esc(rec.total)} / 800</span>
               </div>
               <div class="verify-bars-grid">
@@ -1757,23 +1741,22 @@ export function mountExamCenter(root) {
 
             <div class="verify-integrity-grid">
               <div class="verify-meta-chip ${integrityClean ? "is-clean" : "is-warn"}">
-                <b>${integrityClean ? "🛡️ Proctored Integrity: Uninterrupted ✓" : "⚠ Proctoring Note: Tab leaves detected"}</b>
-                <small>${integrityClean ? "Completed in a single focused session with copy/paste locked and randomized items." : "Exam passed with monitored tab-switch activity logged."}</small>
+                <b>${integrityClean ? "🛡️ Assessment Integrity: Uninterrupted ✓" : "⚠ Session Note: Tab leaves detected"}</b>
+                <small>${integrityClean ? "Completed in a single focused session with copy/paste locked and randomized items." : "Assessment passed with monitored tab-switch activity logged."}</small>
               </div>
               <div class="verify-meta-chip">
                 <b>🏛️ Registry Verification</b>
-                <small>${esc(rec.registrySource || "Worldmates Credential Registry")}${durationMin ? ` · Completed in ${durationMin}` : ""}</small>
+                <small>${esc(rec.registrySource || "Worldmates Achievement Registry")}${durationMin ? ` · Completed in ${durationMin}` : ""}</small>
               </div>
             </div>
 
             <p class="verify-disclaimer">
-              <b>Credential Scope:</b> This credential certifies four-skill Mandarin proficiency assessed by Worldmates Chinese Academy under CEFR / HSK-aligned standards (Listening, Reading, Writing, Speaking). It is an independent private certification and is not an official Chinese government Hanban / CTI HSK diploma.
+              <b>Important Scope Disclaimer:</b> This certificate records a four-skill Mandarin learning achievement completed inside Worldmates (Little Lantern). It is an <b>internal game assessment</b> and is <b>NOT an official Hanban / CTI HSK certificate</b> or externally accredited academic qualification.
             </p>
 
             <div class="verify-actions-row">
-              <button type="button" class="exam-primary" data-verify-copy="${esc(rec.id)}">🔗 Copy Employer Verify Link</button>
-              <a class="diploma-linkedin-btn" href="${esc(liUrl)}" target="_blank" rel="noopener noreferrer">in Add to LinkedIn</a>
-              <button type="button" class="exam-secondary" data-verify-back-hub>← Back to Certification Academy</button>
+              <button type="button" class="exam-primary" data-verify-copy="${esc(rec.id)}">🔗 Copy Verification Link</button>
+              <button type="button" class="exam-secondary" data-verify-back-hub>← Back to Exam Center</button>
             </div>
           </div>
         </article>`;
@@ -1783,22 +1766,22 @@ export function mountExamCenter(root) {
           <header class="verify-card-banner is-lookup">
             <span class="verify-shield" aria-hidden="true">${st.searched ? "✕" : "🔍"}</span>
             <div>
-              <span class="verify-kicker">PUBLIC EMPLOYER REGISTRY · WORLDMATES CHINESE ACADEMY</span>
-              <h1>${st.searched ? (st.registryUnavailable ? "Cloud Registry Setup Pending" : "Credential Serial Not Found") : "Verify a Mandarin Certificate"}</h1>
+              <span class="verify-kicker">PUBLIC ACHIEVEMENT REGISTRY · WORLDMATES · LITTLE LANTERN</span>
+              <h1>${st.searched ? (st.registryUnavailable ? "Cloud Registry Setup Pending" : "Certificate ID Not Found") : "Verify a Learning Achievement Certificate"}</h1>
             </div>
           </header>
           <div class="verify-card-body">
             ${st.searched
               ? (st.registryUnavailable
-                ? `<p class="verify-notfound-msg">The live cloud certificate registry is still being initialized on this deployment (<code>public.chinese_certificates</code> table pending setup). Once the site owner runs <code>worldmates-launch-upgrade.sql</code> in Supabase, any issued Serial ID like <b>${esc(verifySerialId)}</b> will verify live here.</p>`
-                : `<p class="verify-notfound-msg">No active issued certificate matched Serial ID <b>${esc(verifySerialId)}</b>. Double-check the code on the candidate's PDF/PNG diploma (example format: <code>WM-ZH-A1-XXXXX</code>).</p>`)
-              : `<p class="verify-notfound-msg">Employers and recruiters can enter any Worldmates Chinese Academy Serial ID below to verify a candidate's CEFR / HSK-aligned Mandarin scores and proctoring integrity.</p>`}
+                ? `<p class="verify-notfound-msg">The live cloud certificate registry is still being initialized on this deployment (<code>public.chinese_certificates</code> table pending setup).</p>`
+                : `<p class="verify-notfound-msg">No issued learning achievement matched Certificate ID <b>${esc(verifySerialId)}</b>. Double-check the code on the PDF/PNG certificate (example format: <code>WM-ZH-A1-XXXXX</code>).</p>`)
+              : `<p class="verify-notfound-msg">Enter any Worldmates (Little Lantern) Certificate ID below to view the learner's internal 4-skill Mandarin assessment breakdown.</p>`}
             <form class="verify-lookup-form" data-verify-lookup-form>
-              <input type="text" name="serial" value="${esc(verifySerialId)}" placeholder="Enter Serial ID (e.g. WM-ZH-A1-XXXXX)" required maxlength="40" />
-              <button type="submit" class="exam-primary">Verify Credential →</button>
+              <input type="text" name="serial" value="${esc(verifySerialId)}" placeholder="Enter Certificate ID (e.g. WM-ZH-A1-XXXXX)" required maxlength="40" />
+              <button type="submit" class="exam-primary">Verify Record →</button>
             </form>
             <div class="verify-actions-row">
-              <button type="button" class="exam-secondary" data-verify-back-hub>← Back to Certification Academy</button>
+              <button type="button" class="exam-secondary" data-verify-back-hub>← Back to Exam Center</button>
             </div>
           </div>
         </article>`;
